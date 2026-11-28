@@ -50,6 +50,14 @@
   0 error、剪枝后全新 `DSH_HOME` 的 ACP `initialize` 冒烟通过、`devecocli build` 成功；设备侧体积与
   首启耗时尚待复测。
 
+- **首装解包耗时真机验收（2026-11-28，平板 MLR-AL00）**：卸载重装 signed HAP 267.7 MB 后，
+  点「用 ACP」→ `node.log` 首行 **15.76 s**，→ 运行时就绪 **22.7 s**；`files/payload` 573 MiB（块占用，
+  32,294 条目）、`dsh-home` 1.7 MiB、`payload.zip` 已删、`tools(31)`（Python 关）。与上一轮相比
+  载荷块占用 596→573 MiB、zip 111.4→100.9 MB、signed HAP 277→267.7 MB。同轮发现并修掉
+  `measure-payload.mjs` 的符号链接重复计数（`stat`→`lstat`：32,323/358.5 MB → 32,278+16/333.8 MB），
+  并确认解包测量对并发 hdc 调用极敏感（15.8 vs 33.5 / 81.0 s）。步骤与合格线见
+  `docs/BUILD.md` §5.6，记录见 `docs/STATUS.md` 2026-11-28 条。
+
 ### 安全
 
 - **隐私状态机第四批：会话档位收口、未发送消息留痕、解绑失败不再假装成功（2026-11-28，本机验证、未上设备）**。

@@ -80,6 +80,35 @@
   各含新增的「会话档位压过部署默认」用例）；`local` 通过。真机复验（换档写入、图片拒绝、断线、解绑失败）
   仍缺设备，`hdc list targets` 为空。
 
+- **首装解包耗时：平板实测 15.8 s（2026-11-28 18:08–18:27，平板 MLR-AL00，无设备序列号入库）**。
+  结论先行：**首装解包从「未验收」变成有数——点「用 ACP」后 15.8 s 解包完、22.7 s 运行时就绪；
+  但它对测量方式极敏感，同一构建在 hdc 轮询下能测出 33.5 s / 81.0 s，必须「点完就等」。**
+  背景：`docs/BUILD.md` §5.6 的复测步骤 + `scripts/measure-payload.mjs` 就位后，第一次真机跑这项。
+  方法：`hdc uninstall` → `hdc install entry-default-signed.hap`（267.7 MB，14.2–14.9 s）→
+  `aa start` → 首启弹窗「选择运行模式」出现（≈3 s）→ 点「用 ACP」记为 T1 →
+  `node.log` 首行 epoch ms（bootstrap 线程启动 = 解包结束）减 T1。全程不额外调 hdc。
+  数字：**解包 T1→node 15.76 s**；node→`boot: ohos runtime mounted` 6.95 s；
+  node→`boot-report tools(31)` 8.51 s；**T1→运行时就绪 ≈22.7 s**；从点图标算（含 6 s 弹窗）22.0 s 到 Node。
+  体积：`files/payload` 586,316 KiB = **573 MiB**（`du -sk`，8 KiB 块）；32,294 条目；
+  `files/dsh-home` 1,710 KiB ≈ 1.7 MiB；`files/` 合计 588,619 KiB ≈575 MiB；`payload.zip` **absent**。
+  `tools(31)` 是预期值（Python 默认关；开 Python 才是 33）。
+  与上一轮对比：载荷块占用 **596 → 573 MiB（−23）**、zip **111.4 → 100.9 MB（−10.5）**、
+  signed HAP **277 → 267.7 MB**；解包耗时上一轮从没测过，这是第一个数。
+  发现的四件事：
+  ① **首启弹窗会阻塞 boot**——不点「用 ACP」就永远不解包（`maybeAskFirstRun` 等 Promise），
+  所以「点图标到可用界面」必须把这一次点击算进去；自动化测量要么先点、要么先写 `preferred`。
+  ② **测量污染**：解包期间每 0.2–1 s 一次 `hdc shell ls` 会把 15.8 s 抬到 33.5 s / 81.0 s——
+  本节所有数字都来自「点完 60 s 内零 hdc 调用，之后读一次」的跑法。
+  ③ **`measure-payload.mjs` 的符号链接重复计数**：`stat` 跟随链接，把 16 个链接的目标又算一遍，
+  本机报 32,323 文件 / 358.5 MB；改成 `lstat` 后是 **32,278 文件 + 16 链接 / 333.8 MB**。
+  设备 `find -type f` 是 32,294（链接解包后落成普通文件），三方对齐。
+  ④ 设备块占用远大于字节数（573 MiB vs 318.4 MiB）：8 KiB 块 × 32k 文件，比较时只看文件数与
+  「解包前后变化」，不要拿 `du` 直接对 `mb`。
+  边界：本次按指令卸载重装，应用数据清空；重装前已把 `dsh-home` 打成
+  `.build/device-backup-20261128/dsh-home-backup.tgz`（`.api-key` 因 0600 读不到，未入包）。
+  重装后 `.api-key` 由安装包内 `secrets.json` 重新落盘（开发包行为），无需手工重填。
+  仍未验：不同设备（手机 CMM-AL10）的解包耗时、首次冷启的 AOT 影响（本次 3 次安装均约 15 s，
+  未见 83 s 那次的复现）。
 - **载荷剪枝：HAP 388→283MB、载荷 zip 241→118MB（2026-11-28，本机验证、无设备）**。
   结论先行：**动的是装配层，不改 dsh 源码——Node 只执行 `lib/*.js`，所以把源码/类型/映射/符号从载荷里删掉即可，
   安装包和首启解包一起变小；`hdc list targets` 为空，设备侧数字待复测。**

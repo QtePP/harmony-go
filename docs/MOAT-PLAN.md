@@ -22,7 +22,7 @@
 
 ### 三个地基（不做就会被绕过）
 
-4. **Footprint**：设备占用 **~2.1GB → ≤1.8GB**（先删 229MB 副本，再裁 300MB；2026-11-28 载荷剪枝已把解包树从 1.0GB 降到 446MB）；HAP **388MB → 277MB（2026-11-28 已达）**；首装解包 ≤75s。
+4. **Footprint**：设备占用 **~2.1GB → ≤1.8GB**（先删 229MB 副本，再裁 300MB；2026-11-28 载荷剪枝已把解包树从 1.0GB 降到 446MB）；HAP **388MB → 267.7MB（2026-11-28 已达）**；首装解包 ≤75s。
 5. **Trust Console**：看得到每一次联网；敏感记忆字段加密；「无账号、无遥测」可验证。
 6. **Ecosystem**：MCP + 中英双语；不追市场，只补「没有就会被换走」的缺口。
 
@@ -303,9 +303,9 @@
 
 | 组成 | 大小 | 说明 |
 |---|---|---|
-| HAP（含 rawfile 里的 `dsh-payload.zip` 与 Pyodide） | ≈277MB（unsigned，2026-11-28 剪枝后；剪前 ≈388MB） | `devecocli build` 实测 |
+| HAP（含 rawfile 里的 `dsh-payload.zip` 与 Pyodide） | ≈267.7MB signed / 266.5MB unsigned（2026-11-28 剪枝后；剪前 ≈388MB） | `devecocli build` 实测 |
 | 沙箱 `filesDir/payload.zip` 副本 | ≈229MB | 旧版本 `Payload.ets` 复制后**从未删除**；2026-11-25 起解包成功即删除 |
-| 沙箱解包 `filesDir/payload` | 本机载荷树 358.5MB / 342 MiB（剪前 1.0GB）；设备待复核 | `scripts/measure-payload.mjs`；2026-11-28 剪枝后待真机复测 |
+| 沙箱解包 `filesDir/payload` | 本机 333.8MB / 318.4 MiB；平板实测 573 MiB 块占用（`du -sk` 586,316 KiB）、解包 15.8 s | `scripts/measure-payload.mjs` + `docs/BUILD.md` §5.6 |
 | 会话 + 工作区 + 缓存 | ≈90MB + 系统缓存 210MB | 应用数据里含缓存 |
 | **系统口径合计（删副本后）** | **≈2.10GB**（2026-11-25 口径） | `storageStatistics`；2026-11-28 剪枝后待复测 |
 
@@ -340,7 +340,7 @@
 ### 6.3 目标与验收
 
 - 设备占用 **≤1.8GB**（从 ~2.1GB；第一步删副本已 −229MB，第二步裁 300~500MB）；
-- HAP **≤310MB**（从 388MB；2026-11-28 已到 **277MB**，pybot/Python 可选包仍可再收）；
+- HAP **≤310MB**（从 388MB；2026-11-28 已到 **267.7MB**，pybot/Python 可选包仍可再收）；
 - 冷启 ≤8s（已解包）、首装 ≤75s；
 - 裁剪后 boot smoke、ACP 9 方法、`tools(33)`、插件单测全绿。
 

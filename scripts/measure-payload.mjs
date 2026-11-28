@@ -37,7 +37,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { performance } from 'node:perf_hooks'
@@ -83,6 +83,7 @@ function treeStats(root) {
   }
   let bytes = 0
   let files = 0
+  let links = 0
   let dirs = 0
   const topDirs = new Map()
   const topExtensions = new Map()
@@ -97,12 +98,19 @@ function treeStats(root) {
       }
       let stat
       try {
-        stat = statSync(full)
+        // lstat, not stat: `stat` follows symlinks, so a 16-link tree would
+        // count each target twice and inflate both the file count and the
+        // byte sum. The device's `find -type f` does not follow either.
+        stat = lstatSync(full)
       } catch {
-        continue // a broken symlink or a file that vanished mid-walk
+        continue // a file that vanished mid-walk
       }
       bytes += stat.size
-      files += 1
+      if (entry.isSymbolicLink()) {
+        links += 1
+      } else {
+        files += 1
+      }
       const top = relative(root, full).split('/')[0]
       topDirs.set(top, (topDirs.get(top) ?? 0) + stat.size)
       const dot = entry.name.lastIndexOf('.')
@@ -116,7 +124,7 @@ function treeStats(root) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([name, value]) => ({ name, ...sized(value) }))
-  return { ...sized(bytes), files, dirs, topDirs: rank(topDirs, 8), topExtensions: rank(topExtensions, 8) }
+  return { ...sized(bytes), files, links, dirs, topDirs: rank(topDirs, 8), topExtensions: rank(topExtensions, 8) }
 }
 
 /** Time a real unzip of the shipped archive — the closest local proxy. */

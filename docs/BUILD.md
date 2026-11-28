@@ -229,7 +229,7 @@ assembleApp` 一次构建出**未签名** HAP 与 .app（仓库口径的 `build-
 
 ### 分发前还要想清楚
 
-- **体积 ≈277MB**（2026-11-28 构建；剪枝前 388MB）：含 111.4MB dsh 载荷；解包后本机 ≈358.5MB（剪前 1.4GB）；首次启动时长待剪枝后真机复核
+- **体积 ≈267.7MB**（signed，2026-11-28 构建；剪枝前 388MB）：含 100.9MB dsh 载荷；解包后本机 ≈333.8MB、平板实测 573 MiB（块占用）；首装解包 **15.8 s**（点按后，安静环境），详见 §5.6
 - **API 26 门槛**：HarmonyOS 6.x 及更早装不上，当前装机量有限
 - **接收方需自备 API Key**：密钥不能随包分发
 - **上架需审核**：本脚本只产出可安装的包，上架 AppGallery 另需在 AGC 提交
@@ -239,7 +239,8 @@ assembleApp` 一次构建出**未签名** HAP 与 .app（仓库口径的 `build-
 体积口径固定成两个单位，文档之间不再漂移：`mb = bytes/1e6`（系统存储面板口径）、
 `mib = bytes/2^20`（`du -h` / `ls -h` 口径）。`scripts/measure-payload.mjs` 是唯一入口，
 它把 zip、装配后的载荷树、一次真实 `unzip` 的耗时，以及（有设备时）沙箱里的实际占用，
-一起写进 `.build/payload-measure.json`。
+一起写进 `.build/payload-measure.json`。**统计用 `lstat`**：符号链接既算一个条目、也只算自己的
+字节，不再把链接目标重复计一遍（2026-11-28 修，之前多算 24.7 MB / 45 个条目）。
 
 ```bash
 # 无设备：重新装配 + 量本机
@@ -252,26 +253,61 @@ node scripts/measure-payload.mjs --device
 node scripts/measure-payload.mjs --device <serial>
 ```
 
-设备侧它只跑三条只读命令，读这三个数：
+### 本机基线（2026-11-28，dsh 0.2.2-rc.5）
 
-| 命令 | 看什么 | 合格线（2026-11-28 口径） |
+| 指标 | 数值 |
+|---|---|
+| `dsh-payload.zip` | **100.9 MB（96.2 MiB）**，100,893,449 B |
+| 装配后载荷树 | **333.8 MB（318.4 MiB）**，32,278 文件 + 16 符号链接 / 5,966 目录 |
+| unsigned HAP | **266.5 MB**（254.2 MiB） |
+| signed HAP（hdc 安装用） | **267.7 MB**（255.3 MiB） |
+| 本机 `unzip` 代理耗时 | **8.99 s**（M 系列 Mac，SSD） |
+
+### 设备复测（首装解包耗时）
+
+设备：平板 MLR-AL00 / HarmonyOS 7.0.0.111 / API 26。步骤是**卸载 → 装 signed HAP → 点图标 →
+首启弹窗选「用 ACP」→ 等首页**；解包耗时不靠掐表，取 `node.log` 首行的 epoch 毫秒
+（bootstrap 线程启动 = 解包完成、Node 开始跑）减点按时间。
+
+| 指标 | 实测（2026-11-28） |
+|---|---|
+| 安装（`hdc install` 267.7 MB） | 14.2–14.9 s |
+| 首启弹窗出现 | ≈ 3 s（干净启动，截图确认「选择运行模式」已就位） |
+| **解包：点「用 ACP」→ `node.log` 首行** | **15.8 s**（安静环境；全程无 hdc 轮询） |
+| 从点图标算起（含 6 s 弹窗等待） | 22.0 s 到 Node 启动 |
+| Node 启动 → `boot: ohos runtime mounted` | 6.95 s |
+| Node 启动 → `boot-report tools(31)` | 8.51 s |
+| **点「用 ACP」→ 运行时就绪（mounted）** | **≈ 22.7 s** |
+| 解包后 `files/payload` | 586,316 KiB = **573 MiB**（块占用；`du -sk` 按 8 KiB 块计，32,294 条目） |
+| 解包后 `files/dsh-home` | 1,710 KiB ≈ **1.7 MiB** |
+| `files/` 合计 | 588,619 KiB ≈ **575 MiB** |
+| `payload.zip` 副本 | **absent**（解包成功即删） |
+| `boot-report` 工具数 | **tools(31)**——Python 默认关闭；开 Python 才是 33 |
+
+设备侧三条只读命令与合格线：
+
+| 命令 | 看什么 | 合格线（2026-11-28 实测口径） |
 |---|---|---|
-| `du -sk <sandbox>/files/payload` | 解包后的块占用（4 KiB 块，通常比本机字节数大 15–30%） | 430–470 MB；超出先查文件数 |
-| `find <sandbox>/files/payload -type f \| wc -l` | 文件数 | 与本机 JSON 的 `payload.files` **完全一致**（32,323） |
+| `du -sk <sandbox>/files/payload` | 解包后的块占用（8 KiB 块，远大于本机字节数） | **560,000–600,000 KiB**；超出先查文件数 |
+| `find <sandbox>/files/payload -type f \| wc -l` | 条目数（含被落成普通文件的符号链接） | **32,294**（= 本机 32,278 文件 + 16 链接） |
 | `ls <sandbox>/files/payload.zip` | 首启解包后的旧副本 | `absent`；出现即说明删除路径失效 |
 
 沙箱路径：`/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/payload`
 （App 内视角 `/data/storage/el2/base/haps/entry/files/payload`）。
 
+**测量注意（踩过）**：解包期间任何持续的 hdc 调用都会把耗时抬到失真——同一构建测得
+15.8 s（安静）、33.5 s（并发截图/读文件）、81.0 s（每 0.2–1 s 轮询一次 `ls`）。所以这一项必须
+「点完就等，等完再读一次」。
+
 设备上还要在应用内确认两处（脚本读不到）：
 
 1. **设置 → 存储**：安装包 / 应用数据 / 缓存 + 明细（payload、sessions、workspaces、cache）；
-2. **`bridge.log`**：首启解包耗时、`payload ready`、`boot-report` 的 `tools(33)`。
+2. **`bridge.log`**：首启解包耗时、`payload ready`、`boot-report` 的工具数。
 
-判定：本机基线为 **zip 111.4 MB / payload 358.5 MB（342 MiB）/ unsigned HAP 277.0 MB /
-unzip 8.9 s**。设备端只要「文件数一致 + zip 副本已删 + 块占用 430–470 MB + 应用能启动并报
-`tools(33)`」就算复测通过；任何一项不符，先对照 `.build/payload-measure.json` 里的本机数字，
-再查 `docs/STATUS.md` 最近的装配记录。
+判定：本机基线为 **zip 100.9 MB / payload 333.8 MB（318.4 MiB）/ unsigned HAP 266.5 MB /
+unzip 8.99 s**；设备基线为 **解包 15.8 s（点按后）/ 22.7 s 运行时就绪 / payload 573 MiB /
+dsh-home 1.7 MiB / zip 副本已删 / 32,294 条目**。任何一项不符，先对照
+`.build/payload-measure.json`，再查 `docs/STATUS.md` 最近的装配记录。
 
 ## 6. 构建与安装（devecocli）
 
