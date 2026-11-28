@@ -1,0 +1,39 @@
+{
+  "insightIntents": [
+    {
+      "intentName": "HarmonyGoQuickAsk",
+      "domain": "HarmonyGoDomain",
+      "intentVersion": "1.0.1",
+      "srcEntry": "./ets/insight/QuickAskExecutor.ets",
+      "uiAbility": {
+        "ability": "EntryAbility",
+        "executeMode": [
+          "foreground"
+        ]
+      },
+      "displayName": "快速提问",
+      "displayDescription": "把一句话预填进 HarmonyGo 的输入框，不自动发送",
+      "keywords": [
+        "HarmonyGo",
+        "提问",
+        "助手",
+        "快速提问"
+      ],
+      "inputParams": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "要预填进输入框的一句话",
+          "mandatory": true
+        }
+      ],
+      "outputParams": [
+        {
+          "name": "accepted",
+          "type": "boolean",
+          "description": "是否收到了非空文本"
+        }
+      ]
+    }
+  ]
+}

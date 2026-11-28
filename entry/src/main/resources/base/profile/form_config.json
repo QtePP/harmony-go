@@ -1,0 +1,20 @@
+{
+  "forms": [
+    {
+      "name": "harmonygo_status",
+      "displayName": "HarmonyGo 状态",
+      "description": "最近一条结果与运行状态（空闲 / 正在跑 / 待确认），只在状态变化时刷新",
+      "src": "./ets/form/WidgetCard.ets",
+      "uiSyntax": "arkts",
+      "isDefault": true,
+      "updateEnabled": false,
+      "updateDuration": 0,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2"
+      ],
+      "isDynamic": false,
+      "renderingMode": "fullColor"
+    }
+  ]
+}

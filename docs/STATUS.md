@@ -152,6 +152,24 @@
     新会话；⑤ 一开始 `hdc list targets` 为空不是设备问题（USB 调试一直开着），换直插口/线后恢复。
   - **收尾**：权限档停在「平衡」（A1 需要），key 已恢复并验证；设备文件目录 602MB（payload 596MB）。
 
+- **P1 OS 入口：服务卡片 PASS、意图框架 BLOCKED（2026-11-28，平板 MLR-AL00，HAP 含 37/39 工具）**。
+  结论先行：**桌面 2×2 状态卡片做完并真机验成（内容可见、随回合刷新、能显示「正在跑」）；意图框架声明与执行器都进包了，但本机没有能触发自定义意图的系统入口，按规则记 BLOCKED 并写清缺什么，不伪造 PASS。**
+  卡片：`form_config.json`（2×2、静态、`updateEnabled:false`/`updateDuration:0`，无定时刷新）+
+  `EntryFormAbility`（onAddForm 记 form id、onUpdateForm 重读快照、onRemoveForm 清 id）+
+  `form/WidgetCard.ets`；数据是 App 在状态变化时写的 `dsh-home/widget/state.json`（状态 + 40 字脱敏摘要 + 时间），
+  `WidgetState.publish()` 经 `formProvider.updateForm` 逐卡推送。真机：搜索「HarmonyGo」→「卡片」→ 添加至桌面，
+  卡片显示「● 空闲 + 摘要 + 更新于 19:10」；三个回合后摘要依次变为 19:14 / 19:18 / 19:19；19:20 长回合切「● 正在跑」
+  （蓝色），19:23 回「空闲」并换新摘要。证据 `docs/images/os/card-idle.jpg`、`card-running.jpg`。
+  意图：`insight_intent.json`（注意平台要求**单数**文件名，任务里写的 `insight_intents.json` 不被框架识别）+
+  module.json5 metadata `ohos.insight.intent` + `QuickAskExecutor`（`onExecuteInUIAbilityForegroundMode` 取
+  text/query/input 等别名 → `QuickAskInbox` → 页面 `shareText` → ChatView 草稿，**只预填不自动发送**）。
+  `bm dump` 确认声明进包；但 `hidumper -ls`/`samgr_dump` 无 InsightIntent 服务、`/system/bin` 无意图调试命令、
+  debug 签名直装不在调试白名单、小艺只认预置垂域意图 → **BLOCKED**。等价预填链路用
+  `aa start ... --ps quickAskText 帮我记一下明天下午三点开会` 验成（输入框有字、未发送），
+  证据 `docs/images/os/quickask-prefill.jpg`。
+  本地验证：`devecocli check arkts` 7 个改动文件 0 error、`devecocli build` 成功、`scripts/deploy.sh` 装机 Smoke PASS；
+  `bash scripts/test.sh arkts` 见同日提交（全量 .ets）。
+
 - **隐私状态机第四批：会话档位收口、未发送消息留痕、解绑失败不再假装成功（2026-11-28，本机验证、无设备）**。
   结论先行：**A7/A8/E4/E5/P2 五项修掉；A9 需要改 vendored 的 dsh 审批服务，P1 需要界面/交互决策，均未动。**
   A8：`office_write_*` 原来按 `ctx.fs.sandboxMode`（部署默认档）判 read-only，老会话换档重启后会出现

@@ -84,6 +84,10 @@
           {
             "name": "ohos.ability.shortcuts",
             "resource": "$profile:shortcuts"
+          },
+          {
+            "name": "ohos.insight.intent",
+            "resource": "$profile:insight_intent"
           }
         ],
         "skills": [
@@ -127,6 +131,20 @@
             "resource": "$profile:backup_config"
           }
         ],
+      },
+      {
+        "name": "EntryFormAbility",
+        "srcEntry": "./ets/form/EntryFormAbility.ets",
+        "label": "$string:EntryAbility_label",
+        "description": "$string:EntryAbility_desc",
+        "type": "form",
+        "exported": true,
+        "metadata": [
+          {
+            "name": "ohos.extension.form",
+            "resource": "$profile:form_config"
+          }
+        ]
       },
       {
         "name": "NotifyAccessibility",

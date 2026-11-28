@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+### 系统集成
+
+- **P1 OS 入口：桌面 2×2 服务卡片 + 意图框架声明（2026-11-28，平板 MLR-AL00）**。
+  Form Kit：`form_config.json`（2×2 静态卡片，`updateEnabled:false`，不跑定时刷新）、`EntryFormAbility`
+  （onAddForm 记 formId、onUpdateForm 重读快照）、`form/WidgetCard.ets`；数据源 `WidgetState`
+  写 `dsh-home/widget/state.json`（状态 / 40 字脱敏摘要 / 时间），App 在回合开始结束、审批出现时
+  用 `formProvider.updateForm` 推一次。真机验成：添加至桌面可见、摘要随回合更新、长回合显示「正在跑」。
+  Insight Intent：`insight_intent.json` + module.json5 `ohos.insight.intent` + `QuickAskExecutor`
+  （foreground）→ `QuickAskInbox` → 输入框预填（不自动发送）。**真机触发 BLOCKED**：本机无意图框架
+  调试入口/白名单，小艺不接受自定义垂域；等价 want 预填链路已用 `aa start --ps quickAskText` 验成。
+  证据与缺项见 `docs/OS-INTEGRATION.md` §9，截图 `docs/images/os/`。
+
 ### 功能
 
 - **B 批：联系人选择器 + 无障碍通知监听（2026-11-28，部分真机验证）**。`HostBridge` 新增

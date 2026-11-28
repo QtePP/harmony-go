@@ -132,6 +132,9 @@ import { common, Want } from '@kit.AbilityKit'
 | 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
 | 触发器引擎：日历规则 | **PASS**（2026-11-28 真机） | 规则 `calendar-soon`（calendar 30 分钟内 → notify）启用后，用 `sys_calendar_add` 建 19:28–19:58「日历触发验收」；引擎 19:16:37 触发：审计 `{"tool":"trigger","rule":"calendar-soon","match":"日历触发验收","action":"notify","ok":true,"ms":3,"result":{"text":"日历触发验收 还有 11 分钟"}}`，`triggers-state.json` 记 `calendar-soon:1795864597181`；此后两轮轮询（≥2 min）**未重复触发**（同规则 30 分钟冷却生效）。通知卡片未观察到：触发时应用在前台，`Notify.needsYou` 按设计静默；后台时段进程被系统挂起、引擎不轮询（见 STATUS 同日条）。 |
 
+| 服务卡片 2×2（Form Kit） | **PASS**（2026-11-28 平板 MLR-AL00） | 搜索「HarmonyGo」→「卡片」→ 添加至桌面：卡片显示状态灯 + 40 字摘要 + 更新时间（[card-idle.jpg](images/os/card-idle.jpg)）。三个回合验证刷新：19:14 / 19:18 / 19:19 摘要随回合结束更新；19:20 一个长回合切到「● 正在跑」蓝色状态（[card-running.jpg](images/os/card-running.jpg)），19:23 回合结束回到「空闲」并换新摘要。卡片 `updateEnabled:false`、`updateDuration:0`，只有 App 状态变化推 `formProvider.updateForm`，无定时刷新 |
+| 意图框架 `HarmonyGoQuickAsk` | **BLOCKED（入口缺失）** | 声明已进包并可见：`bm dump -n com.qtepp.harmonygo` 含 metadata `ohos.insight.intent` → `$profile:insight_intent`，`insight_intent.json` 绑定 EntryAbility（foreground），执行器实现 `onExecuteInUIAbilityForegroundMode` 并把文本推进 `QuickAskInbox`。**但本机没有可调起该意图的系统入口**：`hidumper -ls` / `samgr_dump` 无 InsightIntent 服务，`/system/bin` 无意图调试命令，debug 签名直装不在意图框架调试白名单（forum 实测同类报 `1000101101`），小艺只认预置垂域意图、不接受自定义 `HarmonyGoDomain`。**同一条预填链路已用等价 want 验证 PASS**：`aa start ... --ps quickAskText 帮我记一下明天下午三点开会` → App 被拉起、输入框预填该句、未自动发送（[quickask-prefill.jpg](images/os/quickask-prefill.jpg)）。缺：意图框架调试白名单/AGC 注册 + 一个能触发自定义意图的系统入口（或改用预置垂域意图） |
+
 **验收中修掉的真问题**（都写进了代码注释）：
 
 1. **TCP 回复类型**：`TCPSocketConnection.send` 的 `data` 只收 `string | ArrayBuffer`；传 `Uint8Array`

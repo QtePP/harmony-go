@@ -1,7 +1,8 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { ShareInbox } from '../model/ShareInbox';
+import { ShareInbox } from '../model/ShareInbox'
+import { QuickAskInbox } from '../model/QuickAskInbox';
 import { Notify } from '../common/Notify';
 import { AppConfig } from '../common/AppConfig';
 
@@ -18,6 +19,7 @@ export default class EntryAbility extends UIAbility {
       hilog.error(DOMAIN, 'testTag', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
     }
     this.captureShortcut(want);
+    this.captureQuickAsk(want);
     // Share targets arrive through the want; plain launches reject inside.
     void ShareInbox.handleWant(want, this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
@@ -25,6 +27,7 @@ export default class EntryAbility extends UIAbility {
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.captureShortcut(want);
+    this.captureQuickAsk(want);
     void ShareInbox.handleWant(want, this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onNewWant');
   }
@@ -42,6 +45,24 @@ export default class EntryAbility extends UIAbility {
     const id = params['shortcutId'];
     if (typeof id === 'string' && id.length > 0) {
       AppStorage.setOrCreate('pendingShortcut', id);
+    }
+  }
+
+  /**
+   * Quick-ask prefill carried by a plain want.
+   *
+   * The insight-intent executor is the normal path, but `aa start` / a future
+   * launcher shortcut can pass the same sentence as `quickAskText`; both end
+   * up in QuickAskInbox and only prefill the composer — never auto-send.
+   */
+  private captureQuickAsk(want: Want): void {
+    const params = want.parameters;
+    if (params === undefined) {
+      return;
+    }
+    const text = params['quickAskText'];
+    if (typeof text === 'string' && text.trim().length > 0) {
+      QuickAskInbox.push(text);
     }
   }
 

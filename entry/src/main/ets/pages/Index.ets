@@ -20,6 +20,8 @@ import { ProjectStore, ProjectSummary } from '../model/ProjectModel'
 import { renderBlocks, RenderedBlock } from '../model/DshClient'
 import { DirGrant } from '../host/DirGrant'
 import { ShareInbox } from '../model/ShareInbox'
+import { QuickAskInbox } from '../model/QuickAskInbox'
+import { WidgetState } from '../common/WidgetState'
 import { FileTouch, RollbackReport, SnapshotStore, writePathsOf } from '../model/Rollback'
 import { TodoItem, isTodoTool, todosFromJson, todosFromRaw } from '../model/TodoModel'
 import { GoalState, goalFromJson, goalFromRaw, isGoalTool } from '../model/GoalModel'
@@ -373,6 +375,24 @@ struct Index {
     return false
   }
 
+  /**
+   * Register the quick-ask listener after the page has a built tree: the
+   * intent executor can push before this page exists (cold start), so the
+   * inbox holds the sentence until here; delivering earlier would set
+   * `shareText` before ChatView's @Prop @Watch is attached and the draft
+   * would never receive it.
+   */
+  onPageShow(): void {
+    QuickAskInbox.setListener((text: string) => {
+      // Prefill only. Sending stays a user action (docs/OS-INTEGRATION.md §9).
+      this.shareText = text
+    })
+  }
+
+  onPageHide(): void {
+    QuickAskInbox.clearListener()
+  }
+
   aboutToAppear(): void {
     ShareInbox.setListener((text: string, imagePath: string, imageName: string) => {
       this.landShare(text, imagePath, imageName)
@@ -385,6 +405,7 @@ struct Index {
 
   aboutToDisappear(): void {
     ShareInbox.clearListener()
+    QuickAskInbox.clearListener()
     // A page that is going away must not leave a timer that resends a
     // decision into a torn-down UI. The pending requests die with the page,
     // just like they died with the socket before.
@@ -449,6 +470,8 @@ struct Index {
     await this.store.init(context)
     this.sessions = await this.store.list(this.currentProjectId)
     await this.restoreLatest()
+    // First paint of the desktop card: latest answer + idle.
+    this.publishWidget('idle', this.latestAssistantText())
 
     this.host.client.onEvent = (payload: SessionEventPayload) => {
       this.handleEvent(payload)
@@ -456,6 +479,7 @@ struct Index {
     this.host.client.onStatus = (payload: SessionStatusPayload) => {
       if (payload.sessionId === this.currentId && payload.status !== undefined) {
         this.running = payload.status === 'running'
+        this.publishWidget(this.running ? 'running' : 'idle', this.running ? undefined : this.latestAssistantText())
       }
     }
     this.host.acp.onUpdate = (payload: AcpUpdatePayload) => {
@@ -1018,6 +1042,28 @@ struct Index {
     message.memoryFacts = record.facts
   }
 
+  /**
+   * Push one desktop-card snapshot. Best-effort: the card is a convenience and
+   * must never fail a turn. Status: approval > running > idle.
+   */
+  private publishWidget(status: 'idle' | 'running' | 'approval', summary?: string): void {
+    if (this.context === null) {
+      return
+    }
+    WidgetState.publish(this.context, status, summary)
+  }
+
+  /** Newest assistant answer, full text (the card sanitizes/truncates it). */
+  private latestAssistantText(): string {
+    for (let index = this.messages.length - 1; index >= 0; index--) {
+      const message = this.messages[index]
+      if (message.role === Role.ASSISTANT && message.text.trim().length > 0) {
+        return message.text
+      }
+    }
+    return ''
+  }
+
   /** First line of the newest answer, used as a notification body. */
   private latestAnswerLine(): string {
     for (let index = this.messages.length - 1; index >= 0; index--) {
@@ -1271,6 +1317,7 @@ struct Index {
         this.append(new ChatMessage(newSessionId(), Role.USER, text, ''))
         this.append(new ChatMessage(newSessionId(), Role.ASSISTANT, local.reply, '本机规则'))
         void this.persist()
+        this.publishWidget('idle', local.reply)
         return
       }
     }
@@ -1286,6 +1333,7 @@ struct Index {
     if (this.context !== null && attachPaths.length === 0) {
       LocalGateCache.record(this.context, text, false)
     }
+    this.publishWidget('running')
     if (this.host.isAcp()) {
       await this.sendAcp(text, attachPaths)
       return
@@ -1482,6 +1530,7 @@ struct Index {
         this.append(new ChatMessage(newSessionId(), Role.SYSTEM, `回合结束：${stop}`, '结束'))
       }
       this.settlePersist()
+      this.publishWidget('idle', this.latestAssistantText())
       this.flagSwitchedTurn()
       if (stop !== 'cancelled') {
         // A cancelled turn was the user's own decision; only an answer they
@@ -1522,6 +1571,7 @@ struct Index {
       // vanished on the next launch, leaving a question with no answer and no
       // explanation of why.
       this.settlePersist()
+      this.publishWidget('idle', this.latestAssistantText())
     }
   }
 
@@ -2070,6 +2120,7 @@ struct Index {
       this.approvalTarget = ''
       this.approvalReason = ''
       this.approvalQueueNote = ''
+      this.publishWidget(this.running ? 'running' : 'idle')
       return
     }
     this.approvalVisible = true
@@ -2086,6 +2137,7 @@ struct Index {
       parts.push(`还有 ${waiting} 个待审批请求（${this.approvals.sessions()} 个会话）`)
     }
     this.approvalQueueNote = parts.join(' · ')
+    this.publishWidget('approval')
   }
 
   private clearApprovalTimer(requestId: number): void {
