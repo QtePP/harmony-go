@@ -1554,6 +1554,17 @@
   `search=auto (…)`）+ `bash scripts/test.sh arkts local` 全绿（46 个文件 / LocalUnit 通过）。
   **真机未验**：重装后需确认一次真实 `web_search` 走服务端搜索能返回结果。
 
+- **设备侧实证补录：联系人选择器 PASS + 剪贴板触发器 PASS（2026-11-28 19:0x，从设备文件读出）**。
+  不用问会话、不用点屏，直接读设备上的审计与状态文件就拿到了两条硬证据：
+  - **联系人选择器**：`audit/system-actions.jsonl` 有
+    `{"tool":"sys_contact_pick","method":"contact.pick","ok":true,"ms":23897}` —— 23.9 秒正好是
+    「系统选择器弹出 + 用户选人」的耗时，说明零权限路径跑通了（B 批验收记录里没写这条）。
+  - **触发器剪贴板规则**：`brain/triggers-state.json` 内容为
+    `{"fired":{"clip-hap":1795863497203},"lastClipboard":"已识别: HAP"}` —— 规则的 `lastFired` 与改写后的
+    剪贴板内容都在，证明引擎在设备上真的执行过，不只是"代码编译过"。
+  附：同段审计里 `clipboard.read` 2344ms（含审批等待）、`clipboard.write` 17ms。
+  **仍未验**：日历触发规则（等设备空出来，已派 `382fa241` 补）、无障碍通知（需用户授权）。
+
 - **OS 能力自动核验（2026-11-28 19:0x，只读，未用人工点屏）**。
   不需要打开 App 就能确认的三项，已直接用 `hdc` 核过：
   1. **无障碍扩展已注册**：`bm dump -n com.qtepp.harmonygo` 显示 `extensionTypeName: "accessibility"`、
