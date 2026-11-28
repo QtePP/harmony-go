@@ -247,8 +247,13 @@ function pruneForeignPlatformPackages() {
     '@img/sharp-darwin-arm64',
     '@vscode/ripgrep-darwin-arm64',
     '@koromix/koffi-darwin-arm64',
-    'node-addon-require-builtin-darwin-arm64',
-    '@deepseek-ai/dsh-win32-process'
+    'node-addon-require-builtin-darwin-arm64'
+    // NOT '@deepseek-ai/dsh-win32-process': dsh-subprocess-local imports it
+    // statically even on non-Windows, so pruning it fails plugin activation
+    // (2026-11-28 19:0x regression: device log showed
+    //  Cannot find package '@deepseek-ai/dsh-win32-process'
+    //  imported from .../dsh-subprocess-local/lib/index.js).
+    // It is also tiny; keeping it costs nothing on device.
   ]
   let freed = 0
   for (const name of doomed) {
