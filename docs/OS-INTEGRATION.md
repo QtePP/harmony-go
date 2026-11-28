@@ -113,18 +113,32 @@ import { common, Want } from '@kit.AbilityKit'
 
 ## 9. 验收记录
 
-> 每项：命令/步骤 → 真实现象 → PASS / FAIL / BLOCKED（附证据路径）。P0 正在 `session-382fa241` 上做。
+> 2026-11-28 平板 MLR-AL00（HarmonyOS 7.0.0.111 / API 26）实测；HAP 1.1.0 + 本轮改动，
+> `tools(37)`（Python 关）。证据：`dsh-home/brain/audit/system-actions.jsonl`（16 行）、系统日历 /
+> 短信 / 设置截图、`bridge.log`。
 
 | 项 | 状态 | 证据 |
 |---|---|---|
-| HostBridge 起服务 + token | 待验 | — |
-| `calendar.add` 写系统日历 | 待验 | — |
-| `calendar.list` 读事件 | 待验 | — |
-| `clipboard.write` / `.read` | 待验 | — |
-| `sms.compose` 预填不发送 | 待验 | — |
-| `app.open` 白名单 | 待验 | — |
-| 审计日志 | 待验 | — |
-| 权限拒绝不崩 | 待验 | — |
+| HostBridge 起服务 + token | **PASS** | boot-report `tools(37)` 含 6 个 `sys_*`；六个工具全部经 4518 成功调用；token 不放 req 时未测（Node 侧始终携带） |
+| `calendar.add` 写系统日历 | **PASS** | 事件 ID 420；11-29 15:00–16:00 在系统日历可见；另有 ID 419（首版回复断连但写入成功，属重复） |
+| `calendar.list` 读事件 | **PASS** | 返回 419/420 两条并带标题/时间；审计 `ok:true, 36 ms` |
+| `clipboard.write` / `.read` | **PASS** | 写入 19 字符；系统键盘候选条显示该文本；读取先弹审批、允许后返回当前文本（25 字符） |
+| `sms.compose` 预填不发送 | **调起 PASS / 预填 BLOCKED** | `bm dump -n com.ohos.mms` 只声明 `ohos.want.action.sendData` + `file` UTD；`ohos.want.action.sendToData` 返回 16000019；回退打开的是短信列表，收件人/正文未预填。工具摘要已改成如实描述 |
+| `app.open` 白名单 | **PASS** | `com.huawei.hmos.settings` 打开设置（截图）；`com.huawei.settings` 被 `E_NOT_ALLOWED` 拒绝（审计） |
+| 审计日志 | **PASS** | `dsh-home/brain/audit/system-actions.jsonl` 16 行，含 at/tool/method/params/ok/ms/error；剪贴板只记字符数 |
+| 权限拒绝不崩 | **PARTIAL** | 日历权限弹窗出现并允许；拒绝路径未单独实测（同类审批拒绝已验证 `SYS_DENIED` 且应用存活） |
+
+**验收中修掉的真问题**（都写进了代码注释）：
+
+1. **TCP 回复类型**：`TCPSocketConnection.send` 的 `data` 只收 `string | ArrayBuffer`；传 `Uint8Array`
+   运行时报 401 “Parameter error”，Node 侧表现为「connection closed before a response」。首版日历写入
+   因此「事件成功但回复丢失」，重试产生了重复事件 419/420。
+2. **剪贴板空值**：`getPrimaryText()` 类型是 `string`，实际在无文本记录时返回 `undefined`，
+   直接 `.length` 抛错；已按空剪贴板处理。
+3. **`app.open` 只给 bundleName 不够**：设置页报 16000019，需要 abilityName；白名单补了
+   calendar/mms/contacts/settings 四个主 Ability，仍保留 home action 回退。
+4. **权限档位会关闭审批**：`danger-full-access` 的审批策略是 `never`，`sys_clipboard_read` 会被
+   确定性地拒绝（2 ms，`SYS_DENIED`）——这不是 bug，是预设语义；验收时切到「平衡」才看到审批卡。
 
 ## 10. 权限判定（2026-11-28 追加：朱要求"加权限 + 读系统通知 + 提高自动化"）
 
@@ -146,6 +160,16 @@ import { common, Want } from '@kit.AbilityKit'
 
 调用前先试一次 ACL（`devecocli signature generate` 看 profile 是否带回 `allowed-acls`），
 **批不下来就按上表走**，不硬闯、不伪造系统签名。
+
+### 10.0 ACL 实测（2026-11-28，只读检查）
+
+- 检查对象：`~/key_taharness/taharnessDebug.p7b`、`~/key_taharness/taharnessRelease.p7b`、以及
+  `build-profile.signing.json5` 当前指向的 `~/.ohos/config/default_dshharmony_*.p7b`。
+- 方法：`strings <profile>.p7b | grep 'allowed-acls'`（只读；**没有**重新申请账号权限、没有改签名材料）。
+- 结果：三份 profile 的 `acls.allowed-acls` 都只有 `["ohos.permission.FILE_ACCESS_PERSIST"]`；
+  **没有** `ohos.permission.SEND_MESSAGES`，也**没有** `ohos.permission.READ_CONTACTS`。
+- **判定：ACL 不可用。** 按 §10 的等价路径执行：联系人走 `contact.selectContacts()`（零权限）、
+  短信走 Want 预填（P0）、通知走无障碍服务（用户手动开启）。不硬闯、不伪造系统签名。
 
 ### 10.1 自动化引擎（提高自动化程度的核心）
 

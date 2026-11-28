@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+### 功能
+
+- **OS 级系统应用互联 P0（2026-11-28，平板真机）**：新增 `HostBridge.ets`（127.0.0.1:4518 反向
+  loopback，token 鉴权，端口被占自动顺延）与 `@ohos/dsh-tool-system` 六个工具——
+  `sys_calendar_add` / `sys_calendar_list` / `sys_clipboard_write` / `sys_clipboard_read`（先走审批）/
+  `sys_sms_compose` / `sys_open_app`（白名单）；每个系统动作写
+  `dsh-home/brain/audit/system-actions.jsonl`；`module.json5` 增加 READ/WRITE_CALENDAR。
+  真机：`tools(37)`；日历写入/读取、剪贴板读写（审批卡）、打开设置 PASS；白名单外拒绝 PASS；
+  短信只能调起应用不能预填（平台 MMS 未声明 `sendToData`/sms scheme，BLOCKED，工具摘要已如实描述）。
+  验收与四个踩坑（TCP data 类型、剪贴板空值、app.open ability、danger-full-access 关闭审批）见
+  `docs/OS-INTEGRATION.md` §9 与 `docs/STATUS.md` 2026-11-28 条。
+
 ### 构建与体积
 
 - **载荷剪枝第二批：删 macOS/Windows 原生 prebuild（2026-11-28，真机验证）**。第一批按扩展名删了源码/类型/map，

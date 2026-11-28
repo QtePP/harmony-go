@@ -93,6 +93,25 @@
   各含新增的「会话档位压过部署默认」用例）；`local` 通过。真机复验（换档写入、图片拒绝、断线、解绑失败）
   仍缺设备，`hdc list targets` 为空。
 
+- **OS 级系统应用互联 P0：HostBridge + 六个 sys_* 工具（2026-11-28 18:2x–18:5x，平板 MLR-AL00）**。
+  结论先行：**日历读写、剪贴板读写（带审批）、打开白名单应用、审计日志都真机 PASS；短信只能调起应用，
+  「预填正文」在这台设备的 MMS 上不可达，标 BLOCKED；权限拒绝路径未单独实测（PARTIAL）。**
+  新增：`entry/src/main/ets/host/HostBridge.ets`（127.0.0.1:4518 起，被占换 4519–4521；每帧带 token；
+  统一 `{id,method,params}` → `{ok,result|error}`），`NodeHost` 把端口/token 传进 Node env；
+  `@ohos/dsh-tool-system` 六个工具（calendar.add/list、clipboard.write/read、sms.compose、app.open）；
+  `module.json5` 加 READ/WRITE_CALENDAR；审计写 `dsh-home/brain/audit/system-actions.jsonl`。
+  真机数字：`tools(37)`；calendar.add 事件 ID 420（11-29 15:00–16:00 系统日历可见）、list 36 ms；
+  clipboard.write 19 字符（系统键盘候选条可见）、read 先弹审批后返回 25 字符；
+  app.open 打开设置成功、白名单外 `com.huawei.settings` 被 `E_NOT_ALLOWED` 拒绝；审计 16 行。
+  踩坑（已修，代码里有注释）：① `TCPSocketConnection.send` 的 data 只收 string/ArrayBuffer，
+  Uint8Array 运行时报 401 “Parameter error”，Node 侧表现为连接被关——首版因此出现「事件写入成功但回复丢失」，
+  重试产生重复事件 419/420；② `getPrimaryText()` 无文本时返回 undefined；③ `app.open` 只给 bundleName
+  对设置页报 16000019，补了主 Ability 映射；④ **`danger-full-access` 的审批策略是 `never`**，
+  剪贴板读取会被 2 ms 内确定性拒绝（不是 bug）——验收时切到「平衡」才看到审批卡。
+  **BLOCKED（短信预填）**：`bm dump -n com.ohos.mms` 只声明 `ohos.want.action.sendData` + `file` UTD，
+  没有 `sendToData`，也没有 sms: scheme；`sendToData` 报 16000019，回退只能打开短信列表。
+  工具摘要已改成如实描述（不再声称「已预填」），模型不会再对用户重复这个假话。
+  未验：权限拒绝（日历）单独路径、手机 CMM-AL10 上的同一套。详见 `docs/OS-INTEGRATION.md` §9。
 - **首装解包耗时：平板实测 15.8 s（2026-11-28 18:08–18:27，平板 MLR-AL00，无设备序列号入库）**。
   结论先行：**首装解包从「未验收」变成有数——点「用 ACP」后 15.8 s 解包完、22.7 s 运行时就绪；
   但它对测量方式极敏感，同一构建在 hdc 轮询下能测出 33.5 s / 81.0 s，必须「点完就等」。**

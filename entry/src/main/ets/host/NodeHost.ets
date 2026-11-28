@@ -6,6 +6,7 @@ import { AppConfig } from '../common/AppConfig'
 import { DshClient } from '../model/DshClient'
 import { AcpClient } from '../model/AcpClient'
 import { ProxyProbe } from '../common/ProxyProbe'
+import { HostBridge } from './HostBridge'
 
 /** Boot progress surfaced by the splash screen. */
 export enum BootPhase {
@@ -130,6 +131,20 @@ export class NodeHost {
         // configured in System Settings; Node knows nothing about it, so pass
         // the address through env. Empty string means "go direct".
         const proxyUrl = await ProxyProbe.local()
+        // System capabilities (calendar, clipboard, intents) are ArkTS APIs;
+        // Node tools reach them through the reverse loopback bridge. Start it
+        // first so its port and per-process token can travel in the env. A
+        // failure here only disables sys_* tools — never blocks the runtime.
+        let hostBridgePort = 0
+        let hostBridgeToken = ''
+        try {
+          const hostBridge = await HostBridge.ensure(context)
+          hostBridgePort = hostBridge.port
+          hostBridgeToken = hostBridge.token
+        } catch (error) {
+          // The Node side reports SYS_BRIDGE_UNAVAILABLE for every sys_* call;
+          // boot continues because chat/files/search do not depend on it.
+        }
         const options: NodeRuntimeOptions = {
           scriptPath: `${this.payloadRoot}/bootstrap.cjs`,
           payloadRoot: this.payloadRoot,
@@ -150,6 +165,8 @@ export class NodeHost {
             DSH_PROFILE: AppConfig.profile,
             DSH_PERMISSION_MODE: AppConfig.permissionMode,
             DSH_HTTPS_PROXY: proxyUrl,
+            DSH_HOST_BRIDGE_PORT: `${hostBridgePort}`,
+            DSH_HOST_BRIDGE_TOKEN: hostBridgeToken,
             // The file sandbox fences mutations only, so the model-facing
             // read/read_image tools would otherwise open credentials, session
             // logs and the ontology database one directory above the

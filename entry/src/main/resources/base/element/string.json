@@ -23,6 +23,10 @@
     {
       "name": "nearlink_perm_reason",
       "value": "与附近的星闪设备建立互联通道"
+    },
+    {
+      "name": "calendar_perm_reason",
+      "value": "需要读写系统日历，才能把你说的日程写进手机日历并在到点时提醒"
     }
   ]
 }

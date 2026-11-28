@@ -39,6 +39,26 @@
         }
       },
       {
+        "name": "ohos.permission.READ_CALENDAR",
+        "reason": "$string:calendar_perm_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.WRITE_CALENDAR",
+        "reason": "$string:calendar_perm_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
         "name": "ohos.permission.FILE_ACCESS_PERSIST",
         "reason": "$string:dir_grant_perm_reason",
         "usedScene": {
