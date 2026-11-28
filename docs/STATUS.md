@@ -36,6 +36,13 @@
   B 批的无障碍通知监听（`accessibility/NotifyAccessibility.ets` + `accessibility_config.json`）与
   C 批触发器引擎（`@ohos/dsh-trigger-engine`）尚在工作区、未提交。
 
+- **签名门禁实战拦截成功（2026-11-28 19:10）**。`node scripts/check-oss-hygiene.mjs` 报
+  `✗ [signing-leftover] build-profile.json5 含 keyPassword 明文`（2 项未通过）——
+  这是 `deploy.sh` 在某次并行构建后的注入残留，**被门禁当场发现**，不再是靠人记得检查。
+  门禁是当天早些时候（`5b2b5fa`）为上一轮同样的残留事故加的；本轮验证它真的生效。
+  **仍未还原**：工作区当前 `build-profile.json5` 带注入签名，因 suspect 正有会话在构建/部署，
+  等它收尾后由 trap 或人工 `git checkout` 还原；在此之前**任何 commit 都会被门禁挡住**（这是设计意图）。
+
 - **签名材料残留事故（2026-11-28 18:5x，已修复，未入库）**。
   现象：`git status` 里 `build-profile.json5` 被改成带 `signingConfigs`（含 certpath / **keyPassword 明文** / .p7b 路径）。
   根因：`scripts/deploy.sh` 用 `trap restore_profile EXIT` 还原，但某次构建被中断/并行会话改了工作区后 trap 没跑到，
