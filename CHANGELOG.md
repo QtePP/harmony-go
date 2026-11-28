@@ -17,6 +17,13 @@
   验收与四个踩坑（TCP data 类型、剪贴板空值、app.open ability、danger-full-access 关闭审批）见
   `docs/OS-INTEGRATION.md` §9 与 `docs/STATUS.md` 2026-11-28 条。
 
+- **触发器引擎 C 批（2026-11-28）**：新增 `@ohos/dsh-trigger-engine` 与 `sys_triggers` 工具
+  （list/add/enable/disable/remove）。规则存 `<dsh-home>/brain/triggers.json`，默认全关；剪贴板源
+  只在有已启用规则时每 3 s 读一次，日历源每 60 s 轮询；动作 `notify`/`clipboard_write`/`calendar_add`
+  已实现，`open_session` 留桩。读内容类规则必须经审批写 `confirmedAt` 才生效，每条 30 分钟冷却，
+  每次触发写 `brain/audit/system-actions.jsonl`。真机：剪贴板规则闭环 PASS（改写 + 审计），
+  日历规则因设备被另一会话占用未验（BLOCKED）。代码随 `b91ff5e` 落地，本文档与样例补充见本 commit。
+
 ### 构建与体积
 
 - **载荷剪枝第二批：删 macOS/Windows 原生 prebuild（2026-11-28，真机验证）**。第一批按扩展名删了源码/类型/map，

@@ -127,6 +127,8 @@ import { common, Want } from '@kit.AbilityKit'
 | `app.open` 白名单 | **PASS** | `com.huawei.hmos.settings` 打开设置（截图）；`com.huawei.settings` 被 `E_NOT_ALLOWED` 拒绝（审计） |
 | 审计日志 | **PASS** | `dsh-home/brain/audit/system-actions.jsonl` 16 行，含 at/tool/method/params/ok/ms/error；剪贴板只记字符数 |
 | 权限拒绝不崩 | **PARTIAL** | 日历权限弹窗出现并允许；拒绝路径未单独实测（同类审批拒绝已验证 `SYS_DENIED` 且应用存活） |
+| 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
+| 触发器引擎：日历规则 | **BLOCKED**（设备被占用） | 设计 30 分钟临近通知；规则/匹配/冷却有 8 个单测；**真机未验**：验收时另一个会话正占用同一平板测联系人选择器（`sys_contact_pick` 弹窗且 bridge 断开），未再抢 UI，避免覆盖对方现场 |
 
 **验收中修掉的真问题**（都写进了代码注释）：
 
@@ -192,11 +194,26 @@ import { common, Want } from '@kit.AbilityKit'
 |---|---|---|
 | A | HostBridge + 日历/剪贴板/短信预填/打开应用 | 进行中（`382fa241`） |
 | B | 联系选择器 + 无障碍通知监听 | 进行中（`701e7cae`） |
-| C | 触发器引擎（事件 → 规则 → 动作） | 设计完成，待实现 |
+| C | 触发器引擎（事件 → 规则 → 动作） | 已实现 `b91ff5e`（剪贴板真机 PASS；日历真机待验） |
 | D | 服务卡片 / 意图框架（小艺入口） | 设计完成，待实现 |
 
 C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭；只做「用户开过的规则」；
 每次触发写 `brain/audit/system-actions.jsonl`；通知正文只落本地，接模型前必须先有用户授权开关。
+
+#### 10.2.1 C 批实现（`@ohos/dsh-trigger-engine`，2026-11-28）
+
+- 规则文件：`<dsh-home>/brain/triggers.json`（首次运行自动写入两条**默认关闭**的示例）；
+  仓库样例 `host/triggers.sample.json`。规则 = `{id, enabled, createdAt, confirmedAt?, cooldownMinutes,
+  when:{source, match}, then:{action, params}}`，写入走 tmp+rename，状态另存 `triggers-state.json`。
+- 事件源：`clipboard`（**只在存在已启用剪贴板规则时**每 3 s 经 HostBridge 读一次；无规则不读）、
+  `calendar`（每 60 s 读一次 `calendar.list`；设计写的是 15 分钟，实装改为 60 s：一次调用 36 ms，
+  且 30 分钟窗口的规则才可能被观测到）；`notification`/`share` 只接受 schema，**未订阅**（B 批的无障碍
+  通道回来后再接）。
+- 动作：`notify`（HostBridge → `Notify.needsYou`，前台自动静默）、`clipboard_write`、`calendar_add`；
+  `open_session` 留桩并返回 `skipped`（0.2.2-rc.5 没有暴露给插件的会话 API）。
+- 安全：默认全关；读内容类规则（clipboard/notification/share）即使手改 JSON 也必须 `confirmedAt`
+  才能生效；`sys_triggers` 的 add/enable 会弹审批（真机截图见 §9）；每条规则默认 30 分钟冷却；
+  每次触发写审计（含 rule id、匹配片段、动作结果）。
 
 ## 11. 安全审查（HostBridge，2026-11-28 代码复核）
 

@@ -1,0 +1,40 @@
+{
+  "rules": [
+    {
+      "id": "clip-hap",
+      "enabled": false,
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "when": {
+        "source": "clipboard",
+        "match": {
+          "contains": "HAP"
+        }
+      },
+      "then": {
+        "action": "clipboard_write",
+        "params": {
+          "text": "已识别: {match}"
+        }
+      },
+      "cooldownMinutes": 30
+    },
+    {
+      "id": "calendar-soon",
+      "enabled": false,
+      "createdAt": "2026-11-28T00:00:00.000Z",
+      "when": {
+        "source": "calendar",
+        "match": {
+          "withinMinutes": 30
+        }
+      },
+      "then": {
+        "action": "notify",
+        "params": {
+          "text": "{title} 还有 {minutes} 分钟"
+        }
+      },
+      "cooldownMinutes": 30
+    }
+  ]
+}

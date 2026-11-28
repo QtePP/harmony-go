@@ -7,6 +7,17 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **触发器引擎 C 批：剪贴板规则真机触发成功，日历规则因设备占用未验（2026-11-28 19:0x，平板 MLR-AL00）**。
+  `sys_triggers` 在设备上可用：经审批卡新增 `clip-hap`（clipboard 含 `HAP` → 写回 `已识别: {match}`，enabled），
+  审批后 `triggers.json` 落 `confirmedAt`；随后复制含 HAP 的文本，引擎 3 s 内把剪贴板改写成
+  `已识别: HAP`，审计新增 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true,"ms":44}`，
+  `triggers-state.json` 的 `lastClipboard` 同步为改写后的值——**读→匹配→改写→审计闭环**。
+  日历规则（`calendar-soon` 30 分钟临近 → notify）**未做真机验证**：验收时另一个会话（`701e7cae`）
+  正在同一台平板上测 `sys_contact_pick`，系统联系人选择器覆盖界面且 bridge 已断开（截图见会话记录），
+  为避免覆盖对方现场没有清场重来。规则匹配/冷却有 8 个单测（`dsh-trigger-engine`），`notify` 通道在 A 批已验。
+  已知边界：`open_session` 是留桩；`notification`/`share` 源未订阅；日历轮询实装 60 s（设计 15 分钟，见
+  `docs/OS-INTEGRATION.md` §10.2.1）。
+
 - **OS 集成三件套上设备：tools(39)（2026-11-28 18:5x，真机 Smoke PASS）**。
   `b91ff5e` 把联系人选择器（`sys_contact_pick`）、无障碍通知通道、触发器引擎（`sys_triggers`）一起提交；
   `deploy.sh` 重新构建安装后 `node.log` 实测 **tools(39)**（38 + `sys_triggers`），Smoke PASS，载荷未变（96MB）。
