@@ -1,0 +1,42 @@
+name: hygiene
+
+# What this pipeline is for
+# -------------------------
+# `payload.yml` only fires on `host/**` and `scripts/**`; the ArkTS gates need
+# DevEco Studio. Neither notices a committed key, a 200 MB blob, or a README
+# whose links rotted — the things a stranger hits in the first five minutes.
+#
+# This job runs on every push and PR and needs nothing but Node: no SDK, no
+# device, no signature. It is the gate a SIG reviewer can reproduce locally with
+#   node scripts/check-oss-hygiene.mjs
+#
+# What it deliberately does NOT do:
+#   · judge licence compatibility — that is `THIRD-PARTY-NOTICES.md` plus
+#     `scripts/generate-sbom.mjs`, which need the assembled payload;
+#   · enforce DCO on existing history — `.github/DCO.txt` is applied at review
+#     time, and rewriting a year of commits to add sign-offs buys nothing.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: repo hygiene
+    runs-on: ubuntu-latest
+    steps:
+      # `fetch-depth: 0` is not needed: the check reads `git ls-files` and the
+      # working tree, never history.
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check required files, secrets, blobs and links
+        run: node scripts/check-oss-hygiene.mjs --verbose

@@ -1,0 +1,15 @@
+# Issue 模板配置
+#
+# 空白 Issue 保持开启：很多真机问题（hilog 片段、构建报错）不适合任何模板，
+# 强制选模板只会让人放弃提交。这里只补三个「走错门」的出口。
+blank_issues_enabled: true
+contact_links:
+  - name: 安全漏洞（请勿公开提交）
+    url: https://github.com/QtePP/harmony-go/security/advisories/new
+    about: 凭据泄漏、沙箱绕过、越权读写请走私密通道，见 SECURITY.md
+  - name: 使用与构建问题
+    url: https://github.com/QtePP/harmony-go/blob/main/docs/BUILD.md
+    about: 装不上、签名失败、载荷装配报错，先看 BUILD.md 的排障一节
+  - name: 协议与插件契约
+    url: https://github.com/QtePP/harmony-go/blob/main/docs/PLUGIN-SDK.md
+    about: 想写 @ohos/dsh-* 插件，从插件 SDK 的三段式开始
