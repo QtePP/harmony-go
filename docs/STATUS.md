@@ -1542,3 +1542,13 @@
   （12 行 disabled、5 行 insert 命中、`web` 行只剩 `fetchProvider`）+ 冒烟（`tools(25)`、
   `search=auto (…)`）+ `bash scripts/test.sh arkts local` 全绿（46 个文件 / LocalUnit 通过）。
   **真机未验**：重装后需确认一次真实 `web_search` 走服务端搜索能返回结果。
+
+- **OS 能力自动核验（2026-11-28 19:0x，只读，未用人工点屏）**。
+  不需要打开 App 就能确认的三项，已直接用 `hdc` 核过：
+  1. **无障碍扩展已注册**：`bm dump -n com.qtepp.harmonygo` 显示 `extensionTypeName: "accessibility"`、
+     `process: "com.qtepp.harmonygo:accessibility"`、`$profile:accessibility_config` —— 系统层面装上了，
+     只差用户在「设置 → 辅助功能」手动授权（这是第三方 app 唯一的开启方式，代码无法代劳）。
+  2. **触发器配置已生成**：`dsh-home/brain/triggers.json` 863 B，含 `calendar-soon` 规则且 `enabled:false`——
+     默认关闭符合设计。
+  3. **通知文件尚未创建**：`notifications.jsonl` 不存在 = 无障碍还没开启后的事件，符合「未开启不写入」的预期。
+  **仍需人工/会话验收**：开启无障碍后通知是否落盘、联系人选择器实拍、触发器真机触发一次。
