@@ -7,6 +7,15 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **OS 集成三件套上设备：tools(39)（2026-11-28 18:5x，真机 Smoke PASS）**。
+  `b91ff5e` 把联系人选择器（`sys_contact_pick`）、无障碍通知通道、触发器引擎（`sys_triggers`）一起提交；
+  `deploy.sh` 重新构建安装后 `node.log` 实测 **tools(39)**（38 + `sys_triggers`），Smoke PASS，载荷未变（96MB）。
+  代码验证：arkts 77 文件、unit 15 套（含 trigger-engine 8 测试）、开源卫生 344 文件全通过。
+  **待真机验收**：无障碍能否被系统识别并开启（需用户在 设置→辅助功能 手动开）、通知落盘、联系人选择器实拍、
+  触发器规则真机触发一次。验收在 `701e7cae` 手上。
+  说明：本次提交由主会话代收口——两个执行会话都卡在 `job/registered` 超过 10 分钟无写入，
+  工作区代码已全部通过测试，避免半成品长期悬挂所以先提交、再让它们只做验收。
+
 - **OS 集成工具已上设备：tools(38)（2026-11-28 18:5x，真机）**。
   设备 `6MFGK26527000022` 的 `node.log` 实测 `tools(38)`，比上一版多 7 个系统工具：
   `sys_calendar_add` / `sys_calendar_list` / `sys_clipboard_read` / `sys_clipboard_write` /
