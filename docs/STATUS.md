@@ -32,6 +32,19 @@
   Smoke PASS；`hdc snapshot_display` 实拍确认应用正常（会话回放、审批超时卡、模型回答都在）。
   **未验证**：失败页那条路径本身（要清 key 才能触发），按「不动用户凭据」原则留给下次验收或用户自己点。
 
+- **载荷剪枝后的图片链路回归（2026-11-28 平板 MLR-AL00，HAP 1.1.0 / payload 100.9MB）**。
+  sharp 原生包被剪掉、只留 `@img/sharp-wasm32`；设备 `--jitless` 下 WebAssembly 不可用，实际生效的是
+  `host/sharp-stub.cjs` 直通桩（boot 日志 `sharp-stub: require("sharp") redirected to pure-JS stub`）。
+  结果：**read_image PASS**——`git clone mdn/beginner-html-site-scripted`（snapshot）后读
+  `images/firefox-icon.png`，返回原文 `<type>image</type> … image/png image, 256x256 px, 55480 bytes`，
+  模型据此准确描述 Firefox 标志；**baseline 模型 PASS**——新会话答
+  「当前日期是 2026 年 11 月 28 日（星期六），本句为模型（AI）回答。」。结论：剪枝未破坏图片链路，
+  `@img/sharp-wasm32` 从未被加载、无需回滚；直通桩不降采样（按原尺寸上传）的边界不变。
+  证据：`docs/evidence/2026-11-28-image-chain-read_image.jpg` / `.log`、设备
+  `/data/local/tmp/img-read-image.jpeg`，步骤见 `docs/ACCEPTANCE-RUNBOOK.md` §6。
+  **干扰**：期间另一会话在反复卸载/重装（`installTime` 每 ~90 秒变一次），首启向导反复出现、
+  应用偶发白屏——图片/模型结论以会话日志为证，截图只作辅助。
+
 - **四项隐私/传输真机验收（2026-11-28，平板 MLR-AL00，HAP 1.1.0 / 277MB，payload 111.4MB）**。
   结论先行：**A2 / A1 / K2 / S1 / S2 / S5 / S6 通过；S3 / S4 无双机未验**。设备 HarmonyOS
   7.0.0.111(SP18C00E111R3P2)、API 26；`scripts/deploy.sh` 构建安装后首启解包 111.4MB（stamp

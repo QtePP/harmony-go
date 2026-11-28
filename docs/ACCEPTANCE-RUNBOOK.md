@@ -111,3 +111,45 @@ node scripts/acceptance.mjs                      # 全流程
 - **权限档切换**：保存后必须彻底退出重开；档位在会话创建时固化，旧会话不生效。
 - **hdc 看不到设备**：先确认 `ioreg` 里有「HDC Device」；有但 `hdc list targets` 为空，是主机 USB
   通道卡住（不是手机没开调试），换直插口/线、或拔插后等 10 秒即可。
+
+## 6. 2026-11-28 图片链路回归（载荷剪枝后）
+
+**背景**：剪枝删掉了 macOS/Windows 原生包，**故意只留 `@img/sharp-wasm32`**。设备 `--jitless` 下
+WebAssembly 不可用，所以真正生效的不是 wasm32，而是 `host/sharp-stub.cjs`——它把
+`require("sharp")` 重定向到纯 JS 直通桩（boot 日志：`sharp-stub: require("sharp") redirected to
+pure-JS stub (pass-through images only)`）。本轮就是验证这条链路有没有被剪坏。
+
+**步骤（平板 MLR-AL00，HAP 1.1.0 / payload 100,893,449 B）**
+
+1. `hdc list targets` → 设备在线；应用首个启动选「用 ACP（推荐）」。
+2. 新会话发：`用 git 工具 clone https://github.com/mdn/beginner-html-site-scripted（snapshot 即可），
+   然后用 read_image 读 images/firefox-icon.png，告诉我你看到了什么，并把 read_image 的完整返回原样贴出来。`
+3. 从会话日志取真实工具返回（`dsh-home/sessions/*/*/session.v4.jsonl.zstd`，`hdc file recv` 后
+   `zstd -d` 解压）。
+4. baseline：再开一个新会话，发「用一句话说明当前日期，并注明这是模型回答」。
+5. 存证：`hdc shell snapshot_display -f /data/local/tmp/img-read-image.jpeg` + `hdc file recv`；
+   证据文末列出。
+
+**结果：图片 PASS / 模型 PASS**
+
+- `read_image` 返回原文：
+  ```
+  <path>/data/storage/el2/base/haps/entry/files/workspace/repos/mdn-beginner-html-site-scripted/images/firefox-icon.png</path>
+  <type>image</type>
+  <content>
+  image/png image, 256x256 px, 55480 bytes
+  </content>
+  ```
+  模型据此准确描述了 Firefox 标志（2019 版狐狸绕地球），对话里出现 index.html /
+  firefox2.png / firefox-icon.png 三个产物。
+- baseline 回答原文：「当前日期是 2026 年 11 月 28 日（星期六），本句为模型（AI）回答。」——
+  不是「本机规则」本地回复。
+- **结论**：剪枝没有破坏图片链路；`@img/sharp-wasm32` 在设备上**从未被加载**（stub 先命中），
+  留着无害、也不能指望它；**不需要回滚**。已知边界不变：直通桩不降采样，图片按原尺寸上传。
+
+**证据路径**：`docs/evidence/2026-11-28-image-chain-read_image.jpg`、
+`docs/evidence/2026-11-28-image-chain.log`；设备 `/data/local/tmp/img-read-image.jpeg`、
+`/data/local/tmp/img-baseline.jpeg`；会话 id `53732f4a-…`（图片）/ `438d0d7b-…`（baseline）。
+
+**本轮踩的坑**：另一个会话在反复「卸载 → 安装 → 首启」测解包耗时（`installTime` 每 90 秒左右
+变一次），导致首启向导反复出现、应用偶发白屏；**这类回归要以会话日志为准**，截图只作辅助。

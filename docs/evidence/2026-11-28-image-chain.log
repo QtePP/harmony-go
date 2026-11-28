@@ -1,0 +1,33 @@
+# 2026-11-28 图片链路回归 · 证据摘录
+
+设备：HUAWEI MLR-AL00（tablet，HarmonyOS 7.0.0.111 SP18，API 26）
+构建：HAP 1.1.0 (1010000)；payload.zip 100,893,449 B
+载荷：sharp 0.35.5 + @img/sharp-wasm32（无 darwin/win 原生包）
+桥日志（18:10:25）：sharp-stub: require("sharp") redirected to pure-JS stub (pass-through images only)
+
+## 会话 1 · git clone + read_image（session 53732f4a-eb7a-4b6a-b093-22f11b378637）
+
+工具调用：git clone https://github.com/mdn/beginner-html-site-scripted（snapshot）
+           仓库落到 workspace/repos/mdn-beginner-html-site-scripted/
+
+工具调用：read_image {"file_path": "repos/mdn-beginner-html-site-scripted/images/firefox-icon.png"}
+返回原文：
+<path>/data/storage/el2/base/haps/entry/files/workspace/repos/mdn-beginner-html-site-scripted/images/firefox-icon.png</path>
+<type>image</type>
+<content>
+image/png image, 256x256 px, 55480 bytes
+</content>
+
+模型随后准确描述图像（Mozilla Firefox 2019 版「狐狸绕地球」标志），产物卡出现
+index.html / firefox2.png / firefox-icon.png。
+
+## 会话 2 · baseline 模型链路（session 438d0d7b-493d-4c9d-82fd-5661acc5b492）
+
+提示：用一句话说明当前日期，并注明这是模型回答。
+回答原文：当前日期是 2026 年 11 月 28 日（星期六），本句为模型（AI）回答。
+（不是「本机规则」本地回复，确认走的是云端模型。）
+
+## 截图
+
+- docs/evidence/2026-11-28-image-chain-read_image.jpg（对话里 clone + read_image + 返回块）
+- 设备侧：/data/local/tmp/img-read-image.jpeg、/data/local/tmp/img-baseline.jpeg
