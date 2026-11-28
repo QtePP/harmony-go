@@ -7,6 +7,18 @@
 
 ### 功能
 
+- **B 批：联系人选择器 + 无障碍通知监听（2026-11-28，部分真机验证）**。`HostBridge` 新增
+  `contact.pick`（`contact.selectContacts()`，零权限系统选择器，只回姓名+首个电话，取消返回
+  `picked:0` 不算错误），Node 侧新增 `sys_contact_pick`（七工具）。新增
+  `NotifyAccessibility`（`AccessibilityExtensionAbility`，`type: accessibility`，独立进程
+  `:accessibility`，`accessibility_config.json` 声明 `retrieve`）：筛 `notificationUpdate`，
+  把 bundleName / contents / description 追加到 `dsh-home/notifications.jsonl`，**只落盘、不联网、
+  不喂模型**，文件由沙箱默认 0600 保护；设置页新增「系统通知（无障碍）」入口与说明。
+  **真机**：选择器调起 PASS（系统「选择联系人」弹出、安全访问提示、已选 0/1）；选中未验
+  （平板通讯录为空，取消返回 0 人）；通知监听 **BLOCKED**——扩展与入口已就绪，但需用户在
+  「设置 → 辅助功能 → HarmonyGo」手动开启，本轮未完成开启与通知捕获。详见
+  `docs/OS-INTEGRATION.md` §9/§10 与 `docs/STATUS.md` 2026-11-28 条。
+
 - **OS 级系统应用互联 P0（2026-11-28，平板真机）**：新增 `HostBridge.ets`（127.0.0.1:4518 反向
   loopback，token 鉴权，端口被占自动顺延）与 `@ohos/dsh-tool-system` 六个工具——
   `sys_calendar_add` / `sys_calendar_list` / `sys_clipboard_write` / `sys_clipboard_read`（先走审批）/

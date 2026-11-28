@@ -114,7 +114,7 @@ import { common, Want } from '@kit.AbilityKit'
 ## 9. 验收记录
 
 > 2026-11-28 平板 MLR-AL00（HarmonyOS 7.0.0.111 / API 26）实测；HAP 1.1.0 + 本轮改动，
-> `tools(37)`（Python 关）。证据：`dsh-home/brain/audit/system-actions.jsonl`（16 行）、系统日历 /
+> `tools(39)`（Python 关，含 `sys_contact_pick` / `sys_triggers`）。证据：`dsh-home/brain/audit/system-actions.jsonl`（16 行）、系统日历 /
 > 短信 / 设置截图、`bridge.log`。
 
 | 项 | 状态 | 证据 |
@@ -127,6 +127,8 @@ import { common, Want } from '@kit.AbilityKit'
 | `app.open` 白名单 | **PASS** | `com.huawei.hmos.settings` 打开设置（截图）；`com.huawei.settings` 被 `E_NOT_ALLOWED` 拒绝（审计） |
 | 审计日志 | **PASS** | `dsh-home/brain/audit/system-actions.jsonl` 16 行，含 at/tool/method/params/ok/ms/error；剪贴板只记字符数 |
 | 权限拒绝不崩 | **PARTIAL** | 日历权限弹窗出现并允许；拒绝路径未单独实测（同类审批拒绝已验证 `SYS_DENIED` 且应用存活） |
+| `contact.pick` 联系人选择器（零权限） | **调起 PASS / 选中 BLOCKED** | 模型「帮我看看张三的电话号码」→ `sys_contact_pick` → 系统「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）；平板通讯录为空（`没有联系人`），取消返回 `picked:0`——审计只有 `{"tool":"sys_contact_pick","ok":true,"ms":23897}`，`ok` 只证明调用完成，**不代表选中**；新建联系人的 UI 被并发验收抢焦点，未完成「选人 → 电话回传」 |
+| 无障碍通知监听 | **BLOCKED（未真机验证）** | 扩展已注册：`bm dump` 显示 `NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`；设置页入口已加；但需用户在「设置 → 辅助功能 → HarmonyGo」手动开启，本轮设备被并发占用、未完成开启与通知捕获，`dsh-home/notifications.jsonl` 未生成 |
 | 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
 | 触发器引擎：日历规则 | **BLOCKED**（设备被占用） | 设计 30 分钟临近通知；规则/匹配/冷却有 8 个单测；**真机未验**：验收时另一个会话正占用同一平板测联系人选择器（`sys_contact_pick` 弹窗且 bridge 断开），未再抢 UI，避免覆盖对方现场 |
 
@@ -193,7 +195,7 @@ import { common, Want } from '@kit.AbilityKit'
 | 批次 | 内容 | 状态 |
 |---|---|---|
 | A | HostBridge + 日历/剪贴板/短信预填/打开应用 | ✅ 已提交 `ec759b1`，真机 PASS（短信预填 BLOCKED） |
-| B | 联系选择器 + 无障碍通知监听 | ✅ 已提交 `b91ff5e`；联系人真机 PASS（审计实证）；通知待用户授权后验 |
+| B | 联系选择器 + 无障碍通知监听 | ✅ 代码在 `b91ff5e`；**选择器调起 PASS、选中未验**（平板无联系人，取消返回 0 人）；**通知监听 BLOCKED**（扩展已注册，未在系统设置开启，未捕获事件） |
 | C | 触发器引擎（事件 → 规则 → 动作） | 已实现 `b91ff5e`（剪贴板真机 PASS；日历真机待验） |
 | D | 服务卡片 / 意图框架（小艺入口） | 设计完成，待实现 |
 

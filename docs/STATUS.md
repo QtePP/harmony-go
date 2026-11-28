@@ -71,6 +71,22 @@
   Smoke PASS；`hdc snapshot_display` 实拍确认应用正常（会话回放、审批超时卡、模型回答都在）。
   **未验证**：失败页那条路径本身（要清 key 才能触发），按「不动用户凭据」原则留给下次验收或用户自己点。
 
+- **OS 级互联 B 批验收（2026-11-28，平板 MLR-AL00，HAP 1.1.0 / `tools(39)`）**。
+  结论先行：**ACL 不可用**（三份 profile 的 `allowed-acls` 只有 `FILE_ACCESS_PERSIST`，无
+  `SEND_MESSAGES` / `READ_CONTACTS`，只读检查、未重新申请）；**联系人选择器：调起 PASS、
+  选中 BLOCKED**；**无障碍通知监听：BLOCKED（未真机验证）**。
+  - `sys_contact_pick`：模型「帮我看看张三的电话号码」→ HostBridge `contact.pick` → 系统
+    「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）。平板通讯录为空（`没有联系人`），
+    取消返回 `picked:0`；审计 `{"tool":"sys_contact_pick","method":"contact.pick","ok":true,"ms":23897}`
+    只证明调用完成，**不代表选中**。用系统联系人 App 新建「张三」时 UI 被并发验收抢焦点，未完成
+    「选人 → 电话回传」。
+  - 无障碍通知：扩展已注册（`bm dump`：`NotifyAccessibility` / `type: accessibility` / 进程
+    `com.qtepp.harmonygo:accessibility`），设置页入口已加；但开启需用户在「设置 → 辅助功能 →
+    HarmonyGo」手动操作，本轮设备被其它会话持续占用，未完成开启与通知捕获，
+    `dsh-home/notifications.jsonl` 未生成。
+  - 证据：`docs/OS-INTEGRATION.md` §9/§10、`bm dump` 输出、`pick2.jpeg`（选择器）等截图；
+    验收时另一会话在测日历触发器/联系人，设备 UI 被反复抢占。
+
 - **载荷剪枝后的图片链路回归（2026-11-28 平板 MLR-AL00，HAP 1.1.0 / payload 100.9MB）**。
   sharp 原生包被剪掉、只留 `@img/sharp-wasm32`；设备 `--jitless` 下 WebAssembly 不可用，实际生效的是
   `host/sharp-stub.cjs` 直通桩（boot 日志 `sharp-stub: require("sharp") redirected to pure-JS stub`）。
