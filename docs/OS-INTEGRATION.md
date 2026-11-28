@@ -110,3 +110,18 @@ import { common, Want } from '@kit.AbilityKit'
 - 直接发短信 / 直接读联系人 / 读通话记录（system_basic，硬闯 = 上架被拒 + 越权）；
 - 读备忘录数据库（无公开 API，只能 Want 打开或走分享）；
 - 任何后台常驻监听剪贴板（耗电 + 隐私红线）。
+
+## 9. 验收记录
+
+> 每项：命令/步骤 → 真实现象 → PASS / FAIL / BLOCKED（附证据路径）。P0 正在 `session-382fa241` 上做。
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| HostBridge 起服务 + token | 待验 | — |
+| `calendar.add` 写系统日历 | 待验 | — |
+| `calendar.list` 读事件 | 待验 | — |
+| `clipboard.write` / `.read` | 待验 | — |
+| `sms.compose` 预填不发送 | 待验 | — |
+| `app.open` 白名单 | 待验 | — |
+| 审计日志 | 待验 | — |
+| 权限拒绝不崩 | 待验 | — |
