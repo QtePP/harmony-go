@@ -97,3 +97,17 @@ $HDC list targets
 node scripts/acceptance.mjs --no-interactive     # 只收设备信息/路径，不碰 UI
 node scripts/acceptance.mjs                      # 全流程
 ```
+
+## 5. 踩过的坑（2026-11-28 平板 MLR-AL00 实测）
+
+- **清空密钥**：不能直接往字段里输空格（会残留字符，`api_key` 变成 `tttt3t` 这种）。
+  正确做法：长按字段 → 「全选」→ `hdc shell uinput -K -d 2055 -u 2055` → 再点「保存」；
+  保存后应看到 `prefs.key_cleared=true` 且 `.api-key` 被删除。
+- **设置面板滚不动**：可滚区域是 `SheetPage [230,617,1370,1474]`，手势起点必须在这个矩形里；
+  从 y≈1800 开始滑是把手指放在 sheet 外面，什么都不会动。
+- **清空后起不来是预期（K7）**：失败页显示「启动失败 / 未配置 DeepSeek API Key [stage=init]」，
+  且**没有设置按钮**；要从失败页进设置，只能点「诊断信息」（它顺手把 SettingsSheet 打开）。
+  恢复 key 后必须 force-stop 再启动，Node 不会在已失败的进程里二次启动。
+- **权限档切换**：保存后必须彻底退出重开；档位在会话创建时固化，旧会话不生效。
+- **hdc 看不到设备**：先确认 `ioreg` 里有「HDC Device」；有但 `hdc list targets` 为空，是主机 USB
+  通道卡住（不是手机没开调试），换直插口/线、或拔插后等 10 秒即可。

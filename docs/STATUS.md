@@ -7,6 +7,36 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **四项隐私/传输真机验收（2026-11-28，平板 MLR-AL00，HAP 1.1.0 / 277MB，payload 111.4MB）**。
+  结论先行：**A2 / A1 / K2 / S1 / S2 / S5 / S6 通过；S3 / S4 无双机未验**。设备 HarmonyOS
+  7.0.0.111(SP18C00E111R3P2)、API 26；`scripts/deploy.sh` 构建安装后首启解包 111.4MB（stamp
+  `111403839`，`files/` 602MB、`payload/` 596MB，`payload.zip` 已删），boot-report `tools(33)`、
+  `models: deepseek-official=2`，模型回答正常（「今天是2026年11月28日（此为模型回答）」）。
+  逐项证据：
+  - **A2 PASS**：模型 `read /data/.../dsh-home/.api-key` → `Error: cannot read "...": this path is
+    outside the area the model may read (app credentials, logs, sessions and other apps' shared data
+    are fenced)`；对照读 `workspace/demo-plan.html` 成功（191 行，返回 1–3 行）。
+  - **A1 PASS**：权限档切「平衡」重启后新会话触发越界写；13:09:22 弹「工具请求审批」（write /
+    outside2.txt / 理由），**不作答**，13:11:20 自动关闭（≈118s），工具 failed
+    （`the user rejected escalating this operation`），`outside2.txt` 不存在；本轮结束、无挂起。
+  - **K2 PASS**：设置清空 key（长按→全选→`uinput -K -d 2055` 删除→保存）→ prefs `api_key=""`、
+    `key_cleared=true`、`.api-key` 删除；发消息被拒「尚未配置 API Key，本条消息未发送」；
+    force-stop/重启后 `.api-key` **仍不存在**（捆绑 `secrets.json` 未复活），启动按 K7 fail-closed：
+    「启动失败 / 未配置 DeepSeek API Key [stage=init]」。随后恢复 key（选中→输入→保存，prefs 35 字符、
+    `key_cleared=false`、`.api-key` 35B），重启 boot 成功、模型可用。
+  - **S1 PASS**：接收开启时第二个 TCP 连接 4s 内被关闭（`hdc fport` → 4519）。
+  - **S2 PASS**：未握手直接发 `file` 帧 → 连接被关闭（4s 内），未观察到写入。
+  - **S5 PASS**：保持一条连接后点「停止接收」，设备侧 `netstat` 的 ESTABLISHED 变 TIME_WAIT、
+    监听消失；主机侧 socket 收到 end/closed。
+  - **S6 PASS**：连续三次接收配对码 `06649561` / `86319777` / `33134858`（8 位）。
+  - **S3 / S4 UNVERIFIED**：只有一台设备，无法造「传输中途失败」与「rename 冲突」。
+  - **坑与发现**：① **K7 的失败页只有「重试 / 诊断信息」，没有设置入口**；「诊断信息」才会打开
+    SettingsSheet（`Index.ets:3240-3242`），用户清空 key 后无法自助恢复 —— 建议失败页加「设置」按钮；
+    ② 设置 sheet 的可滚区域只有 `[230,617,1370,1474]`，手势起点必须在里面，否则看起来像「滚不动」；
+    ③ 清 key 不能直接输入空格（会残留字符），要长按→全选→`uinput` 删；④ 换权限档必须重启、且只影响
+    新会话；⑤ 一开始 `hdc list targets` 为空不是设备问题（USB 调试一直开着），换直插口/线后恢复。
+  - **收尾**：权限档停在「平衡」（A1 需要），key 已恢复并验证；设备文件目录 602MB（payload 596MB）。
+
 - **隐私状态机第四批：会话档位收口、未发送消息留痕、解绑失败不再假装成功（2026-11-28，本机验证、无设备）**。
   结论先行：**A7/A8/E4/E5/P2 五项修掉；A9 需要改 vendored 的 dsh 审批服务，P1 需要界面/交互决策，均未动。**
   A8：`office_write_*` 原来按 `ctx.fs.sandboxMode`（部署默认档）判 read-only，老会话换档重启后会出现
