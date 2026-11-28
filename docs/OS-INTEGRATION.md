@@ -125,3 +125,40 @@ import { common, Want } from '@kit.AbilityKit'
 | `app.open` 白名单 | 待验 | — |
 | 审计日志 | 待验 | — |
 | 权限拒绝不崩 | 待验 | — |
+
+## 10. 权限判定（2026-11-28 追加：朱要求"加权限 + 读系统通知 + 提高自动化"）
+
+从 `PermissionDefinitions.json` 逐条实测，结论是**分三种情况，不能一刀切**：
+
+| 目标 | 权限 | availableLevel | grantMode | ACL 可行？ | 判定 |
+|---|---|---|---|---|---|
+| 发短信 | `SEND_MESSAGES` | system_basic | user_grant | 需华为签发的 profile 带 `acls.allowed-acls`，个人账号基本批不下来 | ❌ 不走 ACL |
+| 读联系人 | `READ_CONTACTS` | system_basic | user_grant | 同上 | ❌ 不走 ACL |
+| 读系统通知 | `NOTIFICATION_CONTROLLER` | **system_core** | system_grant | **绝对不可**（system_core 不开放） | ❌ |
+
+**但三条都有合规的等价路径，且体验不比权限差：**
+
+| 目标 | 合规路径 | 代价 | 体验 |
+|---|---|---|---|
+| 读联系人 | `contact.selectContacts()` —— 系统联系人选择器，**零权限** | 用户点一下选人 | 用户知道选了谁，比静默读取更安全 |
+| 发短信 | Want 调起系统短信页 + 预填正文（P0 已做） | 用户点发送 | 发送权始终在用户手里 |
+| **读系统通知** | **无障碍服务**（`AccessibilityExtensionAbility` + `EventType: 'notificationUpdate'`，API 26 起支持） | 用户在「设置 → 辅助功能」里手动开启 | 可读 `bundleName` / `contents[]` / `description`，**这是第三方唯一合法路径** |
+
+调用前先试一次 ACL（`devecocli signature generate` 看 profile 是否带回 `allowed-acls`），
+**批不下来就按上表走**，不硬闯、不伪造系统签名。
+
+### 10.1 自动化引擎（提高自动化程度的核心）
+
+通知/剪贴板/日历这些事件源一旦接入，就可以从"你问它答"变成"它看着你做事"：
+
+```
+事件源                         规则（本地）                      动作
+────────────────────────────  ───────────────────────────────  ────────────────────────
+通知（无障碍 notificationUpdate） { app:"短信", contains:"验证码" } → 提取 6 位码 → 写剪贴板 + 通知
+剪贴板变化                       { type:"text", matches:… }        → 交给 agent 处理（新会话）
+日历事件临近（每 15 分钟轮询）    { within:30min }                  → 通知 + 生成准备清单
+分享进入（已有 ShareInbox）       { mime:"text/plain" }             → 直接进会话
+```
+
+规则存 `brain/triggers.json`（payload 侧），每条规则默认**关闭**，由用户在设置里逐条开启；
+每次触发写 `brain/audit/system-actions.jsonl`；涉及读取内容（剪贴板/通知正文）的规则**必须先有用户授权**。
