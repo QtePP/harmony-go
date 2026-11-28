@@ -197,3 +197,22 @@ import { common, Want } from '@kit.AbilityKit'
 
 C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭；只做「用户开过的规则」；
 每次触发写 `brain/audit/system-actions.jsonl`；通知正文只落本地，接模型前必须先有用户授权开关。
+
+## 11. 安全审查（HostBridge，2026-11-28 代码复核）
+
+反向通道是本项目风险最高的新增面（Node 工具能驱动系统 API），逐条核过：
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| 监听地址 | **仅 `127.0.0.1`**，不对外 | `HostBridge.ets:37 const HOST = '127.0.0.1'` |
+| 认证 | 每请求校验 token；token 是**每进程随机 UUID**（`util.generateRandomUUID`），经环境变量 `DSH_HOST_BRIDGE_TOKEN` 交给 Node，不落盘、不进日志 | `HostBridge.ets:222,283`；`dsh-tool-system/index.js:65` |
+| 端口冲突 | 4518 被占则自动换端口，并把实际端口回传 Node；拿不到就结构化报错不阻塞 | `HostBridge.ets:228-232` |
+| 应用调起 | 10 个白名单 bundle + 每个 app 的已验证入口 ability；非白名单 `E_NOT_ALLOWED` | `HostBridge.ets:43-53,508` |
+| URI 调起 | scheme 白名单，非白名单 `E_NOT_ALLOWED` | `HostBridge.ets:532-540` |
+| 剪贴板读取 | 工具层先走审批（`sys_clipboard_read` 在 dsh 侧确认），允许后才读 | A 批验收表 |
+| 审计 | 每个系统动作 append 到 `dsh-home/brain/audit/system-actions.jsonl`（时间/方法/参数摘要/结果/耗时） | 16 行实测 |
+| 失败策略 | 系统 API 抛错（权限拒/无日历账户/目标 app 缺失）一律结构化错误，不崩、不静默 | `HostBridge.ets` 每个 handler |
+| 无障碍通知 | 只落本地 `notifications.jsonl`（0600），**不喂模型**；需用户手动在系统设置开启 | `NotifyAccessibility.ets` 头注释 |
+
+**未覆盖（如实记录）**：HostBridge 没有防「同机其它进程暴力猜 token」的限速（理论上 UUID 不可猜，但缺限速）；
+端口回环服务在设备被 root 后不设防。二者都超出"正常用户态"威胁模型，记在这里不装作没有。
