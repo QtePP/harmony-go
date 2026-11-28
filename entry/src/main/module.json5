@@ -127,6 +127,19 @@
             "resource": "$profile:backup_config"
           }
         ],
+      },
+      {
+        "name": "NotifyAccessibility",
+        "srcEntry": "./ets/accessibility/NotifyAccessibility.ets",
+        "label": "$string:EntryAbility_label",
+        "type": "accessibility",
+        "exported": true,
+        "metadata": [
+          {
+            "name": "ohos.accessibleability",
+            "resource": "$profile:accessibility_config"
+          }
+        ]
       }
     ]
   }

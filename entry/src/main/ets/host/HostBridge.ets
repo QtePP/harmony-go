@@ -2,6 +2,7 @@ import { abilityAccessCtrl, common, Permissions, Want } from '@kit.AbilityKit'
 import { socket } from '@kit.NetworkKit'
 import { pasteboard, BusinessError } from '@kit.BasicServicesKit'
 import { calendarManager } from '@kit.CalendarKit'
+import { Notify } from '../common/Notify'
 import { contact } from '@kit.ContactsKit'
 import { util } from '@kit.ArkTS'
 import { hilog } from '@kit.PerformanceAnalysisKit'
@@ -133,6 +134,11 @@ interface SmsComposeResult {
   bodyChars: number
   sent: boolean
   via: string
+}
+
+interface NotifyResult {
+  notified: boolean
+  chars: number
 }
 
 interface AppOpenResult {
@@ -327,6 +333,9 @@ export class HostBridge {
     if (method === 'app.open') {
       return await this.appOpen(params)
     }
+    if (method === 'notify') {
+      return await this.notify(params)
+    }
     if (method === 'contact.pick') {
       return await this.contactPick()
     }
@@ -476,6 +485,18 @@ export class HostBridge {
       throw failure('E_SMS_UNAVAILABLE', `no installed SMS composer accepted the intent: ${lastError}`)
     }
     const result: SmsComposeResult = { uri: uri, bodyChars: body.length, sent: false, via: used }
+    return result
+  }
+
+  /**
+   * Post a local notification (used by the trigger engine). Notify is also the
+   * in-app "turn finished" channel; attaching here is idempotent.
+   */
+  private async notify(params: Record<string, Object> | undefined): Promise<NotifyResult> {
+    const text = requiredString(params, 'text')
+    Notify.attach(this.context)
+    await Notify.needsYou(text)
+    const result: NotifyResult = { notified: true, chars: text.length }
     return result
   }
 

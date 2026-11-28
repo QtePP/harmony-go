@@ -1,4 +1,4 @@
-import { common } from '@kit.AbilityKit'
+import { common, Want } from '@kit.AbilityKit'
 import { InteropSheet } from './InteropSheet'
 import { OntologyPanel } from './OntologyPanel'
 import { StoragePanel } from './StoragePanel'
@@ -361,6 +361,42 @@ export struct SettingsSheet {
               .backgroundColor($r('app.color.surface_muted'))
               .fontColor($r('app.color.text_primary'))
               .onClick(() => this.onEnableNotifications())
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+
+        // Accessibility notification listener: the only lawful third-party way to
+        // read the system notification stream. Off by default; the user enables
+        // it in system Settings, and the extension only appends to a local file.
+        Column({ space: 8 }) {
+          Row({ space: 10 }) {
+            Column({ space: 2 }) {
+              Text('系统通知（无障碍）')
+                .fontSize(14)
+                .fontColor($r('app.color.text_primary'))
+              Text('开启后，收到的通知会写进本机 dsh-home/notifications.jsonl（只落盘，不发给模型）。在「设置 → 辅助功能 → HarmonyGo」里开启。')
+                .fontSize(11)
+                .fontColor($r('app.color.text_tertiary'))
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Button('去开启')
+              .fontSize(12)
+              .height(32)
+              .backgroundColor($r('app.color.surface_muted'))
+              .fontColor($r('app.color.text_primary'))
+              .onClick(() => {
+                const context = this.getUIContext().getHostContext() as common.UIAbilityContext
+                const want: Want = { bundleName: 'com.huawei.hmos.settings' }
+                context.startAbility(want).catch(() => {
+                  // Settings missing (emulator/2in1 build): the text above still
+                  // tells the user where to go; swallowing avoids a crash dialog.
+                })
+              })
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)
