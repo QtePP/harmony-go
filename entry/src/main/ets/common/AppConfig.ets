@@ -99,8 +99,15 @@ export class AppConfig {
   static profile: string = AppConfig.PROFILE_SDK
   /** Whether the first-launch mode question has been answered. */
   static profilePrompted: boolean = false
-  /** Approval tier surfaced to bootstrap as DSH_PERMISSION_MODE. */
-  static permissionMode: string = AppConfig.PERMISSION_WORKSPACE
+  /**
+   * Approval tier surfaced to bootstrap as DSH_PERMISSION_MODE.
+   *
+   * Defaults to 宽松 (danger-full-access): the user asked for the widest mode
+   * (2026-11-28), and on-device the agent is the thing doing the work — an
+   * approval card that nobody taps just stalls the turn. Users can still pick
+   * 只读/平衡 in Settings; this is only the first-launch default.
+   */
+  static permissionMode: string = AppConfig.PERMISSION_DANGER
   private static store: preferences.Preferences | null = null
 
   static async load(context: common.UIAbilityContext): Promise<void> {
