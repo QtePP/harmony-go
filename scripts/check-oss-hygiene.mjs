@@ -127,6 +127,27 @@ for (const path of tracked) {
   }
 }
 
+// ------------------------------------------- 3a. tracked files stay unsigned
+//
+// `scripts/deploy.sh` injects signing material into `build-profile.json5` and
+// restores it through a trap. A killed build (or two sessions deploying at
+// once) can leave the injected version behind — which is how a plaintext
+// `keyPassword` almost reached a commit on 2026-11-28. The trap cannot cover
+// `kill -9`, so the gate checks the tracked file's *content*: an empty
+// `signingConfigs` array is the only acceptable state.
+{
+  const trackedProfile = tracked.find(path => /(^|\/)build-profile\.json5$/.test(path))
+  if (trackedProfile && existsSync(trackedProfile)) {
+    const text = readFileSync(trackedProfile, 'utf8')
+    if (/signingConfigs\s*:\s*\[\s*\{/.test(text)) {
+      fail('signing-leftover', `${trackedProfile} 含注入的签名配置（deploy.sh 未还原）；提交前先 git checkout -- ${trackedProfile}`)
+    }
+    if (/keyPassword\s*:/.test(text)) {
+      fail('signing-leftover', `${trackedProfile} 含 keyPassword 明文`)
+    }
+  }
+}
+
 // ------------------------------------------------------------ 3. blob sizes
 
 // 20 MB: comfortably above the largest legitimate asset (the bundled pybot
