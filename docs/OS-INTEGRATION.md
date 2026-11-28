@@ -1,0 +1,112 @@
+# OS 级能力接入设计（HarmonyGo × 系统应用互联）
+
+> 2026-11-28 朱要求：给 HarmonyGo 加鸿蒙生态的 OS 级功能，能和日程、笔记、短信等系统应用交互，
+> 体现"OS 级 + 软件互联 + 人性化"。本文件是**设计**，实现按 §6 派给 session。
+>
+> 一句话定位：**HarmonyGo 不是"一个聊天 App"，是这台手机上 agent 层的那只手**——
+> 系统里发生的事（分享/复制/日程/通知）能进来，agent 想做的事（建日程/发消息/开应用）能出去。
+
+## 1. 权限现实（先查清楚，不设计幻觉）
+
+从 SDK `PermissionDefinitions.json` 实测：
+
+| 能力 | 权限 | grantMode | availableLevel | 第三方可用？ |
+|---|---|---|---|---|
+| 日历读写 | `READ/WRITE_CALENDAR` | user_grant | **normal** | ✅ 可（弹窗授权） |
+| 剪贴板 | 无 | — | — | ✅ 可 |
+| 通知 | 无（授权） | — | — | ✅ 已用 |
+| 发短信 | `SEND_MESSAGES` | user_grant | **system_basic** | ❌ 不可直接发 |
+| 读联系人 | `READ_CONTACTS` | user_grant | **system_basic** | ❌ 不可直接读 |
+| 读通话记录 | `READ_CALL_LOG` | user_grant | system_basic | ❌ 不可 |
+
+**结论**：短信/联系人这条**不硬闯权限**，改成 **Want 调起系统 UI + 预填**
+（跳到系统短信/联系人页，用户点发送/选人）。这既合规，也更像"OS 级互联"而不是"绕过系统"。
+
+## 2. 能力矩阵（按用户体验价值排序）
+
+| # | 功能 | 系统入口 | 权限 | 体验 |
+|---|---|---|---|---|
+| **1** | **日程**：说"明天下午 3 点提醒我交 HAP"→ 直接写进系统日历 | `calendarManager.addEvent` | READ/WRITE_CALENDAR | 一句话变日程，和系统日历互通 |
+| **2** | **剪贴板**：结果一键复制；复制文本进来直接处理 | `@ohos.pasteboard` | 无 | 任何 app 与 agent 之间零摩擦 |
+| **3** | **分享接收**：任意 app「分享到 HarmonyGo」→ 直接进会话 | 已有 `ShareInbox` | 无 | 微信/浏览器/相册都能喂给它 |
+| **4** | **Want 出口**：发短信（预填收件人+正文）、打开备忘录/微信/地图、拨号 | `startAbility(Want)` | 无 | 不越权，但用户少跳两次 |
+| **5** | **通知**：后台跑完/等审批时提醒 | 已有 `Notify` | 无 | 已上线 |
+| **6** | **服务卡片**：桌面 2×2 卡片显示「上一轮结果 / 正在跑 / 待确认」 | Form Kit | 无 | 不打开 App 就看到 agent 状态 |
+| **7** | **意图框架**：对小艺说"用 HarmonyGo 帮我…"直接调起 | Insight Intent | 无 | OS 级第一入口，真正"OS 里的 agent" |
+| **8** | **朗读**：结果读出来 | 已有 `ReadAloud` | 无 | 已上线 |
+
+## 3. 架构：Node ↔ ArkTS 反向通道
+
+现状（`NodeHost.ets:25`）：**Node 起 loopback JSON-RPC server，ArkTS 是 client**。
+工具都活在 Node 侧，**要调系统 API 必须反向**（Node → ArkTS）。三条路：
+
+| 方案 | 做法 | 评价 |
+|---|---|---|
+| A. 文件队列 | Node 写请求文件，ArkTS 轮询 | 简单但延迟高、易脏 |
+| **B. 第二个 loopback server（选它）** | ArkTS `HostBridge.ets` 监听 `127.0.0.1:4518`，Node 侧工具 POST/JSON-RPC 调 | 干净、可测、可并发 |
+| C. 复用现有 socket 协议 | 给 dsh SDK 加事件 | 要改 dsh 包，不划算 |
+
+选 **B**：新增 `entry/src/main/ets/host/HostBridge.ets`，端口 4518（4517 已被 Python 服务占用·需现场确认），
+只绑 `127.0.0.1`，只接受本进程 token（启动时随机生成，经 `NodeHost` 的 env 传给 Node 进程）。
+
+## 4. Node 侧工具（新增 9 个，挂在 dsh payload 的 @ohos 插件里）
+
+| 工具 | 入参 | 行为 | 风险 |
+|---|---|---|---|
+| `sys_calendar_add` | title, start, end, location?, notes?, remindMinutes? | 写系统日历 | 低（可删） |
+| `sys_calendar_list` | from, to | 读未来事件 | 低（只读） |
+| `sys_clipboard_write` | text | 写剪贴板 | 低 |
+| `sys_clipboard_read` | — | 读剪贴板（**先弹确认**） | 中（隐私） |
+| `sys_share_text` | text, title? | 调系统分享面板 | 低 |
+| `sys_open_app` | bundleName/uri, 白名单 | 拉起系统/三方 app | 中（白名单） |
+| `sys_sms_compose` | to?, body | **只调起短信 UI 预填**，不直接发 | 低 |
+| `sys_want` | action, uri, params | 通用 Want（受限白名单） | 中 |
+| `sys_notify` | title, body | 发通知 | 低 |
+
+**安全**：`sys_open_app` / `sys_want` 只允许白名单（系统日历、短信、联系人、备忘录、微信、DeepSeek、地图、设置）；
+`sys_clipboard_read` 必须先 `ask_user` 确认；每个系统动作都写 `brain/audit/system-actions.jsonl`（谁、何时、什么）。
+
+## 5. ArkTS 侧实现要点
+
+```ts
+// HostBridge.ets（示意）
+import { calendarManager } from '@kit.CalendarKit'
+import { pasteboard } from '@kit.BasicServicesKit'
+import { common, Want } from '@kit.AbilityKit'
+
+// 1. 每个方法一个 handler，统一 { id, method, params } → { ok, result | error }
+// 2. 日历：getCalendarManager().getCalendar() → addEvent({ title, type, startTime, endTime, reminderTime })
+// 3. 剪贴板：pasteboard.getSystemPasteboard().setData(pasteData) / getData()
+// 4. Want：context.startAbility({ action, uri, parameters }) —— 短信用 ohos.want.action.sendToData + body 预填
+// 5. 权限：首次调用 READ/WRITE_CALENDAR 前 requestPermissionsFromUser，拒绝就返回结构化错误（不重试）
+```
+
+模块配置：`module.json5` 加
+`ohos.permission.READ_CALENDAR`、`ohos.permission.WRITE_CALENDAR`（都是 user_grant，装包不弹、用时弹）。
+
+## 6. 分两批派工
+
+**P0（这一批，可本机+真机验证）**
+1. `HostBridge.ets`（loopback 4518 + token）与 `NodeHost` 传 token；
+2. `sys_calendar_add` / `sys_calendar_list` / `sys_clipboard_write` / `sys_clipboard_read` / `sys_sms_compose` / `sys_open_app`；
+3. 审计日志 + 白名单 + 剪贴板读取确认；
+4. 真机验收：说一句话建日程 → 系统日历可见；复制一段 → agent 读到；`sys_sms_compose` 调起系统短信且正文预填。
+
+**P1（下一批）**
+- 服务卡片（Form Kit）：2×2 卡片，显示最近一条结果 / 正在跑的状态；
+- 意图框架（Insight Intent）：注册 `ExecuteIntent`，小艺「用 HarmonyGo 帮我记一下…」→ 拉起并预填。
+
+## 7. 验收标准（P0）
+
+- [ ] `bash scripts/test.sh arkts` 通过；
+- [ ] 真机：`sys_calendar_add("明天 15:00 交 HAP")` → 系统日历出现事件，标题/时间/提醒正确；
+- [ ] 真机：`sys_clipboard_write` 后到别的 app 粘贴，内容一致；`sys_clipboard_read` 先弹确认；
+- [ ] 真机：`sys_sms_compose` 打开系统短信，正文已填、不自动发送；
+- [ ] 审计日志有每条系统动作；
+- [ ] 拒绝权限时返回结构化错误而不是崩溃。
+
+## 8. 不做（明确排除）
+
+- 直接发短信 / 直接读联系人 / 读通话记录（system_basic，硬闯 = 上架被拒 + 越权）；
+- 读备忘录数据库（无公开 API，只能 Want 打开或走分享）；
+- 任何后台常驻监听剪贴板（耗电 + 隐私红线）。
