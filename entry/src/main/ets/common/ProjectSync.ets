@@ -367,9 +367,11 @@ export function totalBytes(entries: SyncEntry[]): number {
 
 /** A six-digit code the receiver shows and the sender must repeat. */
 export function makePairCode(): string {
-  const value = Math.floor(Math.random() * 1000000)
-  const text = `${value}`
-  return text.length === 6 ? text : '0'.repeat(6 - text.length) + text
+  // 8 位数字：一万万种可能（原来 6 位只有一百万）。两次随机采样拼出来，
+  // 降低单次 Math.random 落在低位的偏差；这是现场短时口令，不是长期密钥。
+  const high = Math.floor(Math.random() * 10000)
+  const low = Math.floor(Math.random() * 10000)
+  return `${high}`.padStart(4, '0') + `${low}`.padStart(4, '0')
 }
 
 
@@ -717,6 +719,11 @@ export class SyncSession {
   private entries: SyncEntry[] = []
   private bytesDone: number = 0
   private filesDone: number = 0
+  /**
+   * 只有收到配对码正确的 hello 且清单已接受之后，才允许数据帧落盘。
+   * 否则一个没握手的连接可以把任意路径写进 staging（S2）。
+   */
+  private accepted: boolean = false
   private sessionsJson: string = ''
   private stallTimer: number = -1
   private static readonly STALL_MS: number = 30000
@@ -862,12 +869,20 @@ export class SyncSession {
         return
       }
       if (header.t === T_SESSIONS) {
+        if (!this.accepted) {
+          await this.finish('未握手：先发清单')
+          return
+        }
         if (data !== null) {
           this.sessionsJson = decodeUtf8(new Uint8Array(data))
         }
         return
       }
       if (header.t === T_FILE) {
+        if (!this.accepted) {
+          await this.finish('未握手：先发清单')
+          return
+        }
         this.currentPath = header.path === undefined ? '' : header.path
         this.currentSize = header.size === undefined ? 0 : header.size
         this.currentWritten = 0
@@ -881,6 +896,10 @@ export class SyncSession {
         return
       }
       if (header.t === T_CHUNK) {
+        if (!this.accepted) {
+          await this.finish('未握手：先发清单')
+          return
+        }
         if (this.currentFile === null || data === null) {
           await this.finish('收到意外的数据块')
           return
@@ -934,6 +953,7 @@ export class SyncSession {
   }
 
   private async acceptManifest(): Promise<void> {
+    this.accepted = true
     let total = 0
     for (const entry of this.entries) {
       total += entry.size
@@ -973,13 +993,16 @@ export class SyncSession {
       return
     }
     // Move the tree in: every file has been written and size-checked.
+    // S4: 提交是事务性的——先预检所有目标（父目录可建、目标不冲突），
+    // 再逐个 rename；中途失败就把已经移动的文件挪回 staging，避免留下半个工作区。
     try {
+      const planned: SyncEntry[] = []
       for (const entry of this.entries) {
         const source = resolveInside(this.staging, entry.path)
         const destination = resolveInside(this.targetRoot, entry.path)
-        const parent = destination.substring(0, destination.lastIndexOf('/'))
-        if (!fs.accessSync(parent)) {
-          fs.mkdirSync(parent, true)
+        if (!fs.accessSync(source)) {
+          this.report.skipped.push(entry.path)
+          continue
         }
         if (fs.accessSync(destination)) {
           // Overwriting silently could destroy work the user has not synced
@@ -987,8 +1010,32 @@ export class SyncSession {
           this.report.skipped.push(entry.path)
           continue
         }
-        fs.renameSync(source, destination)
-        this.report.files = this.report.files + 1
+        planned.push(entry)
+      }
+      const moved: SyncEntry[] = []
+      try {
+        for (const entry of planned) {
+          const source = resolveInside(this.staging, entry.path)
+          const destination = resolveInside(this.targetRoot, entry.path)
+          const parent = destination.substring(0, destination.lastIndexOf('/'))
+          if (!fs.accessSync(parent)) {
+            fs.mkdirSync(parent, true)
+          }
+          fs.renameSync(source, destination)
+          moved.push(entry)
+          this.report.files = this.report.files + 1
+        }
+      } catch (moveError) {
+        // 回滚：把已经进工作区的文件搬回 staging，保持“要么全进、要么全不进”。
+        for (const entry of moved) {
+          try {
+            fs.renameSync(resolveInside(this.targetRoot, entry.path), resolveInside(this.staging, entry.path))
+          } catch (rollbackError) {
+            // 回滚失败的单个文件保留在目标处，下面会报错让用户知道。
+          }
+        }
+        this.report.files = 0
+        throw moveError as Error
       }
       this.report.bytes = this.bytesDone
       if (this.sessionsJson.length > 0) {
@@ -1022,6 +1069,8 @@ export class SyncReceiver {
   private conn: socket.TCPSocketConnection | null = null
   private code: string = ''
   private finished: boolean = false
+  /** 所有已接受的连接；停止接收时逐个关闭，而不是只关最后一个（S5）。 */
+  private conns: Set<socket.TCPSocketConnection> = new Set()
 
   /** The code to show while waiting; set by `open`. */
   get pairCode(): string {
@@ -1067,6 +1116,7 @@ export class SyncReceiver {
         return
       }
       this.conn = conn
+      this.conns.add(conn)
       const link = new TcpSyncLink(conn, null)
       const session = new SyncSession(
         targetRoot,
@@ -1085,6 +1135,7 @@ export class SyncReceiver {
         void session.push(bytes)
       })
       link.onClosed(() => {
+        this.conns.delete(conn)
         session.peerClosed()
       })
     })
@@ -1101,6 +1152,14 @@ export class SyncReceiver {
       }
       this.conn = null
     }
+    for (const pending of this.conns) {
+      try {
+        await pending.close()
+      } catch (error) {
+        // Already closed.
+      }
+    }
+    this.conns.clear()
     if (this.server !== null) {
       try {
         this.server.off('connect')

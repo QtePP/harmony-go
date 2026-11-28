@@ -16,6 +16,8 @@
   **防回归**：TLA+ 套件接进 `bash scripts/test.sh tla` 与 CI 的 `tla-suite` 作业（11 配置全绿，约 7s）；
   读围栏单测 9/9 与 git 49/49 进 `unit`。扫描结论、未修项与原因见
   `docs/PRIVACY-STATE-MACHINES.md` §14，验收记录见 `docs/STATUS.md` 2026-11-28 条。
+- **隐私状态机第二批（2026-11-28）**：S2 未握手不写 staging（`accepted` 闸门）、S4 提交事务化（预检 + 失败回滚）、
+  S5 停止接收逐个关闭所有连接、S6 配对码 6→8 位；`bash scripts/test.sh arkts` 通过，双机回归仍待设备。
 
 ### 文档
 

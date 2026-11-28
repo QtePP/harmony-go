@@ -400,6 +400,10 @@ bash docs/tla/run-tlc.sh
 | A1 | 审批无人回答 → turn 无限挂起 | 客户端 120s 看门狗；超时对同一 id 自动 `reject-once` 并提示；回答/断线/页面销毁都清 timer | `entry/src/main/ets/pages/Index.ets:69,251,1862-1902,1904-1915,1948-1958` | ArkTS 检查通过 |
 | S1 | 一个接收窗口被多个连接共享（同配对码、同 staging） | `connect` handler 入口判闸：已有 conn 或已结束则立即关闭新连接 | `entry/src/main/ets/common/ProjectSync.ets:1054-1069` | ArkTS 检查通过 |
 | S3 | v2 sessions blob 到达即导入，早于文件提交 | blob 只暂存；`finish` 成功、逐文件 rename 之后再导入一次（同时消除原有重复导入） | `entry/src/main/ets/common/ProjectSync.ets:843-851,994-996` | ArkTS 检查通过 |
+| S2 | 未握手（或配对码不对）的连接可以直接写 staging | `SyncSession` 增 `accepted` 闸门：只有配对码正确的 hello + 清单接受后才允许 T_FILE/T_CHUNK/T_SESSIONS 落盘，否则 `finish('未握手：先发清单')` | `entry/src/main/ets/common/ProjectSync.ets`（SyncSession.handle） | ArkTS 检查通过 |
+| S4 | 提交不是事务：中途 rename 失败会留下半个工作区 | 提交前预检（源存在、目标不冲突），rename 失败时把已移动文件回滚到 staging，`report.files` 归零并报错 | 同上（finish 提交段） | ArkTS 检查通过 |
+| S5 | 停止接收只关最后一个连接 | `SyncReceiver` 维护 `conns: Set<TCPSocketConnection>`，`close()` 逐个关闭并清空；连接关闭时移除 | 同上（SyncReceiver） | ArkTS 检查通过 |
+| S6 | 6 位配对码只有 1e6 空间 | 改 8 位（1e8），两次随机采样拼接；UI 文案同步为「8 位配对码」 | 同上（makePairCode）、`view/SyncSheet.ets` | ArkTS 检查通过 |
 
 ### 14.2 未修（含原因）
 
@@ -409,7 +413,7 @@ bash docs/tla/run-tlc.sh
 | K7 | 清空 key 后 `NodeHost.boot()` 直接启动失败（`NodeHost.ets:71-73`）。这是 fail-closed，但 UX 差；改成无凭据启动需要确认 dsh 在无 key 时的启动/请求行为 |
 | O1/O5/O8 | 记忆确认门是产品决策：`remember` 是否必须先 `propose`、导入的 pinned 事实是否默认 `proposed`、对端删除如何不复活。改动会影响已验收的跨设备体验（docs/ONTOLOGY.md），需要单独设计 + 真机回归 |
 | A3/A4 | 审批弹窗的「工具名/路径/目标档位」在 ACP 桥就被剥掉；跨会话单槽覆盖需要把 `approvalRequest` 改成按 sessionId 的 Map。前者要改 dsh-acp 或在其上做事件关联，后者是结构性改动 |
-| S2/S4/S5/S6 | 未握手写 staging、提交非事务、停止接收只关最后一个连接、配对码强度——都在接收协议层，改动面比 S1/S3 大，且需要双机回归 |
+| — | 接收协议层 S2/S4/S5/S6 已在 2026-11-28 第二批修复（§14.1 追加四行）；真机双机回归仍缺设备 |
 | P1/P2/A7/A8/A9/E4/E5 | 档位固化语义、DirGrant 撤销、插件直写 `node:fs`、office 读部署默认档、never 审计噪声、图片拒绝吞消息、传输错误静默——需要产品决策或 dsh 侧配合 |
 
 ### 14.3 本地验证（无设备）

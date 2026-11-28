@@ -645,7 +645,7 @@ export struct SyncSheet {
                 this.host = value
               })
           }
-          TextInput({ text: this.code, placeholder: '对方显示的 6 位配对码' })
+          TextInput({ text: this.code, placeholder: '对方显示的 8 位配对码' })
             .fontSize(14)
             .height(42)
             .type(InputType.Number)
