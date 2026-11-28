@@ -23,6 +23,25 @@ export struct BootView {
   private orbTimer: number = -1
   onRetry: () => void = () => {}
   onShowDiagnostics: () => void = () => {}
+  /**
+   * Open Settings from the failure screen.
+   *
+   * Real-device finding (2026-11-28, MLR-AL00): after clearing the API key the
+   * app boots into this failure — and the screen only offered "重试 / 诊断信息".
+   * Settings was reachable only by opening the diagnostic sheet, so the user who
+   * had just cleared the key could not get back in. K7 is fail-closed and stays
+   * that way; the fix is to make the way out visible.
+   */
+  onOpenSettings: () => void = () => {}
+
+  /** The failure is about credentials: name the fix instead of a generic "设置". */
+  private settingsLabel(): string {
+    const text = `${this.detail}`
+    if (/api key|apikey|api_key|credential|凭据|密钥|未配置|not configured/i.test(text)) {
+      return '配置 API Key'
+    }
+    return '设置'
+  }
 
   aboutToAppear(): void {
     this.getUIContext().animateTo({ curve: curves.springMotion(0.42, 0.82) }, () => {
@@ -130,14 +149,20 @@ export struct BootView {
         .borderRadius(12)
 
         Row({ space: 12 }) {
+          Button(this.settingsLabel())
+            .onClick(() => this.onOpenSettings())
           Button('重试')
-            .onClick(() => this.onRetry())
-          Button('诊断信息')
             .backgroundColor($r('app.color.surface_muted'))
             .fontColor($r('app.color.text_primary'))
-            .onClick(() => this.onShowDiagnostics())
+            .onClick(() => this.onRetry())
         }
         .margin({ top: 8 })
+
+        Button('诊断信息')
+          .backgroundColor($r('app.color.surface_muted'))
+          .fontColor($r('app.color.text_primary'))
+          .margin({ top: 8 })
+          .onClick(() => this.onShowDiagnostics())
       } else {
         // The brand bolt inside a soft orb, pulsing while the runtime is
         // reached. A spinner says "wait"; this says "the app is starting", and

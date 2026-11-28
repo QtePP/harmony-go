@@ -3240,6 +3240,10 @@ struct Index {
           onShowDiagnostics: () => {
             this.refreshDiagnostics()
             this.showSettings = true
+          },
+          onOpenSettings: () => {
+            this.refreshDiagnostics()
+            this.showSettings = true
           }
         })
       } else {
