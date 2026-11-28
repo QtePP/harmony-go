@@ -149,7 +149,21 @@ export class NodeHost {
             DSH_USER_PATCH_FILE: hasUserPatch ? userPatchPath : '',
             DSH_PROFILE: AppConfig.profile,
             DSH_PERMISSION_MODE: AppConfig.permissionMode,
-            DSH_HTTPS_PROXY: proxyUrl
+            DSH_HTTPS_PROXY: proxyUrl,
+            // The file sandbox fences mutations only, so the model-facing
+            // read/read_image tools would otherwise open credentials, session
+            // logs and the ontology database one directory above the
+            // workspace. payload/read-fence.mjs enforces this list at the one
+            // helper both tools resolve through (patched at assembly time).
+            DSH_READ_DENY: [
+              dshHome,
+              `${context.filesDir}/patches`,
+              `${context.filesDir}/local-gate-cache.json`,
+              `${context.filesDir}/shared`,
+              `${context.filesDir}/picked`,
+              `${context.filesDir}/node.log`,
+              `${context.filesDir}/../resources`
+            ].join(':')
           },
           onStateChange: (state: NodeState, note?: string) => {
             if (state === NodeState.FAILED) {

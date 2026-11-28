@@ -23,11 +23,15 @@ on:
     paths:
       - 'host/**'
       - 'scripts/**'
+      - 'docs/tla/**'
+      - 'docs/PRIVACY-STATE-MACHINES.md'
       - '.github/workflows/payload.yml'
   pull_request:
     paths:
       - 'host/**'
       - 'scripts/**'
+      - 'docs/tla/**'
+      - 'docs/PRIVACY-STATE-MACHINES.md'
   workflow_dispatch:
 
 permissions:
@@ -103,3 +107,33 @@ jobs:
               || { echo "row not disabled: $row"; exit 1; }
           done
           echo "profile composed (default + python opt-in)"
+
+  # The privacy fixes ship with an executable model, not just prose: eleven TLC
+  # configurations where the four safe ones must pass and the seven hunt ones
+  # must produce the named counterexample. Prose drifts; this does not.
+  tla-suite:
+    name: TLA+ privacy state machines
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # TLC is a JVM tool. Temurin is the same runtime family the repo's other
+      # tooling assumes; version 17 is the conservative floor for tla2tools.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The jar is a build artifact and never committed (see .gitignore).
+      - name: Fetch tla2tools.jar
+        run: |
+          mkdir -p .build/tla
+          curl -fsSL -o .build/tla/tla2tools.jar \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+
+      # One entry point for every check: `scripts/test.sh tla` calls
+      # docs/tla/run-tlc.sh and fails if any configuration diverges.
+      - name: Run the TLA+ suite
+        run: bash scripts/test.sh tla

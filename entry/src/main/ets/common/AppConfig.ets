@@ -15,8 +15,10 @@ interface SecretsFile {
  * Runtime configuration.
  *
  * The API key is resolved in this order: the value saved from Settings, then
- * the `rawfile/secrets.json` bundled at build time. The bundled file is
- * gitignored — never commit it, and rotate the key if the HAP is shared.
+ * the `rawfile/secrets.json` bundled at build time. Once the user clears the
+ * field, a persisted tombstone (`key_cleared`) prevents that fallback — the
+ * bundled file is gitignored; never commit it, and rotate the key if the HAP
+ * is shared.
  */
 export class AppConfig {
   static readonly BRIDGE_PORT: number = 4517
@@ -65,6 +67,14 @@ export class AppConfig {
 
   static apiKey: string = ''
   /**
+   * The user explicitly cleared the key at least once.
+   *
+   * Persisted as `key_cleared` and consulted by `load`: clearing must be
+   * sticky, otherwise the bundled `rawfile/secrets.json` silently resurrects
+   * the key on the next launch and the user cannot revoke it from the app.
+   */
+  static keyCleared: boolean = false
+  /**
    * GitHub token for `git push`. Kept apart from the API key and staged as its
    * own file (`dsh-home/.git-token`) because only the git tool reads it, and
    * because a token that can write to a repository is a different risk class
@@ -96,6 +106,7 @@ export class AppConfig {
   static async load(context: common.UIAbilityContext): Promise<void> {
     AppConfig.store = await preferences.getPreferences(context, AppConfig.STORE)
     const saved = await AppConfig.store.get('api_key', '') as string
+    const keyCleared = await AppConfig.store.get('key_cleared', false) as boolean
     const token = await AppConfig.store.get('git_token', '') as string
     const storedModel = await AppConfig.store.get('model', AppConfig.MODEL) as string
     const profile = await AppConfig.store.get('profile', AppConfig.PROFILE_SDK) as string
@@ -119,7 +130,16 @@ export class AppConfig {
     AppConfig.fontLevelId = fontIdOf(fontScaleOf(fontLevel))
     AppStorage.setOrCreate(FONT_SCALE_KEY, fontScaleOf(AppConfig.fontLevelId))
     AppConfig.appearance = AppConfig.normalizeAppearance(appearance)
-    AppConfig.apiKey = saved.length > 0 ? saved : AppConfig.readBundledKey(context)
+    AppConfig.keyCleared = keyCleared
+    // Resolution order: a saved key wins, then the tombstone blocks the
+    // bundled fallback, and only a user who never cleared may inherit it.
+    if (saved.length > 0) {
+      AppConfig.apiKey = saved
+    } else if (keyCleared) {
+      AppConfig.apiKey = ''
+    } else {
+      AppConfig.apiKey = AppConfig.readBundledKey(context)
+    }
     AppConfig.gitToken = token
   }
 
@@ -129,6 +149,9 @@ export class AppConfig {
    */
   static async save(context: common.UIAbilityContext, key: string, model: string, gitToken?: string): Promise<void> {
     AppConfig.apiKey = key.trim()
+    // Clearing is a decision, not an emptiness: remember it so `load` can stop
+    // falling back to the bundled secrets file on every later launch.
+    AppConfig.keyCleared = AppConfig.apiKey.length === 0
     if (gitToken !== undefined) {
       AppConfig.gitToken = gitToken.trim()
     }
@@ -137,6 +160,7 @@ export class AppConfig {
       AppConfig.store = await preferences.getPreferences(context, AppConfig.STORE)
     }
     await AppConfig.store.put('api_key', AppConfig.apiKey)
+    await AppConfig.store.put('key_cleared', AppConfig.keyCleared)
     await AppConfig.store.put('git_token', AppConfig.gitToken)
     await AppConfig.store.put('model', AppConfig.model)
     await AppConfig.store.flush()

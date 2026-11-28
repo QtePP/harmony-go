@@ -10,6 +10,7 @@
 #
 # Usage:
 #   bash scripts/test.sh              # everything
+#   bash scripts/test.sh tla          # TLA+ privacy state machines (TLC)
 #   bash scripts/test.sh unit         # payload plugins (node --test)
 #   bash scripts/test.sh arkts        # ArkTS static check
 #   bash scripts/test.sh local        # LocalUnit tests (host-side, hvigor)
@@ -153,6 +154,20 @@ suite_unit() {
   # device's protocol and it writes files, so it gets the same treatment. Two
   # silent-corruption bugs lived here (files arriving 0 bytes, every file
   # recorded under the last name) — a demo passed while the data was wrong.
+  # The model-facing read fence ships as a plain ESM module plus its suite at
+  # the payload root; it has no dsh imports, so it runs from the repo copy too.
+  if [ -f "$ROOT/host/read-fence.test.mjs" ]; then
+    local fout
+    fout=$( cd "$ROOT" && node --test host/read-fence.test.mjs 2>&1 )
+    if [ $? -eq 0 ]; then
+      local fn; fn=$(printf '%s\n' "$fout" | grep -E '(^ℹ|^#) pass [0-9]+' | grep -oE '[0-9]+' | tail -1)
+      ok "read-fence ${fn:+($fn 通过)}"
+    else
+      bad "read-fence"
+      printf '%s\n' "$fout" | grep -E '^not ok|^✖|(^ℹ|^#) fail' | head -8
+    fi
+  fi
+
   if [ -f "$ROOT/scripts/sync-peer.test.mjs" ]; then
     local pout
     pout=$( cd "$ROOT" && node --test scripts/sync-peer.test.mjs 2>&1 )
@@ -163,6 +178,34 @@ suite_unit() {
       bad "sync-peer"
       printf '%s\n' "$pout" | grep -E '^not ok|^✖|(^ℹ|^#) fail' | head -8
     fi
+  fi
+}
+
+suite_tla() {
+  say "TLA+ 隐私状态机（TLC 穷举）"
+  local runner="$ROOT/docs/tla/run-tlc.sh"
+  if [ ! -f "$runner" ]; then
+    skip "TLA+ 套件不存在（docs/tla/run-tlc.sh）"
+    return
+  fi
+  # jar 是构建产物不进 git；缺了就 skip 而不是 fail —— 本地没拉 jar 不该让
+  # 整条检查线变红。CI 会显式装 java + 下载 jar，那里 skip 等于没验。
+  local jar="${TLA2TOOLS_JAR:-$ROOT/.build/tla/tla2tools.jar}"
+  if [ ! -f "$jar" ]; then
+    skip "TLA+ 缺 tla2tools.jar（见 docs/tla/run-tlc.sh 头部下载命令）"
+    return
+  fi
+  local out rc
+  out=$(TLA2TOOLS_JAR="$jar" bash "$runner" 2>&1)
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    ok "tla (11 配置符合期望)"
+  elif [ $rc -eq 2 ]; then
+    skip "tla（缺 java：设 JAVA=… 或装 DevEco 的 JBR）"
+  else
+    bad "tla"
+    printf '%s\n' "$out" | grep -E '^(FAIL|at least one)' | head -8
+    printf '%s\n' "$out" | tail -4
   fi
 }
 
@@ -376,8 +419,9 @@ done
 
 for t in "${TARGETS[@]}"; do
   case "$t" in
-    all)    suite_unit; suite_arkts; suite_local; suite_device ;;
+    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device ;;
     unit)   suite_unit ;;
+    tla)    suite_tla ;;
     arkts)  suite_arkts ;;
     local)  suite_local ;;
     device) suite_device ;;

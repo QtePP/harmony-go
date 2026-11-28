@@ -5,6 +5,31 @@
 
 ## [Unreleased]
 
+### 安全
+
+- **隐私状态机首批修复（2026-11-28，本机验证、未上设备）**。按图灵奖得主 Lamport 的 TLA+ 思路先把
+  隐私边界写成可执行模型（`docs/tla/`，11 个 TLC 配置：4 个 safe 必须通过、7 个 hunt 必须给出反例），
+  再修其中 7 处：`read`/`read_image` 补模型可见读围栏（`host/read-fence.mjs`，装配期注入
+  `dsh-tool-fs` 唯一公共入口，拒绝 dsh-home 凭据/会话日志/补丁/缓存/HAP `resources/`）；
+  `git push` 不再把 `.api-key` 当 GitHub token；清空密钥写 `key_cleared` 墓碑、空 key 时客户端拒发；
+  审批 120s 无人回答自动 `reject-once`；同步接收端单会话闸门；v2 会话延迟到文件提交后导入。
+  **防回归**：TLA+ 套件接进 `bash scripts/test.sh tla` 与 CI 的 `tla-suite` 作业（11 配置全绿，约 7s）；
+  读围栏单测 9/9 与 git 49/49 进 `unit`。扫描结论、未修项与原因见
+  `docs/PRIVACY-STATE-MACHINES.md` §14，验收记录见 `docs/STATUS.md` 2026-11-28 条。
+
+### 文档
+
+- **dsh-go 已有鸿蒙版：修正排他口径（2026-11-27 核对）**。dsh-go 自 **v1.4.0（2026-11-25）** 起
+  发 `dsh-go-1.4.0-ohos-unsigned.hap`（**125.3 MB**、未签名、旁加载、未上架；v1.4.1 的 release
+  资产里没有 HAP），2026-11-06 起在 HBN-AL00 真机跑；架构是 Flutter（oh-flutter 3.47.9）+ Ark
+  宿主 + **进程内 Node 24.22.1**（`--jitless`、一次启动），`bash` 走 just-bash、`rg` 走 re2js、
+  `gh`/`python3` 走 TinyEMU 客体。因此「让鸿蒙**第一次**能原生承载现代 agent 运行时」不再成立：
+  `README.md` / `docs/POSITIONING.md` / `docs/index.html` 改为「能」，`POSITIONING.md` §6 新增
+  「与 dsh-go 的关系」一行；`docs/DSH-GO-PARITY-V2.md` 页眉标注基准仍是 v1.1.0、§12 修正覆盖平台；
+  `AGENTS.md` §2 增加 `dsh-go` 词条。新增 [`docs/DSH-GO-OHOS.md`](docs/DSH-GO-OHOS.md)：
+  证据、架构与虚拟进程/Linux 客体对照、我们落后的两条硬指标（**HAP 388 MB vs 125.3 MB**、
+  **没有 `bash`**）与复核命令。护城河结论不变：端侧本体、设备间同步、原生 ArkUI 仍未被复制。
+
 ## [1.1.0] - 2026-11-26
 
 ### 变更

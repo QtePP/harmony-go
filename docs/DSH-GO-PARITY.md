@@ -1,5 +1,9 @@
 # dsh-go 能力对齐矩阵
 
+> **历史文档（2026-11 早期快照）。** dsh-go 后来已覆盖 Android / iOS / **鸿蒙**（v1.4.0 起发 HAP），
+> 本文「Flutter / Android 客户端」的定位已过时；现行结论见 [`DSH-GO-PARITY-V2.md`](DSH-GO-PARITY-V2.md)
+> 与 [`DSH-GO-OHOS.md`](DSH-GO-OHOS.md)。
+>
 > 对照对象：**dsh-go**（Flutter / Android 客户端，`ccch1mneyyy/dsh-Go`）源码克隆 `/tmp/dsh-go-ref`，
 > 依据 `docs/official-parity.md`、`docs/roadmap.md`、`docs/guide/zh/01-chat` … `12-bots`、`README.md`。
 > 本仓库基线：HEAD `f4e0e58` + 2026-11-12 的聊天对齐改动（工作树）。

@@ -16,6 +16,8 @@
  *                        bootstrap.cjs copies it into $DSH_HOME/profiles and
  *                        remaps DSH_PROFILE=acp -> ohos when present
  *   patches/             profile patch YAMLs (platform + user capability toggles)
+ *   read-fence.mjs       deny list for model-facing reads (credentials, logs,
+ *                        sessions); wired into dsh-tool-fs at assembly time
  *
  * Usage:
  *   node scripts/assemble-payload.mjs                # install the pinned version + pack
@@ -84,7 +86,8 @@ function prepareStaging() {
 
 function stageHost() {
   for (const file of ['bootstrap.cjs', 'fetch-shim.cjs', 'require-builtin-shim.cjs',
-                      'sharp-stub.cjs', 'undici-esm.mjs', 'undici-hooks.mjs']) {
+                      'sharp-stub.cjs', 'undici-esm.mjs', 'undici-hooks.mjs',
+                      'read-fence.mjs', 'read-fence.test.mjs']) {
     cpSync(join(HOST_DIR, file), join(STAGING, file))
   }
   // Profile patches travel with the payload; presence of ohos.patch.yml (not
@@ -169,6 +172,49 @@ function patchNodeModules() {
 }
 
 /**
+ * Fence the model-facing `read` / `read_image` tools away from app secrets.
+ *
+ * dsh's file sandbox covers mutations only: every mode lets a read open any
+ * path the process can open, so `<filesDir>/dsh-home/.api-key`,
+ * `.git-token`, session logs and the ontology database sit one directory
+ * above the workspace with nothing in between. Both read tools resolve
+ * through `resolveRegularReadTarget`, so one guard there closes the seam for
+ * both.
+ *
+ * The policy itself lives in `read-fence.mjs` (staged at the payload root,
+ * unit-tested in `read-fence.test.mjs`); this function only wires it in. The
+ * anchor is exact on purpose: if a dsh upgrade moves that line, assembly
+ * fails loudly instead of shipping an open read path.
+ */
+function patchReadFence() {
+  const file = join(STAGING, 'node_modules', '@deepseek-ai', 'dsh-tool-fs', 'lib', 'index.js')
+  if (!existsSync(file)) {
+    throw new Error(`read fence: dsh-tool-fs entry missing: ${file}`)
+  }
+  const source = readFileSync(file, 'utf8')
+  if (source.includes('read-fence.mjs')) {
+    process.stdout.write('read fence: already patched\n')
+    return
+  }
+  const anchor = '\tconst target = await ctx.fs.resolve(requestedPath, await sessionResolveOptions(ctx, exec));\n'
+  if (!source.includes(anchor)) {
+    throw new Error('read fence: resolveRegularReadTarget anchor not found; dsh-tool-fs layout changed (update scripts/assemble-payload.mjs)')
+  }
+  const guard = [
+    anchor,
+    '\t// HarmonyGo: refuse model-facing reads of credentials, logs, sessions and',
+    '\t// other apps\' shared data. Policy: <payload>/read-fence.mjs.',
+    '\tif (typeof process.env.DSH_PAYLOAD_ROOT === "string" && process.env.DSH_PAYLOAD_ROOT.length > 0) {',
+    '\t\tconst fence = await import(`${process.env.DSH_PAYLOAD_ROOT}/read-fence.mjs`);',
+    '\t\tfence.assertReadAllowed(target.targetKey, target.displayPath);',
+    '\t}',
+    ''
+  ].join('\n')
+  writeFileSync(file, source.replace(anchor, guard))
+  process.stdout.write('read fence: patched dsh-tool-fs resolveRegularReadTarget\n')
+}
+
+/**
  * Drop packages that can never load on HarmonyOS.
  *
  * dsh 0.2.2 pulls in ~312 MB of LibreOffice kits (darwin-arm64 + wasm) and a
@@ -241,6 +287,7 @@ stageProfileTemplate()
 stageDocs()
 pruneForeignPlatformPackages()
 patchNodeModules()
+patchReadFence()
 const version = verify()
 if (skipPack) {
   process.stdout.write(`\ndone — dsh ${version} staged at ${STAGING} (--skip-pack, no zip)\n`)

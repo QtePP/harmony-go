@@ -43,3 +43,8 @@ build-profile.signing.json5
 
 # Pyodide runtime assets are staged from host/pyodide/pyodide-0.29.0.tgz
 entry/src/main/resources/rawfile/pyodide/
+
+# TLA+ / TLC scratch
+docs/tla/states/
+# TLC 运行产物（日志/状态）；docs/tla/states/ 已在上面
+/docs/tla/results/

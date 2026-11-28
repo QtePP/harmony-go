@@ -2,6 +2,10 @@
 
 > 对照基准：`ccch1mneyyy/dsh-Go` **v1.1.0**，commit `1c465301`（2026-11-15 拉取，`origin/main`）。
 > 本仓：`QtePP/harmony-go`，HEAD 见 git log。
+>
+> **2026-11-27 补记**：dsh-go 已到 **v1.4.1**，而且**有鸿蒙版**——v1.4.0（2026-11-25）发过
+> `dsh-go-1.4.0-ohos-unsigned.hap`（125.3 MB，旁加载、未上架；v1.4.1 未出 HAP）。本文矩阵仍以
+> v1.1.0 为基准、**未逐条重做**；鸿蒙侧的架构、能力与差距核对见 [`DSH-GO-OHOS.md`](DSH-GO-OHOS.md)。
 > 上一版矩阵基于 dsh-go 的旧快照（单 Flutter 工程、无远程/无桌宠/无插件 UI），**已过时**；
 > 本文替换 `docs/DSH-GO-PARITY.md` 的结论表，旧文保留作历史记录。
 >
@@ -190,7 +194,10 @@ session/set_config_option / session/prompt / session/cancel（+ `$/cancel_reques
 
 ## 12. 与「三端一致」的关系
 
-dsh-go 覆盖 Android（+ 桌面/网页形态）；本仓覆盖鸿蒙手机/平板/2in1。
+dsh-go 覆盖 Android + iOS + 鸿蒙（v1.4.0 起，旁加载、未上架），外加桌面/网页形态的远程主机；
+本仓覆盖鸿蒙手机/平板/2in1。两边的鸿蒙实现路线不同（Flutter 外壳 vs 原生 ArkUI），
+逐项事实见 [`DSH-GO-OHOS.md`](DSH-GO-OHOS.md)。
+
 「三端一致」在本仓的落点是：**同一套 dsh 引擎 + 同一套能力口径 + 各端各自的系统集成**。
 按上面矩阵，真正影响一致性的缺口排序（性价比从高到低）：
 

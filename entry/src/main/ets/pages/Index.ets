@@ -58,6 +58,15 @@ const MAX_PASS_THROUGH_PIXELS = 2048 * 2048
 /** Display caps for tool arguments and results carried on one tool row. */
 const MAX_TOOL_INPUT_CHARS = 1200
 const MAX_TOOL_OUTPUT_CHARS = 4000
+/**
+ * How long a server approval may hold a turn open unanswered.
+ *
+ * `session/request_permission` has no timeout on the runtime side: an ignored
+ * dialog leaves the turn running forever and the session then rejects further
+ * prompts (`a prompt is already in flight`). Two minutes is long enough for a
+ * real decision and short enough that the user is not stuck.
+ */
+const APPROVAL_TIMEOUT_MS = 120000
 
 /**
  * Argument fields worth surfacing on a collapsed tool row, in reading order.
@@ -232,6 +241,14 @@ struct Index {
   private openingSessions: Map<string, Promise<void>> = new Map<string, Promise<void>>()
   /** Server approval waiting for the user; null once answered. */
   private approvalRequest: AcpPermissionRequest | null = null
+  /**
+   * Watchdog for the approval dialog (-1 = none armed).
+   *
+   * The runtime never times out its own `session/request_permission`, so the
+   * client is the only party that can fail closed: an unanswered dialog is
+   * auto-rejected after `APPROVAL_TIMEOUT_MS` instead of hanging the turn.
+   */
+  private approvalTimer: number = -1
   /** Live assistant bubble being filled by streaming chunks. */
   private liveAssistant: ChatMessage | null = null
   /** Epoch ms when the current prompt went out; the memory chip's window starts here. */
@@ -330,6 +347,12 @@ struct Index {
 
   aboutToDisappear(): void {
     ShareInbox.clearListener()
+    // A page that is going away must not leave a timer that resends a
+    // decision into a torn-down UI.
+    if (this.approvalTimer >= 0) {
+      clearTimeout(this.approvalTimer)
+      this.approvalTimer = -1
+    }
   }
 
   /** A share landed: text prefills the draft, an image rides along as attachment. */
@@ -1209,6 +1232,15 @@ struct Index {
         return
       }
     }
+    // Credential gate: clearing the key must stop content from leaving even
+    // when the runtime still holds the key it froze at boot (K1). This is the
+    // client-side mitigation; nothing is appended as a user turn and no
+    // session/prompt is sent.
+    if (AppConfig.apiKey.trim().length === 0) {
+      this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
+        '尚未配置 API Key，本条消息未发送。请到「设置」填入密钥后重试。', '提示'))
+      return
+    }
     if (this.context !== null && attachPaths.length === 0) {
       LocalGateCache.record(this.context, text, false)
     }
@@ -1830,6 +1862,10 @@ struct Index {
 
   /** Surface a server approval request; unanswered dialogs fail closed. */
   private handleAcpPermission(request: AcpPermissionRequest): void {
+    if (this.approvalTimer >= 0) {
+      clearTimeout(this.approvalTimer)
+      this.approvalTimer = -1
+    }
     this.approvalRequest = request
     const payload = request.payload
     let title = '工具请求'
@@ -1839,10 +1875,39 @@ struct Index {
     }
     this.approvalText = title
     this.approvalVisible = true
+    // The runtime has no timeout of its own; without this the turn hangs for
+    // as long as the dialog is ignored and the session refuses new prompts.
+    this.approvalTimer = setTimeout(() => {
+      this.approvalTimer = -1
+      this.expireApproval(request.id)
+    }, APPROVAL_TIMEOUT_MS)
     void Notify.needsYou(`工具请求审批：${title}`)
   }
 
+  /**
+   * Fail closed on an approval nobody answered.
+   *
+   * Rejects the exact request that armed the timer; if it was already answered
+   * or replaced, the timer is a no-op.
+   */
+  private expireApproval(id: number): void {
+    const request = this.approvalRequest
+    if (request === null || request.id !== id) {
+      return
+    }
+    this.approvalRequest = null
+    this.approvalVisible = false
+    this.host.acp.respondPermission(request.id, 'reject-once')
+    this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
+      '审批超时未处理，已自动拒绝该工具请求（可重新发起或继续对话）。', '提示'))
+    void this.persist()
+  }
+
   private answerApproval(allow: boolean): void {
+    if (this.approvalTimer >= 0) {
+      clearTimeout(this.approvalTimer)
+      this.approvalTimer = -1
+    }
     const request = this.approvalRequest
     this.approvalRequest = null
     this.approvalVisible = false
@@ -1883,7 +1948,12 @@ struct Index {
     this.running = false
     this.liveAssistant = null
     // Any pending approval belongs to the dropped connection's request; the
-    // orphaned turn (if any) is closed below, so the dialog is moot.
+    // orphaned turn (if any) is closed below, so the dialog is moot — and its
+    // watchdog timer must not later answer a request the socket already lost.
+    if (this.approvalTimer >= 0) {
+      clearTimeout(this.approvalTimer)
+      this.approvalTimer = -1
+    }
     this.approvalRequest = null
     this.approvalVisible = false
     this.append(new ChatMessage(newSessionId(), Role.SYSTEM,

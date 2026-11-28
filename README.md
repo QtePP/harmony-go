@@ -29,7 +29,7 @@
 
 三件事说清楚它：
 
-- **运行时**：同进程内嵌 Node 与 dsh，用纯 JS 垫片绕开鸿蒙「禁 fork/exec、`--jitless` 无 WASM」的宿主限制 —— 让鸿蒙第一次能原生承载现代 agent 运行时（模型 API 仍联网）。
+- **运行时**：同进程内嵌 Node 与 dsh，用纯 JS 垫片绕开鸿蒙「禁 fork/exec、`--jitless` 无 WASM」的宿主限制 —— 让鸿蒙**能**原生承载现代 agent 运行时（模型 API 仍联网；这不是唯一做法，dsh-go 也有鸿蒙版，见 [DSH-GO-OHOS.md](docs/DSH-GO-OHOS.md)）。
 - **记忆**：端侧 SQLite 个人本体，身份 / 过敏 / 偏好等**硬约束**跨会话自动带上，其余按需查询；可面板查看删除、可导出 bundle、可跨设备合并。
 - **协作面与工具**：项目文件、会话缓存、本体 bundle 可经 **WiFi 或星闪** 在两台设备间同步；产物是原生 HTML / Office 文件，可导出长图 / PDF 再分享；另有**纯 JS git**（clone / commit / push）与**实验性 Python**（Pyodide + 内置 pybot）。
 
@@ -452,6 +452,7 @@ scripts/               # 载荷装配、一键部署、双远端推送（push-al
 | [NEEDS-ANALYSIS.md](docs/NEEDS-ANALYSIS.md) | 手机形态能力清单与需求评分 |
 | [ROADMAP.md](docs/ROADMAP.md) | 路线图 |
 | [DSH-GO-PARITY.md](docs/DSH-GO-PARITY.md) | 与 dsh-go 的能力对齐矩阵与协议边界 |
+| [DSH-GO-OHOS.md](docs/DSH-GO-OHOS.md) | dsh-go 的**鸿蒙版**事实核对：v1.4.0 起发 HAP、它怎么绕开同样的平台限制、能力对照、我们落后的两条硬指标与复核命令 |
 | [OPENBITFUN-COMPARISON.md](docs/OPENBITFUN-COMPARISON.md) | 与 OpenBitFun 的对比：主机遥控 vs 端侧运行时、鸿蒙端差异、他们接 dsh 的三条路径与可借鉴清单 |
 | [MOAT-PLAN.md](docs/MOAT-PLAN.md) | 护城河加深方案：记忆/多设备/产物三个主攻，Footprint/Trust/MCP 三个地基，24 周路线与真机验收 |
 | [OPEN-SOURCE-STRATEGY.md](docs/OPEN-SOURCE-STRATEGY.md) | 开源策略：许可证/边界/治理/生态/商业化/合规与 90 天路线 |

@@ -7,6 +7,24 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **隐私状态机首批修复（2026-11-28，本机验证、无设备）**。
+  结论先行：**扫描出的 31 条隐藏点里，7 条在本仓自有代码/装配层修掉了；最严重的「读无围栏」用装配期补丁 + 拒绝列表封住，但尚未真机复验。**
+  背景：`docs/PRIVACY-STATE-MACHINES.md`（TLA+ 套件见 `docs/tla/`）。本批修复：
+  ① A2 `read`/`read_image` 读围栏——`host/read-fence.mjs`（拒绝 dsh-home 凭据/会话/日志、patches、
+  local-gate-cache、shared、picked、node.log、HAP `resources/`），装配期注入 `dsh-tool-fs` 的
+  `resolveRegularReadTarget`（两个读工具唯一公共入口），`NodeHost` 用 `DSH_READ_DENY` 传设备真实路径；
+  ② K6 `git push` 不再把 `.api-key` 当 GitHub token（`readToken` 只读 `.git-token`，两条测试改为断言不回落）；
+  ③ K2 清空 key 后捆绑 `secrets.json` 不再复活（preferences 加 `key_cleared` 墓碑）；
+  ④ K1 客户端侧：`dispatchSend` 在空 key 时只提示、不发 `session/prompt`（运行时冻结 env 仍持有旧 key 的根因未改）；
+  ⑤ A1 审批 120s 无人回答自动 `reject-once`；⑥ S1 同步接收端拒绝第二个并发连接；⑦ S3 v2 会话延迟到文件提交后导入。
+  本机验证：`bash scripts/test.sh unit` 14 套全过（新增 read-fence 9/9，git 49/49）；`arkts` 75 文件 0 error；
+  `assemble-payload.mjs --skip-install` 装配成功（补丁落地、zip 241 MB 重生成）；装配后 dsh `--profile acp`
+  `initialize` 冒烟通过；`devecocli build` 成功（unsigned HAP）。
+  **未验收**：`hdc list targets` 为空——A2 真机读 `.api-key`、K2 清空-重启、A1 超时、S1/S3 双机传输都没上设备。
+  未修项与原因见报告 §14.2（K1 根因、K7、O1/O5/O8 记忆确认门、A3/A4、S2/S4/S5/S6 等）。
+  防回归：读围栏有单测且纳入 `scripts/test.sh unit`；装配补丁锚点找不到会让装配直接失败。
+  **补强（09:2x）**：TLA+ 套件接进 `bash scripts/test.sh tla` 与 CI `tla-suite` 作业，
+  11 个配置 7 秒全绿；`unit` 复跑 14 套全过（含 read-fence 9/9、git 49/49）。
 - **v1.1.0 发布：双远端 tag + GitHub Release（2026-11-26 11:16–11:27）**。
   结论先行：**版本、tag、Release 资产和校验和都闭环了；签名 HAP 还差一张 AGC Profile。**
   版本：`AppScope/app.json5` → `versionCode 1010000` / `versionName 1.1.0`；CHANGELOG 从 Unreleased

@@ -843,8 +843,11 @@ export class SyncSession {
         }
         const joined = this.joinParts(parts)
         if (kind === 'sessions') {
+          // Keep the conversations, but do not hand them over yet: the tree has
+          // not been committed, and importing them here would leave session
+          // rows behind when the transfer then fails. `finish` imports them
+          // together with the files.
           this.sessionsJson = decodeUtf8(joined)
-          this.onSessions(this.sessionsJson)
           return
         }
         let parsed: SyncEntry[] = []
@@ -1049,6 +1052,20 @@ export class SyncReceiver {
       await server.listen({ address: '0.0.0.0', port: port, family: 1 })
     }
     server.on('connect', (conn: socket.TCPSocketConnection) => {
+      // One receive window serves exactly one session. A second connection
+      // would share this window's pairing code and staging directory, so its
+      // frames could interleave with the first transfer's; refuse it instead of
+      // overwriting `this.conn` and leaving the old socket writing.
+      if (this.conn !== null || this.finished) {
+        try {
+          void conn.close().catch(() => {
+            // Already closed.
+          })
+        } catch (error) {
+          // Already closed.
+        }
+        return
+      }
       this.conn = conn
       const link = new TcpSyncLink(conn, null)
       const session = new SyncSession(
