@@ -7,6 +7,16 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **签名材料残留事故（2026-11-28 18:5x，已修复，未入库）**。
+  现象：`git status` 里 `build-profile.json5` 被改成带 `signingConfigs`（含 certpath / **keyPassword 明文** / .p7b 路径）。
+  根因：`scripts/deploy.sh` 用 `trap restore_profile EXIT` 还原，但某次构建被中断/并行会话改了工作区后 trap 没跑到，
+  签名留在了已入库文件里。**没有 commit、没有 push**，`.cer/.p7b/p12` 从未入库；`build-profile.signing.json5`、
+  `build-profile.release.json5`、`.hvigor/` 都在 `.gitignore` 里。
+  处置：`git checkout -- build-profile.json5` 还原；`node scripts/check-oss-hygiene.mjs` 337 文件全通过。
+  教训：① 并行会话同时跑 `deploy.sh` 会互相踩——**同一时间只允许一个 deploy**；
+  ② `trap` 只能兜住正常退出，进程被 kill 时要靠构建前 `git status` 检查；
+  ③ 签名密码在 `build-profile.signing.json5` 里虽是本地文件，也应在每次 deploy 后确认工作区干净。
+
 - **载荷剪枝第二批：删掉 macOS/Windows 原生二进制（2026-11-28 18:0x，真机构建+安装验证）**。
   结论先行：**payload zip 117.5MB → 96MB（−21.5MB），unsigned HAP 277MB → 254MB（−23MB），
   平板解包树 596MB → 573MB；真机 Smoke PASS、`tools(33)` 齐全、模型回答正常。**
