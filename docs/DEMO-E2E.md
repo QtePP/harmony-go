@@ -17,6 +17,7 @@
 | GitHub Token | 设置 →「GitHub Token（用于 git push）」填 fine-grained token（仅参考仓库 Contents 读写） | 情境 B 只能 commit，push 返回 `GIT_NO_TOKEN` |
 | 双机 | 同一 WiFi 网段，或两台都开星闪；同步时一台「发送」、另一台「接收」，报 6 位配对码 | 同步页面扫不到设备 |
 | 素材 | ① 情境 A 的饮食记录 CSV 文本（见下）；② 情境 B 的**报错截图**提前存进相册 | 情境 B 的多模态步骤无法执行 |
+| 无障碍通知（可选） | **设置 → 辅助功能 → HarmonyGo** 手动开启；默认关闭 | 不开启时 `dsh-home/notifications.jsonl` 不会生成；开启后通知只落本地文件（0600），**不联网、不喂模型** |
 
 ---
 
