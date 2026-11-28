@@ -10,10 +10,14 @@
 - **载荷剪枝：HAP 388→283MB，载荷 zip 241→118MB（2026-11-28，本机验证、未上设备）**。
   `scripts/assemble-payload.mjs` 新增 `stripNonRuntimeFiles()`：在装配期按扩展名删除 `.ts`/`.d.ts`/
   `.cts`/`.mts`/`.map`/`.pdb`（Node 只执行 `lib/*.js`；不按目录删，`debug` 等包的运行时 JS 在 `src/` 下）。
-  `node_modules` 1.0GB→444MB（剪掉 61,412 个文件 / 437MB），`dsh-payload.zip` 241MB→117.5MB，
-  unsigned HAP 388MB→283MB。`.md` **保留**——`dsh-skill-*` 的 `SKILL.md` 是 host 运行时读取的资产，
-  第一版误删导致 `/skill` 为空，已修正并写进注释。验证：`bash scripts/test.sh unit` 14 套全过、
-  剪枝后全新 `DSH_HOME` 的 ACP `initialize` 冒烟通过、`devecocli build` 成功；设备侧体积与首启耗时尚待复测。
+  `node_modules` 1.0GB→356.6MB（61,412 个源码/映射文件 + 443 个测试/文档目录 + 23 个测试文件），
+  `dsh-payload.zip` 241MB→111.4MB，unsigned HAP 388MB→277MB。`.md` **保留**——`dsh-skill-*` 的
+  `SKILL.md` 是 host 运行时读取的资产，第一版误删导致 `/skill` 为空，已修正并写进注释；测试/文档树
+  同样跳过整个 `skills/` 子树。新增 `scripts/measure-payload.mjs`（统一 `mb`/`mib` 口径，量 zip /
+  载荷树 / 本机 unzip 耗时 / 可选设备侧 `du -sk` 与文件数，输出 `.build/payload-measure.json`），
+  设备复测步骤进 `docs/BUILD.md` §5.6。验证：`bash scripts/test.sh unit` 14 套全过、`arkts` 76 文件
+  0 error、剪枝后全新 `DSH_HOME` 的 ACP `initialize` 冒烟通过、`devecocli build` 成功；设备侧体积与
+  首启耗时尚待复测。
 
 ### 安全
 

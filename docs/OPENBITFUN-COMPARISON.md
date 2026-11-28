@@ -53,7 +53,7 @@
 | 扩展模型 | MCP / Skills / Hooks / 自定义 agent / 插件包 / MiniApp | dsh 插件 + 11 个 `@ohos/*` 自研插件 |
 | UI 技术 | React（web-ui）+ Tauri；手机端 ArkUI（HarmonyOS 是视觉基准） | 纯 ArkUI |
 | 分发 | Windows / macOS / Linux 桌面包；Android / iOS / HarmonyOS 手机包 | 单个 HarmonyOS HAP |
-| 体积 | 手机端源码 12MB、资源 ≈2MB（成品 HAP 未构建，量级远小于我们） | HAP ≈388MB（unsigned，2026-11-25 构建；**2026-11-28 载荷剪枝后 283MB**）；载荷 zip ≈227MiB（剪枝后 ≈112MiB） |
+| 体积 | 手机端源码 12MB、资源 ≈2MB（成品 HAP 未构建，量级远小于我们） | HAP ≈388MB（unsigned，2026-11-25 构建；**2026-11-28 载荷剪枝后 277MB**）；载荷 zip ≈227MiB（剪枝后 ≈106MiB） |
 | 补丁/适配层 | Rust adapter + ACP bridge + 平台抽象 | `host/` 十个垫片 + 两份 YAML + `profile-ohos` |
 
 ### 2.1 他们的手机端到底跑什么

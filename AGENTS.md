@@ -24,7 +24,7 @@
 | **dsh** | 唯一的「大脑」：npm 包 `@deepseek-ai/dsh`（**0.2.2-rc.5**，依赖树 **676 包**，npm install 实测 added 计数）。会话、工具调用、插件、模型适配、持久化全部来自它；本仓库不含任何 AI 能力 | 载荷内 node_modules |
 | **dsh-go** | 对照产品（`ccch1mneyyy/dsh-Go`）：Flutter 客户端 + 主机引擎，覆盖 Android / iOS / **鸿蒙**。鸿蒙版自 **v1.4.0（2026-11-25）** 发 `-ohos-unsigned.hap`（**125.3 MB**，旁加载、**未上架**；v1.4.1 的 release 资产里没有 HAP），minAPI 26、oh-flutter 3.47.9、进程内 Node **24.22.1**、`--jitless`、`bash` 走 just-bash、`rg` 走 re2js、`gh`/`python3` 走 TinyEMU 客体。**它不是本仓，别把它的能力写进本仓口径，也别再说「鸿蒙第一次/唯一」**；证据与差距见 `docs/DSH-GO-OHOS.md` | 本文 §9 |
 | **HarmonyGo / 外壳** | 产品名（应用显示名）**HarmonyGo**，包名 `com.qtepp.harmonygo`；本仓库自身：ArkUI 界面 + 宿主适配层。**旧名 TA Harness / `com.qtepp.taharness`** 只留在历史记录里，代码/资源/运维命令一律用新名 | 本仓库 |
-| **Payload / 载荷** | `dsh-payload.zip`（≈118MB 十进制 / 112 MiB，2026-11-28 起；剪枝前 241MB）：dsh 及其依赖打进 HAP rawfile，首启解包到沙箱（本机载荷树 **446MB**，剪枝前 1.0GB；设备解包体积与首装时间**待真机复核**；解包成功即删除沙箱副本） | `scripts/assemble-payload.mjs`、`entry/.../host/Payload.ets` |
+| **Payload / 载荷** | `dsh-payload.zip`（≈111.4MB 十进制 / 106.2 MiB，2026-11-28 起；剪枝前 241MB）：dsh 及其依赖打进 HAP rawfile，首启解包到沙箱（本机载荷树 **358.5MB / 342 MiB**，剪枝前 1.0GB；设备解包体积与首装时间**待真机复核**；解包成功即删除沙箱副本） | `scripts/assemble-payload.mjs`、`entry/.../host/Payload.ets` |
 | **Bridge / 桥** | 127.0.0.1:4517 回环 TCP，承载 newline-delimited JSON-RPC 2.0；bootstrap 把 socket 伪装成 dsh 的 stdio。**单客户端**：新连接 `replacing previous client` 顶掉旧连接 | `host/bootstrap.cjs`、`entry/.../model/DshClient.ets` |
 | **Host 层** | 把 Node 拉进鸿蒙进程的适配层：NAPI dlopen `libnode.so` + `node::Start` | `entry/.../host/NodeHost.ets`、`@fellow99/node-bridge` |
 | **Profile SDK / ACP** | dsh 两条程序接口，都是 stdio 上的换行 JSON-RPC、流均可注入。**SDK**：5 个方法，出厂默认、真机验收过，但**是降级路径**（不挂 ohos 插件）。**ACP**：9 个方法 + 流式 update + 服务端发起审批，进程内可跑（spike 已证）、2026-10 起真机闭环；**首次启动会问一次用哪个**（`AppConfig.profilePrompted`，答案决定当次启动，不用重启）。出局的只是「宿主 spawn dsh」，不是 ACP 本身 | `host/bootstrap.cjs`、`docs/SPIKE-ACP.md` |
@@ -176,7 +176,7 @@ ACP 实测契约（勿凭直觉改）：
 - **本地装配/测试 Node = PATH 上的 `node`**（这台机器是 homebrew 的 **v25.9.0**；DevEco 自带
   `…/tools/node/bin/node` = **v24.14.1**，跑「与设备同大版本」的验证时用它）。**设备内嵌 v24.2.0**。
   三个数字并存不是笔误；`scripts/*.sh` 没有钉 PATH，用的是调用者环境里的 node。
-- dsh **0.2.2-rc.5**（钉在 `scripts/assemble-payload.mjs` 的 `PINNED_DSH_VERSION`，**默认不再解析 `latest`**）；载荷 zip ≈**118MB**（2026-11-28：剪掉 332MB 外国平台包与 437MB 源码/`.d.ts`/`.map`/`.pdb`；剪前 241MB），解包后本机 **446MB**（剪前 1.0GB，设备待复核）；HAP ≈**283MB**（unsigned，2026-11-28 构建；剪前 388MB）；桥端口 4517。
+- dsh **0.2.2-rc.5**（钉在 `scripts/assemble-payload.mjs` 的 `PINNED_DSH_VERSION`，**默认不再解析 `latest`**）；载荷 zip ≈**111.4MB**（2026-11-28 两轮剪枝：332MB 外国平台包、437MB 源码/`.d.ts`/`.map`/`.pdb`、16MB 测试/文档树；剪前 241MB），解包后本机 **358.5MB（342 MiB）**（剪前 1.0GB，设备待复核）；HAP ≈**277.0MB**（unsigned，2026-11-28 构建；剪前 388MB）；桥端口 4517。
 - `hdc` 不在 PATH：`/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc`。
 - **设备身份（两台，按型号区分，别混）**：
   · **平板** HUAWEI MatePad Mini 悦读版 —— `model` = **MLR-AL00**、`devicetype` = **tablet**、
@@ -352,7 +352,7 @@ ACP 实测契约（勿凭直觉改）：
 | `docs/INTEROP-PRODUCT.md` | **互联的产品面**：三条真通道各自创造什么需求与心智（LAN 直连=「递手机」的数字化、中继=实时版分享链接、剪贴板=零门槛兜底）、四条暂缓通道及原因、必须守住的四条产品红线（不装账号体系/默认不监听/收到的内容不自动进对话/说清对方能看到什么） |
 | `docs/INTEROP-APIS.md` | **与其他应用/用户通信的能力盘点**：已用的 6 条（TCP 桥/HTTP/ShareKit/通知/Want/Web）+ 可加的 15 条（WebSocket、局域网 TCP、分布式数据对象、BLE/SPP、星闪、RPC、DataShare…）+ 4 条权限卡死（短信/设备发现/通知控制器/悬浮窗）+ 三条落地路线与成本 |
 | `docs/DSH-GO-PARITY-V2.md` | **现行**对齐矩阵：以 dsh-go **v1.1.0（`1c465301`，2026-11-15）** 为基准，逐域列 A/B/C + 证据；含硬边界 7 条（终端/网页版/自动化/回放链接/桌宠/图标/手机操控）与性价比排序。页眉有 2026-11-27 补记：dsh-go 已到 v1.4.1 **且有鸿蒙版**，矩阵未重做 |
-| `docs/DSH-GO-OHOS.md` | **dsh-go 鸿蒙版事实核对**（2026-11-27）：v1.4.0 起发 HAP、它的架构与虚拟进程/Linux 客体解法、能力对照、我们因此改掉的排他口径、落后的两条硬指标（HAP 283 MB vs 125.3 MB、无 `bash`）与复核命令 |
+| `docs/DSH-GO-OHOS.md` | **dsh-go 鸿蒙版事实核对**（2026-11-27）：v1.4.0 起发 HAP、它的架构与虚拟进程/Linux 客体解法、能力对照、我们因此改掉的排他口径、落后的两条硬指标（HAP 277 MB vs 125.3 MB、无 `bash`）与复核命令 |
 | `docs/KIT-ADOPTION.md` | **可继承的 Kit**（2026-11-28）：just-bash 3.6.1 在 Node 24.14.1 `--jitless` 下的实测（116 ms 冷启、4–6 ms/命令、85 命令、栅栏/超时/Worker 数据）、继承要改什么（剔 `sqlite3`、裁 102→≈35 MB、Worker + 双档 FS）、两种接法（subprocess provider vs 独立工具），以及暂未用的鸿蒙系统 Kit 矩阵（ScanKit / PDFKit / BackgroundTasksKit / AssetStore / HUKS / A2A…） |
 | `docs/DSH-GO-PARITY.md` | **历史版**（基于 dsh-go 旧快照，无远程/桌宠/插件 UI）。保留作演进记录；结论以 V2 为准 |
 | `docs/OPENBITFUN-COMPARISON.md` | **OpenBitFun 对比**（2026-11-24）：以 openBitFun `5946eab1` / OpenBitFun-Mobile `2cf3a4ad` 为基准，逐域对比两种拓扑（主机 agent + 手机遥控 vs 端侧运行时）、HarmonyOS 端（API 21+ / 12MB 源码 vs API 26 / 388MB HAP）、他们接 dsh 的三条路径（ACP agent / IDE 桥 / 静态 adapter）与 A/B/C 可借鉴清单 |

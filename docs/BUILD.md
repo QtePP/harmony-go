@@ -188,7 +188,7 @@ bash scripts/build-release.sh
 发布侧还有两个**不需要 DevEco** 的资产，由 CLI/CI 生成：
 
 ```bash
-node scripts/assemble-payload.mjs                         # dsh-payload.zip（≈118MB）
+node scripts/assemble-payload.mjs                         # dsh-payload.zip（≈111MB）
 node scripts/generate-sbom.mjs --out dist/sbom.cdx.json   # CycloneDX 1.5，642 个去重包
 sha256sum entry/src/main/resources/rawfile/dsh-payload.zip dist/sbom.cdx.json > dist/SHA256SUMS
 ```
@@ -229,10 +229,49 @@ assembleApp` 一次构建出**未签名** HAP 与 .app（仓库口径的 `build-
 
 ### 分发前还要想清楚
 
-- **体积 ≈283MB**（2026-11-28 构建；剪枝前 388MB）：含 118MB dsh 载荷；解包后本机 ≈446MB（剪前 1.4GB）；首次启动时长待剪枝后真机复核
+- **体积 ≈277MB**（2026-11-28 构建；剪枝前 388MB）：含 111.4MB dsh 载荷；解包后本机 ≈358.5MB（剪前 1.4GB）；首次启动时长待剪枝后真机复核
 - **API 26 门槛**：HarmonyOS 6.x 及更早装不上，当前装机量有限
 - **接收方需自备 API Key**：密钥不能随包分发
 - **上架需审核**：本脚本只产出可安装的包，上架 AppGallery 另需在 AGC 提交
+
+## 5.6 载荷体积：本机测量与设备复测
+
+体积口径固定成两个单位，文档之间不再漂移：`mb = bytes/1e6`（系统存储面板口径）、
+`mib = bytes/2^20`（`du -h` / `ls -h` 口径）。`scripts/measure-payload.mjs` 是唯一入口，
+它把 zip、装配后的载荷树、一次真实 `unzip` 的耗时，以及（有设备时）沙箱里的实际占用，
+一起写进 `.build/payload-measure.json`。
+
+```bash
+# 无设备：重新装配 + 量本机
+node scripts/assemble-payload.mjs --skip-install   # 重打 dsh-payload.zip
+node scripts/measure-payload.mjs                   # zip / payload / 本机 unzip 耗时
+
+# 有设备：同一脚本追加设备侧数字（自动取第一台，或用 serial 指定）
+hdc list targets
+node scripts/measure-payload.mjs --device
+node scripts/measure-payload.mjs --device <serial>
+```
+
+设备侧它只跑三条只读命令，读这三个数：
+
+| 命令 | 看什么 | 合格线（2026-11-28 口径） |
+|---|---|---|
+| `du -sk <sandbox>/files/payload` | 解包后的块占用（4 KiB 块，通常比本机字节数大 15–30%） | 430–470 MB；超出先查文件数 |
+| `find <sandbox>/files/payload -type f \| wc -l` | 文件数 | 与本机 JSON 的 `payload.files` **完全一致**（32,323） |
+| `ls <sandbox>/files/payload.zip` | 首启解包后的旧副本 | `absent`；出现即说明删除路径失效 |
+
+沙箱路径：`/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/payload`
+（App 内视角 `/data/storage/el2/base/haps/entry/files/payload`）。
+
+设备上还要在应用内确认两处（脚本读不到）：
+
+1. **设置 → 存储**：安装包 / 应用数据 / 缓存 + 明细（payload、sessions、workspaces、cache）；
+2. **`bridge.log`**：首启解包耗时、`payload ready`、`boot-report` 的 `tools(33)`。
+
+判定：本机基线为 **zip 111.4 MB / payload 358.5 MB（342 MiB）/ unsigned HAP 277.0 MB /
+unzip 8.9 s**。设备端只要「文件数一致 + zip 副本已删 + 块占用 430–470 MB + 应用能启动并报
+`tools(33)`」就算复测通过；任何一项不符，先对照 `.build/payload-measure.json` 里的本机数字，
+再查 `docs/STATUS.md` 最近的装配记录。
 
 ## 6. 构建与安装（devecocli）
 

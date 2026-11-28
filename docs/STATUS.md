@@ -24,6 +24,16 @@
   `devecocli build` BUILD SUCCESSFUL。调试开关：`HARMONYGO_PAYLOAD_KEEP_SOURCES=1` 保留源码与 map。
   **未验收**：首装解包体积/耗时、`tools(33)`、技能列表、`docs/MOAT-PLAN.md` 的 2.1GB 合计——
   都需要一台设备；文档里的 446MB / 283MB 是**本机与构建产物实测**，设备数字等复测后再改。
+  **第二轮（同日 11:0x–11:2x）**：把「测试/文档树」也剪掉——`test/`、`tests/`、`__tests__`、
+  `spec/`、`benchmark/`、`coverage/`、`.github/`、`docs/`，以及输出目录旁的 `*.test.js`/`*.spec.js`；
+  **`skills/` 整棵子树跳过**（`dsh-agent-preset/skills/*/templates/**/docs` 是技能素材，不是文档）。
+  再删 443 个目录 / 23 个测试文件（16 MB）：`@mixmark-io/domino/test` 5.8 MB、`@deepseek-ai/dsh/docs`
+  6.8 MB（包自带用户手册，`lib/*.js` 无任何引用）。zip **117.5 → 111.4 MB（106.2 MiB）**，
+  载荷树 **446MB(du) → 358.5 MB / 342 MiB（32,323 文件）**，unsigned HAP **283 → 277.0 MB**。
+  同轮新增 `scripts/measure-payload.mjs`：统一 `mb=1e6` / `mib=2^20` 两种单位，量 zip、载荷树、
+  一次本地 `unzip` 耗时（8.9 s）与可选设备侧 `du -sk`/文件数，输出 `.build/payload-measure.json`；
+  设备复测步骤写进 `docs/BUILD.md` §5.6。复跑 `unit` 14 套全过、全新 `DSH_HOME` 冒烟通过、
+  `arkts` 76 文件 0 error、`devecocli build` 成功。设备侧仍未验（无设备）。
 - **隐私状态机第三批：审批可见性与按会话分槽（2026-11-28，本机验证、无设备）**。
   结论先行：**A3 审批弹窗盲签、A4 跨会话单槽覆盖两项已修，ArkTS 检查通过，模型层有 LocalUnit；真机回归仍缺设备。**
   A3：ACP 的 `approval/request` 只带 `{sessionId, toolCall:{toolCallId}}`，工具名/参数/档位在协议层就被剥掉；

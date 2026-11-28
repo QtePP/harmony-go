@@ -50,7 +50,7 @@ const PINNED_DSH_VERSION = '0.2.2-rc.5'
 
 const skipInstall = args.includes('--skip-install')
 // CI needs the staged tree (to run the plugin unit tests) but must not spend
-// two minutes compressing 1 GB into a 118 MB zip it will not use.
+// two minutes compressing 1 GB into a 111 MB zip it will not use.
 const skipPack = args.includes('--skip-pack')
 const versionIndex = args.indexOf('--dsh-version')
 const dshVersion = versionIndex >= 0 ? args[versionIndex + 1] : PINNED_DSH_VERSION
@@ -261,8 +261,8 @@ function pruneForeignPlatformPackages() {
  * artifacts). Only the first is loadable here — Node never parses `.ts`, and
  * a stack trace is not a feature on a phone. Measured on 0.2.2-rc.5:
  *
- *   payload node_modules  1.0 GB -> 444 MB   (437 MB, 61,412 files removed)
- *   payload zip           241 MB -> 118 MB   (51% smaller; HAP 388 -> 283 MB)
+ *   payload node_modules  1.0 GB -> 356.6 MB (437 MB sources + 16 MB tests/docs)
+ *   payload zip           241 MB -> 111.4 MB (54% smaller; HAP 388 -> 277 MB)
  *
  * Safety rule: delete by *extension only*, never by directory. Plenty of
  * packages keep runtime JS under a `src/` folder (`debug` = src/index.js,
@@ -317,7 +317,74 @@ function stripNonRuntimeFiles() {
     }
   }
   process.stdout.write(
-    `stripped ${removed} non-runtime files (${Math.round(freed / 1048576)} MB of sources, maps, typedefs, docs)\n`
+    `stripped ${removed} non-runtime files (${Math.round(freed / 1048576)} MB of sources, maps, typedefs)\n`
+  )
+}
+
+/**
+ * Drop test suites, fixtures and package docs that nothing on the device reads.
+ *
+ * Measured on 0.2.2-rc.5 after the extension pass: 6.5 MB of `test/` trees
+ * (`@mixmark-io/domino/test` alone is 5.8 MB / 959 files), 6.8 MB of
+ * `@deepseek-ai/dsh/docs` (the package's own user handbook — no `lib/*.js`
+ * references it), and ~0.7 MB of `*.test.js` next to compiled output.
+ *
+ * The one thing that must survive: anything under a `skills/` directory.
+ * `dsh-agent-preset/skills/dsh-doc/templates/<template>/docs` looks exactly
+ * like documentation, but it is template *content* a skill materialises for
+ * the user — same class of trap as `SKILL.md` (see the comment above). Skip
+ * the whole `skills/` subtree rather than special-casing names.
+ *
+ * Our own plugin tests live under `profile-ohos/`, which this pass never
+ * touches, so `scripts/test.sh unit` keeps running them from the staged tree.
+ */
+function stripTestAndDocTrees() {
+  if (process.env.HARMONYGO_PAYLOAD_KEEP_TESTS === '1') {
+    process.stdout.write('kept package tests and docs (HARMONYGO_PAYLOAD_KEEP_TESTS=1)\n')
+    return
+  }
+  // Directory names that are never loaded by the runtime. `docs` is safe here
+  // because `skills/` is skipped wholesale below.
+  const doomedDirs = new Set([
+    'test', 'tests', '__tests__', 'spec', 'benchmark', 'benchmarks',
+    'coverage', '.github', 'docs'
+  ])
+  const testFile = /\.(test|spec)\.(js|mjs|cjs)$/
+  let freed = 0
+  let removedFiles = 0
+  let removedDirs = 0
+
+  function sweep(dir, segments) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      // `skills/` holds skill assets the model can materialise verbatim.
+      if (entry.isDirectory() && entry.name === 'skills') {
+        continue
+      }
+      if (entry.isDirectory()) {
+        if (doomedDirs.has(entry.name)) {
+          freed += dirSize(full)
+          rmSync(full, { recursive: true, force: true })
+          removedDirs += 1
+          continue
+        }
+        sweep(full, segments.concat(entry.name))
+        continue
+      }
+      if (testFile.test(entry.name)) {
+        freed += statSync(full).size
+        rmSync(full, { force: true })
+        removedFiles += 1
+      }
+    }
+  }
+
+  const modules = join(STAGING, 'node_modules')
+  if (existsSync(modules)) {
+    sweep(modules, [])
+  }
+  process.stdout.write(
+    `stripped ${removedDirs} test/doc directories and ${removedFiles} test files (${Math.round(freed / 1048576)} MB)\n`
   )
 }
 
@@ -355,6 +422,7 @@ stageProfileTemplate()
 stageDocs()
 pruneForeignPlatformPackages()
 stripNonRuntimeFiles()
+stripTestAndDocTrees()
 patchNodeModules()
 patchReadFence()
 const version = verify()
