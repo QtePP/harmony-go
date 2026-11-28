@@ -7,6 +7,21 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **载荷剪枝第二批：删掉 macOS/Windows 原生二进制（2026-11-28 18:0x，真机构建+安装验证）**。
+  结论先行：**payload zip 117.5MB → 96MB（−21.5MB），unsigned HAP 277MB → 254MB（−23MB），
+  平板解包树 596MB → 573MB；真机 Smoke PASS、`tools(33)` 齐全、模型回答正常。**
+  发现：第一批只按扩展名删源码/类型/map，没按平台删原生包，于是 `@img/sharp-libvips-darwin-arm64`(17.4MB)、
+  `@vscode/ripgrep-darwin-arm64`(4.3MB)、`@img/sharp-darwin-arm64`(0.3MB)、`@koromix/koffi-darwin-arm64`(1.2MB)、
+  `node-addon-require-builtin-darwin-arm64`(0.2MB)、`@deepseek-ai/dsh-win32-process` 这些在 OHOS(aarch64-linux)
+  上永远走不到 platform 分支的 prebuild 全都还在包里。
+  修法：`pruneForeignPlatformPackages()` 的 doomed 列表加 6 项。**`@img/sharp-wasm32`(8.9MB) 故意保留**——
+  darwin 原生删掉后，wasm 是 sharp 在设备上唯一可能跑通的路径，删了会让图片链路直接不可用（这个判断写在注释里）。
+  验证：`assemble-payload.mjs` 输出「pruned 355 MB / stripped 61384 文件 / zip 96M」；
+  `scripts/deploy.sh 6MFGK26527000022` 构建→签名→安装→启动，Smoke PASS；
+  设备 `node.log`：`tools(33)` 全在、`models: deepseek-official=2`；截图确认会话回放与模型回答正常。
+  累计（两批合计）：payload zip 241MB → 96MB（−60%），HAP 388MB → 254MB（−35%）。
+  **未验收**：设备侧首装解包耗时（需重装量）、图片/office 等依赖 sharp 的具体功能真机回归。
+
 - **真机部署 + K7 失败页补「设置」入口（2026-11-28 18:0x，平板 MLR-AL00，`6MFGK26527000022`）**。
   结论先行：**新构建已装到平板并启动成功（Smoke PASS）；K7 失败页现在有「配置 API Key / 设置」按钮，
   用户清空 key 后能自助回到设置——真机实拍确认应用可用（模型答「今天是2026年11月28日（此为模型回答）」）。**

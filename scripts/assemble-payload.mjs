@@ -237,7 +237,18 @@ function pruneForeignPlatformPackages() {
     '@deepseek-ai/node-addon-system-darwin-arm64',
     'sherpa-onnx-darwin-arm64',
     'sherpa-onnx-win-x64',
-    'sherpa-onnx-linux-x64'
+    'sherpa-onnx-linux-x64',
+    // 2026-11-28 第二批：OHOS 是 aarch64-linux，下面这些是 macOS/Windows 的
+    // 原生二进制或 prebuild，require 时必然走 platform 不匹配分支。留在包里
+    // 只占体积，不提供任何设备上可执行的能力。
+    // `@img/sharp-wasm32` 故意保留：darwin 原生被删之后，wasm 是 sharp 在设备上
+    // 唯一可能跑通的路径（图像处理），删了会让图片链路直接不可用。
+    '@img/sharp-libvips-darwin-arm64',
+    '@img/sharp-darwin-arm64',
+    '@vscode/ripgrep-darwin-arm64',
+    '@koromix/koffi-darwin-arm64',
+    'node-addon-require-builtin-darwin-arm64',
+    '@deepseek-ai/dsh-win32-process'
   ]
   let freed = 0
   for (const name of doomed) {

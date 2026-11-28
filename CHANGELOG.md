@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+### 构建与体积
+
+- **载荷剪枝第二批：删 macOS/Windows 原生 prebuild（2026-11-28，真机验证）**。第一批按扩展名删了源码/类型/map，
+  但 `@img/sharp-libvips-darwin-arm64`(17.4MB)、`@vscode/ripgrep-darwin-arm64`(4.3MB)、
+  `@koromix/koffi-darwin-arm64`(1.2MB) 等 macOS/Windows 原生包仍在包里——OHOS 是 aarch64-linux，
+  这些 require 一定走 platform 不匹配分支。新增 6 项到 `pruneForeignPlatformPackages()` 的删除列表；
+  `@img/sharp-wasm32` **保留**（darwin 原生删掉后它是设备上唯一可能可用的图像路径）。
+  实测：payload zip 117.5MB → 96MB，unsigned HAP 277MB → 254MB，设备解包树 596MB → 573MB；
+  真机 Smoke PASS、`tools(33)` 齐全、模型回答正常。累计 payload 241MB → 96MB（−60%）。
+
 ### 修复
 
 - **K7 失败页补「设置」入口，真机部署验证（2026-11-28）**。清空 API Key 后应用进 fail-closed 失败页，
