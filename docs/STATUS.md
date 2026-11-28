@@ -7,6 +7,15 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **OS 集成工具已上设备：tools(38)（2026-11-28 18:5x，真机）**。
+  设备 `6MFGK26527000022` 的 `node.log` 实测 `tools(38)`，比上一版多 7 个系统工具：
+  `sys_calendar_add` / `sys_calendar_list` / `sys_clipboard_read` / `sys_clipboard_write` /
+  `sys_contact_pick` / `sys_open_app` / `sys_sms_compose`；审计日志 `dsh-home/brain/audit/system-actions.jsonl` 16 行。
+  A 批（日历/剪贴板/打开应用/短信调起）已真机 PASS（`ec759b1` 的验收表）；
+  `sys_contact_pick`（联系人选择器，零权限）已随构建上设备，验收在 B 批（`701e7cae`）。
+  B 批的无障碍通知监听（`accessibility/NotifyAccessibility.ets` + `accessibility_config.json`）与
+  C 批触发器引擎（`@ohos/dsh-trigger-engine`）尚在工作区、未提交。
+
 - **签名材料残留事故（2026-11-28 18:5x，已修复，未入库）**。
   现象：`git status` 里 `build-profile.json5` 被改成带 `signingConfigs`（含 certpath / **keyPassword 明文** / .p7b 路径）。
   根因：`scripts/deploy.sh` 用 `trap restore_profile EXIT` 还原，但某次构建被中断/并行会话改了工作区后 trap 没跑到，
