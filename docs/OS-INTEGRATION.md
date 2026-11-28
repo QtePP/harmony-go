@@ -162,3 +162,14 @@ import { common, Want } from '@kit.AbilityKit'
 
 规则存 `brain/triggers.json`（payload 侧），每条规则默认**关闭**，由用户在设置里逐条开启；
 每次触发写 `brain/audit/system-actions.jsonl`；涉及读取内容（剪贴板/通知正文）的规则**必须先有用户授权**。
+### 10.2 自动化引擎（实现分批）
+
+| 批次 | 内容 | 状态 |
+|---|---|---|
+| A | HostBridge + 日历/剪贴板/短信预填/打开应用 | 进行中（`382fa241`） |
+| B | 联系选择器 + 无障碍通知监听 | 进行中（`701e7cae`） |
+| C | 触发器引擎（事件 → 规则 → 动作） | 设计完成，待实现 |
+| D | 服务卡片 / 意图框架（小艺入口） | 设计完成，待实现 |
+
+C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭；只做「用户开过的规则」；
+每次触发写 `brain/audit/system-actions.jsonl`；通知正文只落本地，接模型前必须先有用户授权开关。
