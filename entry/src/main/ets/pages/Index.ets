@@ -1393,20 +1393,42 @@ struct Index {
     this.currentId = created
   }
 
+  /**
+   * Record a message the transport refused before it reached the runtime.
+   *
+   * The composer clears itself before `send`, so an early return here used to
+   * erase the text together with the rejected image and leave only a one-line
+   * note (E4). Keeping the user turn plus an explicit "not sent" row preserves
+   * what the user wrote and states the outcome instead of implying delivery.
+   */
+  private appendUnsent(text: string, attachPaths: string[], reason: string): void {
+    if (this.messages.length === 0 && (this.title.length === 0 || this.title === '新会话')) {
+      this.title = titleOf(text.length > 0 ? text : '图片请求')
+    }
+    const user = new ChatMessage(newSessionId(), Role.USER, text, '')
+    for (const path of attachPaths) {
+      user.images.push(path)
+    }
+    user.image = attachPaths.length > 0 ? attachPaths[0] : ''
+    this.append(user)
+    this.append(new ChatMessage(newSessionId(), Role.SYSTEM, `未发送：${reason}`, '未发送'))
+    void this.persist()
+  }
+
   /** One ACP turn: stream chunks into a live bubble, settle on stopReason. */
   private async sendAcp(text: string, attachPaths: string[]): Promise<void> {
     const blocks: AcpContentBlock[] = []
     if (attachPaths.length > 0) {
       if (!this.host.acp.getImagePrompts()) {
-        this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
-          '当前连接未开放图片输入：需默认模型为 DeepSeek-V4.1-Flash，修改后重启应用生效。', '提示'))
+        this.appendUnsent(text, attachPaths,
+          '当前连接未开放图片输入（需默认模型为 DeepSeek-V4.1-Flash，修改后重启应用生效）；移除图片后可重发。')
         return
       }
       for (const path of attachPaths) {
         const imageBlock = this.readImageBlock(path)
         if (imageBlock === null) {
-          this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
-            '附件图片不可发送：仅支持 PNG/JPEG/WebP/GIF，且不超过 15MB。', '错误'))
+          this.appendUnsent(text, attachPaths,
+            '附件图片不可发送（仅支持 PNG/JPEG/WebP/GIF，且不超过 15MB）；移除图片后可重发。')
           return
         }
         blocks.push(imageBlock)
@@ -1475,6 +1497,15 @@ struct Index {
       // rejections get targeted advice; everything else stays a send error.
       const message = (error as Error).message
       if (this.isTransportDrop(message)) {
+        // A drop is normally narrated by the reconnect flow. When that flow is
+        // not the one handling it (the failure happened before the prompt was
+        // in flight), silence left the user with a question that looked sent
+        // (E5); say so and persist it.
+        if (!this.reconnecting) {
+          this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
+            `发送中断：${message}。本条消息是否送达未知，重连后请确认或重发。`, '连接'))
+          this.settlePersist()
+        }
         return
       }
       if (message.includes('does not declare image input')) {
@@ -3048,7 +3079,16 @@ struct Index {
       return
     }
     try {
-      await DirGrant.revoke(bound.boundUri === undefined ? '' : bound.boundUri)
+      const revoked = await DirGrant.revoke(bound.boundUri === undefined ? '' : bound.boundUri)
+      if (!revoked) {
+        // Fail closed: keeping the binding is honest, because the directory is
+        // still authorized by the system and the agent may still reach it.
+        this.getUIContext().getPromptAction().showToast({
+          message: '系统授权撤销失败，绑定未解除；请重试，或到系统设置里撤销该目录授权',
+          duration: 3000
+        })
+        return
+      }
       await this.projectStore.unbindDir(id)
       this.projects = await this.projectStore.list()
       this.getUIContext().getPromptAction().showToast({

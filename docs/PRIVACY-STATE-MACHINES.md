@@ -387,7 +387,7 @@ bash docs/tla/run-tlc.sh
 
 ## 14. 修复记录（2026-11-28）
 
-首批只动「本仓自有代码 + 装配层」，不修改 dsh 包源码、不需要设备即可验证。七项已完成，其余明确列为未修。
+分四批推进，只动「本仓自有代码 + 装配层」，不修改 dsh 包源码、不需要设备即可验证。已完成 19 项，其余明确列为未修。
 
 ### 14.1 已修
 
@@ -406,6 +406,11 @@ bash docs/tla/run-tlc.sh
 | S6 | 6 位配对码只有 1e6 空间 | 改 8 位（1e8），两次随机采样拼接；UI 文案同步为「8 位配对码」 | 同上（makePairCode）、`view/SyncSheet.ets` | ArkTS 检查通过 |
 | A3 | 审批弹窗只显示「工具请求」，看不到工具名/参数/目标档位 | ACP 的 `approval/request` 只带 `{sessionId, toolCall:{toolCallId}}`；客户端把审批与**紧邻的 `tool_call` update** 按 `toolCallId` 关联，取 `title` + `rawInput` 的 `command/file_path/path/url/...` 展示；无匹配时明说「无法关联到具体工具」，不编造。这是关联推断，不是协议字段 | `model/ApprovalQueue.ets`（`DETAIL_KEYS`/`describeToolCall`）、`pages/Index.ets` | ArkTS 检查通过 |
 | A4 | 跨会话审批单槽覆盖：B 的请求顶掉 A，A 的 turn 挂到 120s 看门狗 | 审批改成按 `sessionId` 的 FIFO 队列：`ApprovalQueue` 每个 session 一条队列，入队/出队/超时都在模型层，UI 只读「当前该显示哪条」；同 session 排队、跨 session 互不覆盖 | 同上（`ApprovalQueue`）、`pages/Index.ets` | ArkTS 检查通过 + LocalUnit 覆盖排序/过期 |
+| A8 | `office_write_*` 按「部署默认档」判 read-only，老会话换档重启后出现跨档绕过 | `lib/fsx.js` 新增 `sandboxModeOf(ctx, exec)`：优先 `sandboxPolicy.resolve({session})`（会话建档时固化的档位），取不到才回落 `ctx.fs.sandboxMode`；写入用会话档位判 | `@ohos/dsh-tool-office/lib/fsx.js:46-93` | 插件套件 42/42（新增两条：会话 read-only 压过部署 workspace-write；反向亦然） |
+| A7 | `html`/`git` 用 `node:fs` 直写，read-only 档下仍改工作区 | 两个插件各加同样的 `sandboxModeOf`（会话优先）；`html` 的 `create`/`fill`/`chart`/`preset save|remove` 前置 `requireWritable`，`check` 在 read-only 下只分析不写基线；`git` 的 `clone`/`snapshot`/`pull`/`commit`/`push` 前置 `requireWritable`，`log`/`diff`/`status` 不受影响 | `@ohos/dsh-tool-html/index.js:1520-1550,1690-1835`、`@ohos/dsh-tool-git/index.js:828-865,955-962` | html 43/43（新增 2 条）、git 50/50（新增 1 条）、office 42/42 |
+| E4 | 图片准入/格式被拒时整条消息消失（draft 已清、transcript 无痕） | 新增 `appendUnsent(text, attachPaths, reason)`：把用户轮次与 `未发送：…` 系统行一起落盘，保留原文与图片引用并明示未送达；两条早退路径改用它 | `entry/src/main/ets/pages/Index.ets`（sendAcp 图1/图2 分支） | ArkTS 检查通过（76 文件 0 error） |
+| E5 | 传输层断开被 catch 静默吞掉，界面像已发送 | `isTransportDrop` 分支在重连流程未接管时追加「发送中断…是否送达未知」并 `settlePersist`；重连流程接管时不重复 | 同上（sendAcp catch） | ArkTS 检查通过 |
+| P2 | DirGrant 撤销 best-effort：OS 授权撤销失败被吞，UI 仍宣称已解绑 | `DirGrant.revoke` 改为 `Promise<boolean>`；失败时保留绑定并 toast「系统授权撤销失败，绑定未解除」；仅成功才 `unbindDir` | `entry/src/main/ets/host/DirGrant.ets:86-112`、`pages/Index.ets`（unbindProjectDir） | ArkTS 检查通过 |
 
 ### 14.2 未修（含原因）
 
@@ -414,8 +419,9 @@ bash docs/tla/run-tlc.sh
 | K1 根因 | 撤销要即时，必须让 `credentials.resolve` 不再回落到启动期 env 快照（dsh `credentials-local` 行为），或在 bootstrap 层支持「无 key 运行」；两者都改运行时语义，需真机验证，不能只靠本地推断 |
 | K7 | 清空 key 后 `NodeHost.boot()` 直接启动失败（`NodeHost.ets:71-73`）。这是 fail-closed，但 UX 差；改成无凭据启动需要确认 dsh 在无 key 时的启动/请求行为 |
 | O1/O5/O8 | 记忆确认门是产品决策：`remember` 是否必须先 `propose`、导入的 pinned 事实是否默认 `proposed`、对端删除如何不复活。改动会影响已验收的跨设备体验（docs/ONTOLOGY.md），需要单独设计 + 真机回归 |
-| — | 接收协议层 S2/S4/S5/S6 已在 2026-11-28 第二批修复（§14.1 追加四行）；真机双机回归仍缺设备 |
-| P1/P2/A7/A8/A9/E4/E5 | 档位固化语义、DirGrant 撤销、插件直写 `node:fs`、office 读部署默认档、never 审计噪声、图片拒绝吞消息、传输错误静默——需要产品决策或 dsh 侧配合 |
+| A9 | `never` 策略下仍写 `approval/asked`+`decided`，审计出现「没有人被问过」的噪声。修法在 dsh `user-approval`（vendored 包）里：策略为 `never` 时不应产生 asked 行；本仓不改 dsh 源码，需上游或装配期补丁，先记录 |
+| A7（剩余部分） | `ontology`/`python` 仍用 `node:fs` 写 `dsh-home`。这两者写的是**应用状态**（记忆库 / Python 桥文件），不是工作区；read-only 的语义是「文件工作区只读」还是「一切持久状态只读」是产品口径，需朱拍板 |
+| P1 | 档位只影响新会话、旧会话永久保留建档档位（含 danger）。修法要么在会话 UI 明示「本会话创建于 X 档」，要么恢复时提示新建；前者是界面改动（需按 AGENTS §10 加载 UI skill），后者是交互决策，留待下一批 |
 
 ### 14.3 本地验证（无设备）
 
@@ -423,7 +429,8 @@ bash docs/tla/run-tlc.sh
 - `bash scripts/test.sh arkts`：75 个 `.ets` 文件无 error。
 - `node scripts/assemble-payload.mjs --skip-install`：装配成功、补丁落地、payload zip 重新生成（ls 229 MB，含补丁）。
 - 装配后的 dsh 以 `--profile acp` 完成 `initialize` 冒烟（补丁未破坏启动）。
-- **没有设备连接**（`hdc list targets` 为空），因此 A2 的真机读取尝试、K2 的清空-重启、A1 的 120s 超时、S1/S3 的双机传输均未做真机验收。
+- 第四批（A8/A7/E4/E5/P2）追加验证：`bash scripts/test.sh arkts` 76 个文件 0 error；`bash scripts/test.sh unit` 14 套全过（office 42、html 43、git 50，各含新增用例）；`scripts/test.sh local` 通过（20.9% 行覆盖）。
+- **没有设备连接**（`hdc list targets` 为空），因此 A2 的真机读取尝试、K2 的清空-重启、A1 的 120s 超时、S1/S3 的双机传输、A7/A8 的换档写入均未做真机验收。
 
 ### 14.4 防回归
 

@@ -82,10 +82,20 @@ export class DirGrant {
     await fileShare.activatePermission(policies)
   }
 
-  /** Revoke a persisted grant when its project binding is removed. */
-  static async revoke(uri: string): Promise<void> {
+  /**
+   * Revoke a persisted grant when its project binding is removed.
+   *
+   * The OS-side revocation can fail (the grant may already be gone, or the
+   * service may refuse). The caller must know: dropping only the local binding
+   * would leave the directory authorized at the system level while the UI
+   * claims it was unbound (P2 in the privacy scan). Returns false on failure.
+   *
+   * @param uri - the persisted grant URI ('' when the project had none).
+   * @returns true when nothing is left to revoke or the revocation succeeded.
+   */
+  static async revoke(uri: string): Promise<boolean> {
     if (uri.length === 0) {
-      return
+      return true
     }
     const policy: fileShare.PolicyInfo = {
       uri: uri,
@@ -93,8 +103,10 @@ export class DirGrant {
     }
     try {
       await fileShare.revokePermission([policy])
+      return true
     } catch (error) {
-      // Revocation is best-effort; the local binding is removed regardless.
+      console.error(`directory grant revoke failed: ${(error as Error).message}`)
+      return false
     }
   }
 }

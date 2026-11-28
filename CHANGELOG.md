@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+### 开源就绪
+
+- **开源卫生门禁 + 就绪度评估（2026-11-28）**。新增 `scripts/check-oss-hygiene.mjs` 与
+  `.github/workflows/hygiene.yml`：每次 push/PR 检查必需治理文件齐全、密钥/签名材料/构建产物不入库、
+  疑似密钥形状、单文件 20MB 上限、入口文档相对链接可达——全部不需要 DevEco、设备或签名，
+  `payload.yml` 只在 `host/**` 变更时触发，覆盖不到 README 烂链这类问题。补 `.github/DCO.txt`
+  （DCO 1.1 全文，此前只在 `GOVERNANCE.md` 里引用外链）与 `.github/ISSUE_TEMPLATE/config.yml`
+  （安全漏洞走私密 advisory、构建问题指向 `BUILD.md`、写插件指向 `PLUGIN-SDK.md`）。
+  `docs/OPEN-SOURCE-READINESS.md` 记录进入生态的三条路径（自建 SIG / 挂靠 `sig_ai_model` /
+  孵化仓 + 市场上架）各自的入口·材料·卡点·第一步，以及 20 项逐项打分（13 有 / 5 部分 / 2 缺）；
+  结论：**社区没有 HarmonyGo 的 SIG**，文件层面基本就绪，缺的是共同体证据（维护者、外部贡献者、
+  英文安装路径、SPDX 头、可复现构建）。
+
 ### 构建与体积
 
 - **载荷剪枝：HAP 388→283MB，载荷 zip 241→118MB（2026-11-28，本机验证、未上设备）**。
@@ -20,6 +33,16 @@
   首启耗时尚待复测。
 
 ### 安全
+
+- **隐私状态机第四批：会话档位收口、未发送消息留痕、解绑失败不再假装成功（2026-11-28，本机验证、未上设备）**。
+  A8：`office_write_*` 改按会话解析档（`sandboxPolicy.resolve({session})`）判 read-only，不再读部署默认档，
+  修掉「老会话 read-only + 新默认 workspace-write」时的跨档写入绕道。A7：`html` 的 create/fill/chart/preset
+  与 `git` 的 clone/snapshot/pull/commit/push 加同一套会话档位闸门，read-only 下拒绝写工作区；
+  `html check` 在 read-only 下只分析不写基线。E4：图片准入/格式被拒不再整条消息消失——新增
+  `appendUnsent()` 把用户轮次与「未发送」系统行落盘。E5：传输断开若重连流程未接管，补一条
+  「是否送达未知」并持久化。P2：`DirGrant.revoke` 返回成败，系统撤销失败时保留绑定并提示，
+  不再吞错后宣称已解绑。插件套件 office 42 / html 43 / git 50、ArkTS 76 文件、LocalUnit 均通过；
+  真机复验仍缺设备（见 `docs/PRIVACY-STATE-MACHINES.md` §14、`docs/STATUS.md` 2026-11-28 条）。
 
 - **隐私状态机第三批：审批可见性与按会话分槽（2026-11-28，本机验证、未上设备）**。A3：APPROVAL 弹窗不再只写
   「工具请求」——把 `approval/request` 与紧邻的 `tool_call` update 按 `toolCallId` 关联，显示工具名和

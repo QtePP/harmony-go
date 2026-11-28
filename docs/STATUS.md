@@ -7,6 +7,24 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **隐私状态机第四批：会话档位收口、未发送消息留痕、解绑失败不再假装成功（2026-11-28，本机验证、无设备）**。
+  结论先行：**A7/A8/E4/E5/P2 五项修掉；A9 需要改 vendored 的 dsh 审批服务，P1 需要界面/交互决策，均未动。**
+  A8：`office_write_*` 原来按 `ctx.fs.sandboxMode`（部署默认档）判 read-only，老会话换档重启后会出现
+  「stock write 拒、office 放行」的跨档绕过；改为 `sandboxModeOf(ctx, exec)` 优先
+  `sandboxPolicy.resolve({session})`（会话建档时固化的档位），取不到才回落默认档。
+  A7：`html` 的 `create/fill/chart/preset save|remove` 与 `git` 的 `clone/snapshot/pull/commit/push`
+  加同一套会话档位闸门；`html check` 在 read-only 下只分析、不写 `.dsh-html` 基线；
+  `log/diff/status` 与 `components` 不受影响。`ontology`/`python` 写的是 dsh-home 里的应用状态而非工作区，
+  read-only 是否应覆盖它们属产品口径，未改（见报告 §14.2）。
+  E4：图片准入/格式被拒时，原来在 append 用户轮次之前 return（composer 已清空）导致图文一起消失；
+  新增 `appendUnsent()`，把用户轮次与「未发送：…」系统行一起落盘并明示未送达。
+  E5：`isTransportDrop` 的 catch 原来直接 return；重连流程没接管时补一条「发送中断，是否送达未知」并持久化。
+  P2：`DirGrant.revoke` 改成 `Promise<boolean>`；系统撤销失败时保留绑定并 toast「绑定未解除」，
+  只有真正撤销成功才 `unbindDir`（失败不再被吞）。
+  本机验证：`bash scripts/test.sh arkts` 76 文件 0 error；`unit` 14 套全过（office 42、html 43、git 50，
+  各含新增的「会话档位压过部署默认」用例）；`local` 通过。真机复验（换档写入、图片拒绝、断线、解绑失败）
+  仍缺设备，`hdc list targets` 为空。
+
 - **载荷剪枝：HAP 388→283MB、载荷 zip 241→118MB（2026-11-28，本机验证、无设备）**。
   结论先行：**动的是装配层，不改 dsh 源码——Node 只执行 `lib/*.js`，所以把源码/类型/映射/符号从载荷里删掉即可，
   安装包和首启解包一起变小；`hdc list targets` 为空，设备侧数字待复测。**

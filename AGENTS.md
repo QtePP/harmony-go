@@ -214,7 +214,7 @@ ACP 实测契约（勿凭直觉改）：
 | Office | **生成/读取 `.docx` / `.xlsx`**（`office_write_docx` / `office_write_xlsx` / `office_read`，纯 JS ZIP+OOXML，零原生/零 WASM），**App 内原生只读预览**（解包 + ArkTS 解析 + ArkUI 渲染；docx 标题/段落/列表/表格/强调，xlsx 工作表/列字母/行号/数字右对齐/日期）；旧格式与 `.pptx` 明确不支持并引导分享到系统 Office/WPS；真机验收 2026-11-23（手机 CMM-AL10），详见 `docs/OFFICE.md` |
 | 输入与外观 | 语音输入 / 朗读（**离线引擎真机验成**：识别引擎加载模型、朗读出声；`CreateEngineParams.online` 必须是 `1`=离线，写 `0` 会以 `1002200001` 失败）、六套主题色、外观三档、对话字号四档 |
 | 沙箱与审批 | 四层沙箱 + 权限三档（只读 / 平衡 / 宽松），三档均真机闭环 |
-| 隐私加固（2026-11-28） | **模型读围栏**（`host/read-fence.mjs` + 装配期注入 `dsh-tool-fs`，`DSH_READ_DENY` 覆盖 dsh-home/patches/缓存/共享图/`resources/`）；git push 不再回落 `.api-key`；清空密钥写 `key_cleared` 墓碑、空 key 时客户端拒发；审批 120s 无回答自动拒绝；同步接收端单会话闸门、会话延迟到文件提交。**本机验证、未上设备**，详见 `docs/STATUS.md` 2026-11-28 条与 `docs/PRIVACY-STATE-MACHINES.md` §14 |
+| 隐私加固（2026-11-28） | **模型读围栏**（`host/read-fence.mjs` + 装配期注入 `dsh-tool-fs`，`DSH_READ_DENY` 覆盖 dsh-home/patches/缓存/共享图/`resources/`）；git push 不再回落 `.api-key`；清空密钥写 `key_cleared` 墓碑、空 key 时客户端拒发；审批 120s 无回答自动拒绝（A3/A4：弹窗显示工具名/关键参数、按会话 FIFO 排队）；同步接收端单会话闸门、未握手不写 staging、提交事务化、会话延迟到文件提交、配对码 8 位；**插件写入统一按会话档位判 read-only**（office/html/git），图片被拒不丢消息（留「未发送」痕迹），解绑目录撤销失败不再假装成功。**本机验证、未上设备**，详见 `docs/STATUS.md` 2026-11-28 条与 `docs/PRIVACY-STATE-MACHINES.md` §14 |
 | 联网与仓库 | `web_search` 走服务端 Messages 搜索；`git` 纯 JS clone/snapshot/pull/log/diff/status/**commit**/**push**（父链自解析、`force` 重置、传输中途限流、跟随设备系统代理），真机端到端走过超时重试；`push` 的 token 在设置页填，写 `dsh-home/.git-token`（**不进 env**；0600 收紧未证实，见 STATUS） |
 | 稳定性 | 断线重连 120s 退避实测夺回客户端槽位；崩溃即终态（`node::Start` 每进程一次） |
 | 存储 | 设置 → 存储：安装包 / 应用数据（含缓存）/ 缓存 + 明细（payload、sessions、workspaces、cache）；2026-11-25 手机 CMM-AL10 最终版截图复核：安装包 390.3MB + 应用数据 1.72GB = **2.10GB**（2026-11-28 载荷剪枝后安装包与解包体积均下降，**尚未真机复测**，见 `docs/STATUS.md`）；解包成功后删除沙箱 `payload.zip`（**−229MB**，老副本在下次启动幂等清理）；「清理缓存」「重建载荷」入口就位 |
@@ -345,7 +345,7 @@ ACP 实测契约（勿凭直觉改）：
 | `docs/ONTOLOGY.md` | **端侧用户本体**：SQLite schema v3（`v_live_fact`/`v_entity_edge`、`source_kind`/`source_ref`/`status`）/ 23 个受控谓词（含义/同义词/例子）/ `ontology` 工具十二动作（含 `propose`、`describe`、`related`、`metric`、bundle 导入、旧画像迁移）/ 时间模型（valid_from/recorded_at）/ `agent/pre-step` 只注入 pinned / `search` 覆盖度与导入冲突 / 设置面板的查看-删除-分享/导出导入/最近删除通道 / OWL 只导出的边界 / 手机 CMM-AL10 真机数据与拆除步骤 |
 | `docs/PROJECT-SYNC.md` | **项目同步**：能做什么（文件 + 可选会话 + 本体 bundle，两条传输）、线协议（分帧/manifest/分片/背压/ack）、安全边界（配对码、只写工作区、不覆盖）、TCP 与星闪的真机取证与踩坑、尚未做的（断点续传 / 加密） |
 | `docs/BUILD.md` | 构建、签名、装机、排障（含受限环境坑） |
-| `docs/PRIVACY-STATE-MACHINES.md` | **隐藏隐私状态机扫描**（2026-11-27）：把 8 台与隐私边界有关的状态机（消息出境 / 审批×沙箱 / 权限档位 / 凭据 / 本体 / 同步接收 / 分享互联 / 落盘导出）逐台写成 `状态 × 事件 × 守卫` 迁移表，带 `file:line` 证据与 31 条隐藏点（A2 读无围栏、K1/K2 撤销失效、K6 API key 被当 git token、O1/O5 记忆绕过确认、S1/S3 接收端缺闸等）；§14 记录 2026-11-28 首批 7 项修复（A2/K6/K2/K1 客户端侧/A1/S1/S3）与未修原因 |
+| `docs/PRIVACY-STATE-MACHINES.md` | **隐藏隐私状态机扫描**（2026-11-27）：把 8 台与隐私边界有关的状态机（消息出境 / 审批×沙箱 / 权限档位 / 凭据 / 本体 / 同步接收 / 分享互联 / 落盘导出）逐台写成 `状态 × 事件 × 守卫` 迁移表，带 `file:line` 证据与 31 条隐藏点（A2 读无围栏、K1/K2 撤销失效、K6 API key 被当 git token、O1/O5 记忆绕过确认、S1/S3 接收端缺闸等）；§14 记录 2026-11-28 四批共 19 项修复（含 A2/A3/A4/A7/A8/E4/E5/P2 与 S1–S6）及未修原因 |
 | `docs/tla/` | **TLA+ 验证套件**（Lamport；TLC 穷举）：`PrivacyGate` / `VaultLifecycle` / `MemoryLifecycle` / `SyncIngress` 四个模块、十一个配置（4 个 safe 必须通过、7 个 hunt 必须给出反例），`bash docs/tla/run-tlc.sh` 一键复现；jar 是构建产物不进 git（`.build/tla/`） |
 | `docs/ROADMAP.md` | 路线图：ACP 切换评估（流式/审批/取消）等 |
 | `docs/PLUGIN-MIGRATION.md` | 客户端插件迁移分级（P0/P1/P2/不迁） |
@@ -358,6 +358,7 @@ ACP 实测契约（勿凭直觉改）：
 | `docs/OPENBITFUN-COMPARISON.md` | **OpenBitFun 对比**（2026-11-24）：以 openBitFun `5946eab1` / OpenBitFun-Mobile `2cf3a4ad` 为基准，逐域对比两种拓扑（主机 agent + 手机遥控 vs 端侧运行时）、HarmonyOS 端（API 21+ / 12MB 源码 vs API 26 / 388MB HAP）、他们接 dsh 的三条路径（ACP agent / IDE 桥 / 静态 adapter）与 A/B/C 可借鉴清单 |
 | `docs/MOAT-PLAN.md` | **护城河加深方案**（2026-11-25）：三个主攻（Ontology 2.0 记忆 / Continuity 2.0 多设备 / Artifact Studio 产物）+ 三个地基（Footprint 2.1GB→≤1.8GB、Trust Console 网络账本、MCP/i18n）+ 24 周路线、指标与 kill criteria |
 | `docs/OPEN-SOURCE-STRATEGY.md` | **开源策略**（2026-11-25 讨论稿）：MIT 保留、代码/数据/服务边界、BDFL+DCO 治理、插件 SDK 优先于市场、只卖交付不卖数据、90 天合规与发布路线 |
+| `docs/OPEN-SOURCE-READINESS.md` | **开源就绪度**（2026-11-28）：进入生态的三条路径（自建 SIG / 挂靠 `sig_ai_model` / 孵化仓 + 市场上架）各自的入口·材料·卡点·第一步；20 项逐项打分（13 有 / 5 部分 / 2 缺）与补齐工作量；门禁 `node scripts/check-oss-hygiene.mjs`（必需文件、密钥与构建产物不入库、单文件 20MB、入口文档相对链接） |
 | `docs/PLUGIN-SDK.md` | **插件 SDK**：`@ohos/dsh-*` 三段式（包 / bundle 依赖 / patch 行）、`defineTool` 契约、平台红线、载荷树内测试与合并门禁、命名与参考插件 |
 | `docs/PERSONAL-AGENT.md` | 个人 Agent 与卡片演进方案（Agent Pack / CardSpec / 与 Muse 对比）。**§3–§6 的「垂域卡片做进外壳」方向已停**，文首有 2026-11-12 勘误；保留的是可复用的分析（Muse 对比、度量指标、风险表） |
 | 垂域仓（不在本仓） | <https://github.com/QtePP/Harmony-harness-game>（私有）。游戏的三层——裁判引擎 `@ohos/dsh-sanguo`、棋盘 `SanguoBoard*`、五个 agent pack——都在那边。**本仓不引用它们**：外壳只提供会话/文件/审批/设置，不认识任何垂域概念 |
