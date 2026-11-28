@@ -1,5 +1,11 @@
 {
   "accessibilityCapabilities": [
     "retrieve"
-  ]
+  ],
+  "accessibilityAbilityTypes": [
+    "all"
+  ],
+  "notificationTimeout": 100,
+  "uiNoninteractiveTimeout": 10000,
+  "uiInteractiveTimeout": 10000
 }

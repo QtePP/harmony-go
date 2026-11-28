@@ -128,7 +128,7 @@ import { common, Want } from '@kit.AbilityKit'
 | 审计日志 | **PASS** | `dsh-home/brain/audit/system-actions.jsonl` 16 行，含 at/tool/method/params/ok/ms/error；剪贴板只记字符数 |
 | 权限拒绝不崩 | **PARTIAL** | 日历权限弹窗出现并允许；拒绝路径未单独实测（同类审批拒绝已验证 `SYS_DENIED` 且应用存活） |
 | `contact.pick` 联系人选择器（零权限） | **调起 PASS / 选中 BLOCKED** | 模型「帮我看看张三的电话号码」→ `sys_contact_pick` → 系统「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）；平板通讯录为空（`没有联系人`），取消返回 `picked:0`——审计只有 `{"tool":"sys_contact_pick","ok":true,"ms":23897}`，`ok` 只证明调用完成，**不代表选中**；新建联系人的 UI 被并发验收抢焦点，未完成「选人 → 电话回传」 |
-| 无障碍通知监听 | **BLOCKED（未真机验证）** | 扩展已注册：`bm dump` 显示 `NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`；设置页入口已加；但需用户在「设置 → 辅助功能 → HarmonyGo」手动开启，本轮设备被并发占用、未完成开启与通知捕获，`dsh-home/notifications.jsonl` 未生成 |
+| 无障碍通知监听 | **BLOCKED（系统设置不列服务）** | 扩展已注册（`bm dump`：`NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`），`accessibility_config.json` 也补了 `accessibilityAbilityTypes`/超时字段并重装；但 HarmonyOS 7.0.0.111 的「设置 → 关怀和无障碍」**没有第三方无障碍服务列表**（底部只有听觉辅助/交互控制），设置搜索 `HarmonyGo` 只出现应用页——用户没有可点的开启入口，`dsh-home/notifications.jsonl` 未生成。证据：`s5/s6/s8/s12.jpeg`（设置各段）与 `s7.jpeg`（搜索） |
 | 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
 | 触发器引擎：日历规则 | **BLOCKED**（设备被占用） | 设计 30 分钟临近通知；规则/匹配/冷却有 8 个单测；**真机未验**：验收时另一个会话正占用同一平板测联系人选择器（`sys_contact_pick` 弹窗且 bridge 断开），未再抢 UI，避免覆盖对方现场 |
 
