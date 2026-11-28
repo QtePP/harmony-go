@@ -345,7 +345,7 @@ ACP 实测契约（勿凭直觉改）：
 | `docs/ONTOLOGY.md` | **端侧用户本体**：SQLite schema v3（`v_live_fact`/`v_entity_edge`、`source_kind`/`source_ref`/`status`）/ 23 个受控谓词（含义/同义词/例子）/ `ontology` 工具十二动作（含 `propose`、`describe`、`related`、`metric`、bundle 导入、旧画像迁移）/ 时间模型（valid_from/recorded_at）/ `agent/pre-step` 只注入 pinned / `search` 覆盖度与导入冲突 / 设置面板的查看-删除-分享/导出导入/最近删除通道 / OWL 只导出的边界 / 手机 CMM-AL10 真机数据与拆除步骤 |
 | `docs/PROJECT-SYNC.md` | **项目同步**：能做什么（文件 + 可选会话 + 本体 bundle，两条传输）、线协议（分帧/manifest/分片/背压/ack）、安全边界（配对码、只写工作区、不覆盖）、TCP 与星闪的真机取证与踩坑、尚未做的（断点续传 / 加密） |
 | `docs/BUILD.md` | 构建、签名、装机、排障（含受限环境坑） |
-| `docs/PRIVACY-STATE-MACHINES.md` | **隐藏隐私状态机扫描**（2026-11-27）：把 8 台与隐私边界有关的状态机（消息出境 / 审批×沙箱 / 权限档位 / 凭据 / 本体 / 同步接收 / 分享互联 / 落盘导出）逐台写成 `状态 × 事件 × 守卫` 迁移表，带 `file:line` 证据与 31 条隐藏点（A2 读无围栏、K1/K2 撤销失效、K6 API key 被当 git token、O1/O5 记忆绕过确认、S1/S3 接收端缺闸等）；§14 记录 2026-11-28 四批共 19 项修复（含 A2/A3/A4/A7/A8/E4/E5/P2 与 S1–S6）及未修原因 |
+| `docs/PRIVACY-STATE-MACHINES.md` | **隐藏隐私状态机扫描**（2026-11-27）：把 8 台与隐私边界有关的状态机（消息出境 / 审批×沙箱 / 权限档位 / 凭据 / 本体 / 同步接收 / 分享互联 / 落盘导出）逐台写成 `状态 × 事件 × 守卫` 迁移表，带 `file:line` 证据与 31 条隐藏点（A2 读无围栏、K1/K2 撤销失效、K6 API key 被当 git token、O1/O5 记忆绕过确认、S1/S3 接收端缺闸等）；§14 记录 2026-11-28 四批共 18 项修复（含 A2/A3/A4/A7/A8/E4/E5/P2 与 S1–S6）及未修原因 |
 | `docs/tla/` | **TLA+ 验证套件**（Lamport；TLC 穷举）：`PrivacyGate` / `VaultLifecycle` / `MemoryLifecycle` / `SyncIngress` 四个模块、十一个配置（4 个 safe 必须通过、7 个 hunt 必须给出反例），`bash docs/tla/run-tlc.sh` 一键复现；jar 是构建产物不进 git（`.build/tla/`） |
 | `docs/ROADMAP.md` | 路线图：ACP 切换评估（流式/审批/取消）等 |
 | `docs/PLUGIN-MIGRATION.md` | 客户端插件迁移分级（P0/P1/P2/不迁） |
