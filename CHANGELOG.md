@@ -17,6 +17,12 @@
 
 ### 安全
 
+- **隐私状态机第三批：审批可见性与按会话分槽（2026-11-28，本机验证、未上设备）**。A3：APPROVAL 弹窗不再只写
+  「工具请求」——把 `approval/request` 与紧邻的 `tool_call` update 按 `toolCallId` 关联，显示工具名和
+  `command/file_path/path/url` 等关键参数（长命令截断 400 字）；关联不上时明确说明，不编造名字。
+  A4：新增 `model/ApprovalQueue.ets`，审批按 sessionId FIFO 排队，B 的请求不再顶掉 A 的、导致 A 的 turn
+  挂到 120s 看门狗。ArkTS 检查通过，队列排序/过期由 LocalUnit 覆盖。
+
 - **隐私状态机首批修复（2026-11-28，本机验证、未上设备）**。按图灵奖得主 Lamport 的 TLA+ 思路先把
   隐私边界写成可执行模型（`docs/tla/`，11 个 TLC 配置：4 个 safe 必须通过、7 个 hunt 必须给出反例），
   再修其中 7 处：`read`/`read_image` 补模型可见读围栏（`host/read-fence.mjs`，装配期注入

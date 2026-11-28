@@ -24,6 +24,14 @@
   `devecocli build` BUILD SUCCESSFUL。调试开关：`HARMONYGO_PAYLOAD_KEEP_SOURCES=1` 保留源码与 map。
   **未验收**：首装解包体积/耗时、`tools(33)`、技能列表、`docs/MOAT-PLAN.md` 的 2.1GB 合计——
   都需要一台设备；文档里的 446MB / 283MB 是**本机与构建产物实测**，设备数字等复测后再改。
+- **隐私状态机第三批：审批可见性与按会话分槽（2026-11-28，本机验证、无设备）**。
+  结论先行：**A3 审批弹窗盲签、A4 跨会话单槽覆盖两项已修，ArkTS 检查通过，模型层有 LocalUnit；真机回归仍缺设备。**
+  A3：ACP 的 `approval/request` 只带 `{sessionId, toolCall:{toolCallId}}`，工具名/参数/档位在协议层就被剥掉；
+  客户端改为把审批与紧邻的 `tool_call` update 按 `toolCallId` 关联，显示 `title` 与 `rawInput` 里的
+  `command/file_path/path/url/...`（超长截断 400 字符），关联不上时明说「无法关联到具体工具」而不编造——这是关联推断，不是协议字段。
+  A4：新增 `model/ApprovalQueue.ets`，审批按 `sessionId` 分 FIFO 队列，入队/出队/120s 过期都在模型层，
+  跨会话互不覆盖；UI 只读「当前该显示哪条」。验证：`bash scripts/test.sh arkts` 75 文件通过。
+  **未验收**：真机上两个会话并发请求审批、断线/页面销毁时的清理。
 - **隐私状态机第二批：接收协议层（2026-11-28，本机验证、无设备）**。
   结论先行：**S2 未握手写 staging、S4 提交非事务、S5 停接收只关最后一个连接、S6 配对码强度四项已修，ArkTS 检查通过；双机传输回归仍缺设备。**
   细节：S2 加 `accepted` 闸门，只有配对码正确的 hello + 清单接受后才允许文件/分片落盘；S4 提交前预检 + rename 失败回滚，避免半个工作区；

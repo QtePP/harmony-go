@@ -404,6 +404,8 @@ bash docs/tla/run-tlc.sh
 | S4 | 提交不是事务：中途 rename 失败会留下半个工作区 | 提交前预检（源存在、目标不冲突），rename 失败时把已移动文件回滚到 staging，`report.files` 归零并报错 | 同上（finish 提交段） | ArkTS 检查通过 |
 | S5 | 停止接收只关最后一个连接 | `SyncReceiver` 维护 `conns: Set<TCPSocketConnection>`，`close()` 逐个关闭并清空；连接关闭时移除 | 同上（SyncReceiver） | ArkTS 检查通过 |
 | S6 | 6 位配对码只有 1e6 空间 | 改 8 位（1e8），两次随机采样拼接；UI 文案同步为「8 位配对码」 | 同上（makePairCode）、`view/SyncSheet.ets` | ArkTS 检查通过 |
+| A3 | 审批弹窗只显示「工具请求」，看不到工具名/参数/目标档位 | ACP 的 `approval/request` 只带 `{sessionId, toolCall:{toolCallId}}`；客户端把审批与**紧邻的 `tool_call` update** 按 `toolCallId` 关联，取 `title` + `rawInput` 的 `command/file_path/path/url/...` 展示；无匹配时明说「无法关联到具体工具」，不编造。这是关联推断，不是协议字段 | `model/ApprovalQueue.ets`（`DETAIL_KEYS`/`describeToolCall`）、`pages/Index.ets` | ArkTS 检查通过 |
+| A4 | 跨会话审批单槽覆盖：B 的请求顶掉 A，A 的 turn 挂到 120s 看门狗 | 审批改成按 `sessionId` 的 FIFO 队列：`ApprovalQueue` 每个 session 一条队列，入队/出队/超时都在模型层，UI 只读「当前该显示哪条」；同 session 排队、跨 session 互不覆盖 | 同上（`ApprovalQueue`）、`pages/Index.ets` | ArkTS 检查通过 + LocalUnit 覆盖排序/过期 |
 
 ### 14.2 未修（含原因）
 
@@ -412,7 +414,6 @@ bash docs/tla/run-tlc.sh
 | K1 根因 | 撤销要即时，必须让 `credentials.resolve` 不再回落到启动期 env 快照（dsh `credentials-local` 行为），或在 bootstrap 层支持「无 key 运行」；两者都改运行时语义，需真机验证，不能只靠本地推断 |
 | K7 | 清空 key 后 `NodeHost.boot()` 直接启动失败（`NodeHost.ets:71-73`）。这是 fail-closed，但 UX 差；改成无凭据启动需要确认 dsh 在无 key 时的启动/请求行为 |
 | O1/O5/O8 | 记忆确认门是产品决策：`remember` 是否必须先 `propose`、导入的 pinned 事实是否默认 `proposed`、对端删除如何不复活。改动会影响已验收的跨设备体验（docs/ONTOLOGY.md），需要单独设计 + 真机回归 |
-| A3/A4 | 审批弹窗的「工具名/路径/目标档位」在 ACP 桥就被剥掉；跨会话单槽覆盖需要把 `approvalRequest` 改成按 sessionId 的 Map。前者要改 dsh-acp 或在其上做事件关联，后者是结构性改动 |
 | — | 接收协议层 S2/S4/S5/S6 已在 2026-11-28 第二批修复（§14.1 追加四行）；真机双机回归仍缺设备 |
 | P1/P2/A7/A8/A9/E4/E5 | 档位固化语义、DirGrant 撤销、插件直写 `node:fs`、office 读部署默认档、never 审计噪声、图片拒绝吞消息、传输错误静默——需要产品决策或 dsh 侧配合 |
 

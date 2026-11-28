@@ -32,6 +32,7 @@ import {
   AcpSetConfigResult, AcpUpdatePayload, findConfigOption, flattenChoices, textOfUpdateContent,
   toolTextOfUpdateContent
 } from '../model/AcpProtocol'
+import { ApprovalQueue, PendingApproval, ToolCallFacts, factsFromToolCall } from '../model/ApprovalQueue'
 import { BootView } from '../view/BootView'
 import { ChatView, FileRef } from '../view/ChatView'
 import { FileViewer } from '../view/FileViewer'
@@ -67,6 +68,16 @@ const MAX_TOOL_OUTPUT_CHARS = 4000
  * real decision and short enough that the user is not stuck.
  */
 const APPROVAL_TIMEOUT_MS = 120000
+
+/**
+ * How many `tool_call` facts to keep for approval correlation.
+ *
+ * The approval dialog shows the tool name and arguments of the call it is
+ * asking about, and the only source for those is the preceding `tool_call`
+ * update (the ACP bridge drops them from the request itself). A turn makes a
+ * handful of calls, so this is generous headroom without being unbounded.
+ */
+const TOOL_CALL_INDEX_CAP = 128
 
 /**
  * Argument fields worth surfacing on a collapsed tool row, in reading order.
@@ -166,7 +177,7 @@ struct Index {
   @State detail: string = ''
   @State messages: ChatMessage[] = []
   @State sessions: SessionSummary[] = []
-  @State currentId: string = ''
+  @State @Watch('onSessionChanged') currentId: string = ''
   @State running: boolean = false
   @State showSettings: boolean = false
   @State showContext: boolean = false
@@ -202,11 +213,21 @@ struct Index {
   /** The `models:` line from the latest boot report, if one exists. */
   @State modelDiagnostic: string = ''
   @State showEffortSheet: boolean = false
-  @State approvalVisible: boolean = false
   /** First-launch mode question: shown once, before the runtime boots. */
   @State firstRunVisible: boolean = false
   private firstRunResolve: (() => void) | null = null
+  /**
+   * The approval currently on screen, flattened from the queue.
+   *
+   * The queue is the source of truth; these strings exist because the dialog
+   * needs observable state. `refreshApprovalView()` is the only writer.
+   */
+  @State approvalVisible: boolean = false
   @State approvalText: string = ''
+  @State approvalDetail: string = ''
+  @State approvalTarget: string = ''
+  @State approvalReason: string = ''
+  @State approvalQueueNote: string = ''
   /** Share prefill landing in the composer (absorbed once by ChatView). */
   @State shareText: string = ''
   @State attachPaths: string[] = []
@@ -239,16 +260,33 @@ struct Index {
   private traceRow: ChatMessage | null = null
   /** In-flight session opens, deduped per id. */
   private openingSessions: Map<string, Promise<void>> = new Map<string, Promise<void>>()
-  /** Server approval waiting for the user; null once answered. */
-  private approvalRequest: AcpPermissionRequest | null = null
   /**
-   * Watchdog for the approval dialog (-1 = none armed).
+   * Unanswered approvals, FIFO per session.
+   *
+   * One agent connection can carry several sessions; the old single slot let a
+   * request from session B overwrite (and orphan) session A's, which then hung
+   * until the watchdog. Sessions never evict each other here.
+   */
+  private approvals: ApprovalQueue = new ApprovalQueue()
+  /**
+   * Watchdog per pending request (id → timer handle).
    *
    * The runtime never times out its own `session/request_permission`, so the
-   * client is the only party that can fail closed: an unanswered dialog is
-   * auto-rejected after `APPROVAL_TIMEOUT_MS` instead of hanging the turn.
+   * client is the only party that can fail closed: an unanswered request is
+   * auto-rejected after `APPROVAL_TIMEOUT_MS`, and the timer is cleared when
+   * the request is answered, the connection drops, or the page goes away.
+   * Request ids are JSON-RPC ids from one connection, assumed unique.
    */
-  private approvalTimer: number = -1
+  private approvalTimers: Map<number, number> = new Map<number, number>()
+  /**
+   * Last `tool_call` fact per call id.
+   *
+   * Correlation only: the ACP bridge sends the approval with a bare
+   * `toolCallId` (no name, no arguments, no target tier), so the dialog reads
+   * them from the update that announced the same call. Missing entry means the
+   * dialog says "未知" rather than guessing.
+   */
+  private toolCallIndex: Map<string, ToolCallFacts> = new Map<string, ToolCallFacts>()
   /** Live assistant bubble being filled by streaming chunks. */
   private liveAssistant: ChatMessage | null = null
   /** Epoch ms when the current prompt went out; the memory chip's window starts here. */
@@ -348,11 +386,15 @@ struct Index {
   aboutToDisappear(): void {
     ShareInbox.clearListener()
     // A page that is going away must not leave a timer that resends a
-    // decision into a torn-down UI.
-    if (this.approvalTimer >= 0) {
-      clearTimeout(this.approvalTimer)
-      this.approvalTimer = -1
-    }
+    // decision into a torn-down UI. The pending requests die with the page,
+    // just like they died with the socket before.
+    this.clearApprovalTimers()
+    this.approvals.clear()
+  }
+
+  /** Session switched: the dialog must show that session's own queue. */
+  private onSessionChanged(): void {
+    this.refreshApprovalView()
   }
 
   /** A share landed: text prefills the draft, an image rides along as attachment. */
@@ -1714,15 +1756,21 @@ struct Index {
   }
 
   private handleAcpUpdate(payload: AcpUpdatePayload): void {
-    if (payload.sessionId !== this.currentId) {
-      return
-    }
     const update = payload.update
     if (update === undefined) {
       return
     }
     const kind = update.sessionUpdate === undefined ?
       (update.type === undefined ? '' : update.type) : update.sessionUpdate
+    // The tool index is connection-wide, not per open session: an approval for
+    // a background session still needs the name of its call. The transcript
+    // projection below stays filtered to the session on screen.
+    if (kind === 'tool_call') {
+      this.noteToolCall(payload)
+    }
+    if (payload.sessionId !== this.currentId) {
+      return
+    }
     if (kind === 'agent_message_chunk') {
       const text = textOfUpdateContent(update.content)
       if (text.length === 0) {
@@ -1860,61 +1908,169 @@ struct Index {
     return 0
   }
 
-  /** Surface a server approval request; unanswered dialogs fail closed. */
+  /**
+   * Remember what a `tool_call` announced, for the approval dialog.
+   *
+   * The ACP bridge sends `session/request_permission` with a bare `toolCallId`,
+   * so the name/arguments/target tier shown to the user come from this update
+   * by correlation. Bounded: oldest entry is evicted first, and a call that is
+   * still awaiting approval is recent enough to survive.
+   */
+  private noteToolCall(payload: AcpUpdatePayload): void {
+    const update = payload.update
+    if (update === undefined) {
+      return
+    }
+    const callId = update.toolCallId === undefined ? '' : update.toolCallId
+    if (callId.length === 0) {
+      return
+    }
+    const name = update.title === undefined ?
+      (update.toolKind === undefined ? '' : update.toolKind) : update.title
+    const facts = factsFromToolCall(name, update.rawInput)
+    if (this.toolCallIndex.size >= TOOL_CALL_INDEX_CAP && !this.toolCallIndex.has(callId)) {
+      for (const oldest of this.toolCallIndex.keys()) {
+        this.toolCallIndex.delete(oldest)
+        break
+      }
+    }
+    this.toolCallIndex.set(callId, facts)
+  }
+
+  /**
+   * Surface a server approval request; unanswered requests fail closed.
+   *
+   * The request carries only `sessionId` + `toolCallId` (+ the two options).
+   * Identity is recovered from the `tool_call` update that announced the same
+   * call — an **event correlation, not a protocol field** — so the dialog can
+   * name the tool, show the path/command it would touch, and show the
+   * escalation target the call asked for. When no update matched, the dialog
+   * says so instead of making a name up.
+   */
   private handleAcpPermission(request: AcpPermissionRequest): void {
-    if (this.approvalTimer >= 0) {
-      clearTimeout(this.approvalTimer)
-      this.approvalTimer = -1
-    }
-    this.approvalRequest = request
+    // Updates are batched on a 60ms timer, so the `tool_call` that announced
+    // this very call may still sit in the queue: drain first, or the
+    // correlation would miss a call the user is about to approve.
+    this.drainAcpUpdates()
     const payload = request.payload
-    let title = '工具请求'
-    if (payload !== null && payload.toolCall !== undefined && payload.toolCall.title !== undefined &&
-      payload.toolCall.title.length > 0) {
-      title = payload.toolCall.title
+    let sessionId = this.currentId
+    let callId = ''
+    if (payload !== null) {
+      if (payload.sessionId !== undefined && payload.sessionId.length > 0) {
+        sessionId = payload.sessionId
+      }
+      if (payload.toolCall !== undefined && payload.toolCall.toolCallId !== undefined) {
+        callId = payload.toolCall.toolCallId
+      }
     }
-    this.approvalText = title
-    this.approvalVisible = true
+    const item = new PendingApproval()
+    item.requestId = request.id
+    item.sessionId = sessionId
+    item.toolCallId = callId
+    item.arrivedAt = Date.now()
+    if (callId.length > 0) {
+      const facts = this.toolCallIndex.get(callId)
+      if (facts !== undefined) {
+        item.toolName = facts.toolName
+        item.detail = facts.detail
+        item.targetMode = facts.targetMode
+        item.justification = facts.justification
+      }
+    }
+    this.approvals.enqueue(item)
     // The runtime has no timeout of its own; without this the turn hangs for
     // as long as the dialog is ignored and the session refuses new prompts.
-    this.approvalTimer = setTimeout(() => {
-      this.approvalTimer = -1
+    const timer = setTimeout(() => {
+      this.approvalTimers.delete(request.id)
       this.expireApproval(request.id)
     }, APPROVAL_TIMEOUT_MS)
-    void Notify.needsYou(`工具请求审批：${title}`)
+    this.approvalTimers.set(request.id, timer)
+    this.refreshApprovalView()
+    const label = item.toolName.length > 0 ? item.toolName : '工具请求'
+    void Notify.needsYou(`工具请求审批：${label}`)
   }
 
   /**
    * Fail closed on an approval nobody answered.
    *
-   * Rejects the exact request that armed the timer; if it was already answered
-   * or replaced, the timer is a no-op.
+   * Rejects exactly the request the timer was armed for; if it was already
+   * answered or dropped with the connection, this is a no-op. Other sessions'
+   * pending requests are untouched.
    */
-  private expireApproval(id: number): void {
-    const request = this.approvalRequest
-    if (request === null || request.id !== id) {
+  private expireApproval(requestId: number): void {
+    this.clearApprovalTimer(requestId)
+    const dropped = this.approvals.takeByRequest(requestId)
+    if (dropped === null) {
       return
     }
-    this.approvalRequest = null
-    this.approvalVisible = false
-    this.host.acp.respondPermission(request.id, 'reject-once')
+    this.host.acp.respondPermission(dropped.requestId, 'reject-once')
+    const label = dropped.toolName.length > 0 ? `「${dropped.toolName}」` : ''
     this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
-      '审批超时未处理，已自动拒绝该工具请求（可重新发起或继续对话）。', '提示'))
+      `审批超时未处理，已自动拒绝${label}工具请求（可重新发起或继续对话）。`, '提示'))
+    this.refreshApprovalView()
     void this.persist()
   }
 
+  /** Answer the approval currently on screen; the rest stay queued. */
   private answerApproval(allow: boolean): void {
-    if (this.approvalTimer >= 0) {
-      clearTimeout(this.approvalTimer)
-      this.approvalTimer = -1
-    }
-    const request = this.approvalRequest
-    this.approvalRequest = null
-    this.approvalVisible = false
-    if (request === null) {
+    const item = this.visibleApproval()
+    if (item === null) {
       return
     }
-    this.host.acp.respondPermission(request.id, allow ? 'allow-once' : 'reject-once')
+    this.clearApprovalTimer(item.requestId)
+    this.approvals.take(item.sessionId, item.requestId)
+    this.host.acp.respondPermission(item.requestId, allow ? 'allow-once' : 'reject-once')
+    this.refreshApprovalView()
+  }
+
+  /** The request the dialog should show: this session's, else the oldest. */
+  private visibleApproval(): PendingApproval | null {
+    const mine = this.approvals.headFor(this.currentId)
+    return mine !== null ? mine : this.approvals.head()
+  }
+
+  /** Rebuild the dialog strings from the queue head. */
+  private refreshApprovalView(): void {
+    const item = this.visibleApproval()
+    if (item === null) {
+      this.approvalVisible = false
+      this.approvalText = ''
+      this.approvalDetail = ''
+      this.approvalTarget = ''
+      this.approvalReason = ''
+      this.approvalQueueNote = ''
+      return
+    }
+    this.approvalVisible = true
+    this.approvalText = item.toolName.length > 0 ? item.toolName : '未知工具（未收到同名 tool_call）'
+    this.approvalDetail = item.detail
+    this.approvalTarget = item.targetMode.length > 0 ? `升级目标档位：${item.targetMode}` : ''
+    this.approvalReason = item.justification
+    const waiting = this.approvals.count() - 1
+    const parts: string[] = []
+    if (item.sessionId !== this.currentId && item.sessionId.length > 0) {
+      parts.push('来自另一个会话')
+    }
+    if (waiting > 0) {
+      parts.push(`还有 ${waiting} 个待审批请求（${this.approvals.sessions()} 个会话）`)
+    }
+    this.approvalQueueNote = parts.join(' · ')
+  }
+
+  private clearApprovalTimer(requestId: number): void {
+    const timer = this.approvalTimers.get(requestId)
+    if (timer === undefined) {
+      return
+    }
+    clearTimeout(timer)
+    this.approvalTimers.delete(requestId)
+  }
+
+  private clearApprovalTimers(): void {
+    for (const timer of this.approvalTimers.values()) {
+      clearTimeout(timer)
+    }
+    this.approvalTimers.clear()
   }
 
   private stopAcp(): void {
@@ -1947,15 +2103,12 @@ struct Index {
     this.turnInFlight = false
     this.running = false
     this.liveAssistant = null
-    // Any pending approval belongs to the dropped connection's request; the
-    // orphaned turn (if any) is closed below, so the dialog is moot — and its
-    // watchdog timer must not later answer a request the socket already lost.
-    if (this.approvalTimer >= 0) {
-      clearTimeout(this.approvalTimer)
-      this.approvalTimer = -1
-    }
-    this.approvalRequest = null
-    this.approvalVisible = false
+    // Every pending approval belongs to the dropped connection's requests; the
+    // orphaned turn (if any) is closed below, so the dialogs are moot — and
+    // their watchdog timers must not later answer a request the socket lost.
+    this.clearApprovalTimers()
+    this.approvals.clear()
+    this.refreshApprovalView()
     this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
       `与 dsh 运行时的连接中断（${reason}），正在重新连接…`, '连接'))
     void this.persist()
@@ -3334,8 +3487,32 @@ struct Index {
               .fontSize(16)
               .fontWeight(FontWeight.Medium)
             Text(this.approvalText)
-              .fontSize(14)
-              .fontColor($r('app.color.text_secondary'))
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+            if (this.approvalDetail.length > 0) {
+              Text(this.approvalDetail)
+                .fontSize(12)
+                .fontColor($r('app.color.text_secondary'))
+                .maxLines(6)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            if (this.approvalTarget.length > 0) {
+              Text(this.approvalTarget)
+                .fontSize(12)
+                .fontColor($r('app.color.text_secondary'))
+            }
+            if (this.approvalReason.length > 0) {
+              Text(`理由：${this.approvalReason}`)
+                .fontSize(11)
+                .fontColor($r('app.color.text_tertiary'))
+                .maxLines(3)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            if (this.approvalQueueNote.length > 0) {
+              Text(this.approvalQueueNote)
+                .fontSize(11)
+                .fontColor($r('app.color.text_tertiary'))
+            }
             Text('允许后本次工具改动将执行；拒绝则工具按失败处理。')
               .fontSize(11)
               .fontColor($r('app.color.text_tertiary'))
