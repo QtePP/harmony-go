@@ -7,6 +7,23 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **载荷剪枝：HAP 388→283MB、载荷 zip 241→118MB（2026-11-28，本机验证、无设备）**。
+  结论先行：**动的是装配层，不改 dsh 源码——Node 只执行 `lib/*.js`，所以把源码/类型/映射/符号从载荷里删掉即可，
+  安装包和首启解包一起变小；`hdc list targets` 为空，设备侧数字待复测。**
+  做法：`scripts/assemble-payload.mjs` 新增 `stripNonRuntimeFiles()`，在 `pruneForeignPlatformPackages()`
+  之后、打 zip 之前按**扩展名**删 `.ts`（含 `.d.ts`）/`.cts`/`.mts`/`.map`/`.pdb`；**不按目录删**——
+  `debug`、`ecdsa-sig-formatter` 的运行时 JS 就在 `src/` 下，`exports` 里的 `.ts` 路径只用于类型解析。
+  实测（0.2.2-rc.5）：`node_modules` **1.0GB → 444MB**（61,412 个文件、437MB）；`dsh-payload.zip`
+  **241MB → 117.5MB（−51%）**；`devecocli build` 出的 unsigned HAP **388MB → 283MB（−105MB）**。
+  踩坑（差点翻车）：第一版把 `.md` 也列进删除名单——`dsh-skill-*` 的 `SKILL.md` 放在 `assets/` 下、
+  由 host 在运行时读取（`dsh-skill-office/lib/index.js` 明写 `the Host reads from assetRoot`），
+  删完 `find -name SKILL.md` 从 6 变 0，`/skill` 会直接空掉。已把 `.md` 移出名单，并在函数注释里写死原因；
+  教训是**"看起来像文档"不等于不是运行时资产**。
+  验证：`bash scripts/test.sh unit` **14 套全过**（fs-search 38、ptc 22、office 40、html 41、ontology 53…）；
+  把剪枝后的 `profile-ohos` 装进**全新** `DSH_HOME` 跑 ACP `initialize` 冒烟，返回 `deepseek-harness-acp`；
+  `devecocli build` BUILD SUCCESSFUL。调试开关：`HARMONYGO_PAYLOAD_KEEP_SOURCES=1` 保留源码与 map。
+  **未验收**：首装解包体积/耗时、`tools(33)`、技能列表、`docs/MOAT-PLAN.md` 的 2.1GB 合计——
+  都需要一台设备；文档里的 446MB / 283MB 是**本机与构建产物实测**，设备数字等复测后再改。
 - **隐私状态机第二批：接收协议层（2026-11-28，本机验证、无设备）**。
   结论先行：**S2 未握手写 staging、S4 提交非事务、S5 停接收只关最后一个连接、S6 配对码强度四项已修，ArkTS 检查通过；双机传输回归仍缺设备。**
   细节：S2 加 `accepted` 闸门，只有配对码正确的 hello + 清单接受后才允许文件/分片落盘；S4 提交前预检 + rename 失败回滚，避免半个工作区；

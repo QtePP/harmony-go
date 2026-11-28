@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+### 构建与体积
+
+- **载荷剪枝：HAP 388→283MB，载荷 zip 241→118MB（2026-11-28，本机验证、未上设备）**。
+  `scripts/assemble-payload.mjs` 新增 `stripNonRuntimeFiles()`：在装配期按扩展名删除 `.ts`/`.d.ts`/
+  `.cts`/`.mts`/`.map`/`.pdb`（Node 只执行 `lib/*.js`；不按目录删，`debug` 等包的运行时 JS 在 `src/` 下）。
+  `node_modules` 1.0GB→444MB（剪掉 61,412 个文件 / 437MB），`dsh-payload.zip` 241MB→117.5MB，
+  unsigned HAP 388MB→283MB。`.md` **保留**——`dsh-skill-*` 的 `SKILL.md` 是 host 运行时读取的资产，
+  第一版误删导致 `/skill` 为空，已修正并写进注释。验证：`bash scripts/test.sh unit` 14 套全过、
+  剪枝后全新 `DSH_HOME` 的 ACP `initialize` 冒烟通过、`devecocli build` 成功；设备侧体积与首启耗时尚待复测。
+
 ### 安全
 
 - **隐私状态机首批修复（2026-11-28，本机验证、未上设备）**。按图灵奖得主 Lamport 的 TLA+ 思路先把
@@ -21,6 +31,19 @@
 
 ### 文档
 
+- **可继承的 Kit 盘点 + just-bash 本机实测（2026-11-28，本机验证、未上设备）**。新文档
+  [`docs/KIT-ADOPTION.md`](docs/KIT-ADOPTION.md)：① just-bash **3.6.1** 在 **Node 24.14.1
+  `--jitless`** 下可用——`import` 116 ms、单命令 4–6 ms、85 个内置命令（含 `rg`）、RSS 80–97 MB；
+  栅栏实测（`/etc/passwd`、`../`、越界 symlink 全部不可达，宿主文件未被改写）、`maxExecutionTimeMs`
+  1500 → exit 124、Worker `terminate()` 1.2 s；**`sqlite3` 依赖 sql.js（WASM）必须从命令白名单剔除**，
+  `python3`/`js-exec` 默认不可用；`gzip`/`tar` 可用，`bzip2`/`zstd` 不存在。② 继承要改什么：
+  `ReadWriteFs` 的 root 必须 `realpath`（macOS `/tmp` 是 symlink）、只读档要用 `OverlayFs(readOnly)`、
+  必须放 `worker_threads` 否则死循环卡桥；安装树 102 MB → 裁 `sql.js`/`typescript`/cpython vendor
+  后估 ≈35 MB（压缩约 10 MB）。③ 两种接法（终态：替换 dsh `subprocess` provider；第一步：独立
+  opt-in `bash` 工具）。④ 系统 Kit 矩阵：ScanKit（配对扫码/生成二维码）、PDFKit（PDF 预览）、
+  BackgroundTasksKit（DATA_TRANSFER 连续任务，**10 分钟上限**）、AssetStore/HUKS/UserAuth（隐私债）、
+  IntentsKit/AgentFrameworkKit/A2A（长期入口），AccessibilityKit 与 TinyEMU 明确不跟。
+  `docs/DSH-GO-OHOS.md` §6 的「没有 bash」一行改为「已实测可行」并指向新文档。
 - **dsh-go 已有鸿蒙版：修正排他口径（2026-11-27 核对）**。dsh-go 自 **v1.4.0（2026-11-25）** 起
   发 `dsh-go-1.4.0-ohos-unsigned.hap`（**125.3 MB**、未签名、旁加载、未上架；v1.4.1 的 release
   资产里没有 HAP），2026-11-06 起在 HBN-AL00 真机跑；架构是 Flutter（oh-flutter 3.47.9）+ Ark

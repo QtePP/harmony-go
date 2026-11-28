@@ -50,7 +50,7 @@ const PINNED_DSH_VERSION = '0.2.2-rc.5'
 
 const skipInstall = args.includes('--skip-install')
 // CI needs the staged tree (to run the plugin unit tests) but must not spend
-// two minutes compressing 1 GB into a 240 MB zip it will not use.
+// two minutes compressing 1 GB into a 118 MB zip it will not use.
 const skipPack = args.includes('--skip-pack')
 const versionIndex = args.indexOf('--dsh-version')
 const dshVersion = versionIndex >= 0 ? args[versionIndex + 1] : PINNED_DSH_VERSION
@@ -253,6 +253,74 @@ function pruneForeignPlatformPackages() {
   }
 }
 
+/**
+ * Strip the half of the payload the device can never read.
+ *
+ * A published dsh package ships three trees: `lib/` (what Node executes),
+ * `src/` (TypeScript sources) and `*.d.ts` + `*.map` (editor and debugger
+ * artifacts). Only the first is loadable here — Node never parses `.ts`, and
+ * a stack trace is not a feature on a phone. Measured on 0.2.2-rc.5:
+ *
+ *   payload node_modules  1.0 GB -> 444 MB   (437 MB, 61,412 files removed)
+ *   payload zip           241 MB -> 118 MB   (51% smaller; HAP 388 -> 283 MB)
+ *
+ * Safety rule: delete by *extension only*, never by directory. Plenty of
+ * packages keep runtime JS under a `src/` folder (`debug` = src/index.js,
+ * `ecdsa-sig-formatter` = src/*.js) and some `exports` maps point at `.ts`
+ * paths for type resolution — the extension check keeps every `.js`, `.cjs`,
+ * `.mjs`, `.json` and license file exactly where it is.
+ *
+ * Proof required after touching this list: `--skip-pack` staging then the ACP
+ * initialize smoke (plugins mount, `agentInfo` returns), the plugin unit
+ * suites, and one on-device boot. `HARMONYGO_PAYLOAD_KEEP_SOURCES=1` restores
+ * the full tree when a debugger needs the maps.
+ */
+function stripNonRuntimeFiles() {
+  if (process.env.HARMONYGO_PAYLOAD_KEEP_SOURCES === '1') {
+    process.stdout.write('kept sources and sourcemaps (HARMONYGO_PAYLOAD_KEEP_SOURCES=1)\n')
+    return
+  }
+  // `.ts` covers `.d.ts` (extname returns the last dot) and the `.cts`/`.mts`
+  // spellings of the same thing; `.pdb` are Windows debug symbols that travel
+  // inside a dependency's prebuilt folder.
+  //
+  // Markdown stays. It looks like documentation, but `dsh-skill-*` ship their
+  // `SKILL.md` under `assets/` and the host reads those files at runtime — the
+  // `/skill` slash command went empty the first time this list included `.md`
+  // (16 MB of READMEs is not worth that class of bug).
+  const doomedExtensions = new Set(['.map', '.ts', '.cts', '.mts', '.pdb'])
+  let freed = 0
+  let removed = 0
+
+  function sweep(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        sweep(full)
+        continue
+      }
+      const dot = entry.name.lastIndexOf('.')
+      // Dotfiles (`.npmignore`) have no name before the dot; leave them alone.
+      if (dot <= 0 || !doomedExtensions.has(entry.name.slice(dot))) {
+        continue
+      }
+      freed += statSync(full).size
+      rmSync(full, { force: true })
+      removed += 1
+    }
+  }
+
+  for (const root of ['node_modules', 'profile-ohos']) {
+    const target = join(STAGING, root)
+    if (existsSync(target)) {
+      sweep(target)
+    }
+  }
+  process.stdout.write(
+    `stripped ${removed} non-runtime files (${Math.round(freed / 1048576)} MB of sources, maps, typedefs, docs)\n`
+  )
+}
+
 function dirSize(dir) {
   let total = 0
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -286,6 +354,7 @@ stageHost()
 stageProfileTemplate()
 stageDocs()
 pruneForeignPlatformPackages()
+stripNonRuntimeFiles()
 patchNodeModules()
 patchReadFence()
 const version = verify()

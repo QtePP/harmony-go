@@ -188,7 +188,7 @@ bash scripts/build-release.sh
 发布侧还有两个**不需要 DevEco** 的资产，由 CLI/CI 生成：
 
 ```bash
-node scripts/assemble-payload.mjs                         # dsh-payload.zip（≈240MB）
+node scripts/assemble-payload.mjs                         # dsh-payload.zip（≈118MB）
 node scripts/generate-sbom.mjs --out dist/sbom.cdx.json   # CycloneDX 1.5，642 个去重包
 sha256sum entry/src/main/resources/rawfile/dsh-payload.zip dist/sbom.cdx.json > dist/SHA256SUMS
 ```
@@ -229,7 +229,7 @@ assembleApp` 一次构建出**未签名** HAP 与 .app（仓库口径的 `build-
 
 ### 分发前还要想清楚
 
-- **体积 ≈390MB**（2026-11-25 构建）：含 240MB dsh 载荷；解包后 ≈1.4GB，首次启动 60–90 秒
+- **体积 ≈283MB**（2026-11-28 构建；剪枝前 388MB）：含 118MB dsh 载荷；解包后本机 ≈446MB（剪前 1.4GB）；首次启动时长待剪枝后真机复核
 - **API 26 门槛**：HarmonyOS 6.x 及更早装不上，当前装机量有限
 - **接收方需自备 API Key**：密钥不能随包分发
 - **上架需审核**：本脚本只产出可安装的包，上架 AppGallery 另需在 AGC 提交

@@ -15,7 +15,7 @@
 3. **对我们口径的影响**：`README` / `docs/POSITIONING.md` / `docs/index.html` 里
    「让鸿蒙**第一次**能原生承载现代 agent 运行时」这句**已不成立且不可证**，本轮已改。
 4. **对我们的实际影响**：护城河没塌（其公开文档里没有端侧本体与设备间同步），但**两条硬指标落后**：
-   包体积（388 MB vs 125.3 MB）和工具面（他们有 `bash`/`sh`/`rg`/`git`，我们只有 `git` + 纯 JS 搜索）。
+   包体积（283 MB vs 125.3 MB，2026-11-28 载荷剪枝后）和工具面（他们有 `bash`/`sh`/`rg`/`git`，我们只有 `git` + 纯 JS 搜索）。
 
 ## 2. 证据
 
@@ -79,7 +79,7 @@ v1.4.1 的更新说明里仍有鸿蒙条目：「**鸿蒙。** 修复真机图�
 | 界面 | Flutter（oh-flutter）+ ArkTS 通道/插件 | **纯 ArkUI**，无 Flutter 运行时 |
 | 引擎 | 进程内 Node 24.22.1（`libnode`，`--jitless`，一次启动） | 进程内 Node 24.2.0（`libnode`，`node::Start`，一次启动） |
 | dsh 接入 | 自家 bridge（HTTP/WS + 鉴权 Cookie） | ACP 9 方法 / SDK 5 方法（回环 TCP 4517） |
-| 包体积 | HAP **125.3 MB**；runtime.zip 48.4 MB → 160.4 MB 逻辑 | HAP **388 MB**；payload zip ≈240 MB → 解包 ≈1.4 GB |
+| 包体积 | HAP **125.3 MB**；runtime.zip 48.4 MB → 160.4 MB 逻辑 | HAP **283 MB**（2026-11-28 剪枝后；剪前 388 MB）；payload zip ≈118 MB（剪前 240 MB）→ 本机解包 ≈446 MB |
 | 分发 | 未签名 HAP 旁加载；**未上架** | 调试签名装机 / 发布签名走 AGC |
 | 工具面 | `bash`/`sh`（just-bash）、`rg`（re2js）、`git`、`node`、Linux 客体里的 `gh`/`python3`/`pip` | 纯 JS `glob`/`grep`、`git`、`html`、`office_*`、`python_run`（实验）、`ontology` |
 | 远程主机 | SSH（托管/只连）+ DSH Remote 中继 + DS Bot | **无**（只有本机引擎） |
@@ -122,7 +122,7 @@ v1.4.1 的更新说明里仍有鸿蒙条目：「**鸿蒙。** 修复真机图�
 | # | 差距 | 证据 | 建议 |
 |---|---|---|---|
 | 1 | **包体积 388 MB vs 125.3 MB**（≈3.1×） | 本仓 AGENTS §6；本文 §2.1 | 先查 `.build/payload/node_modules/@deepseek-ai`（本机 staging 实测 **782 MB**，其中 `dsh-web-frontend` 20 MB、`dsh-experimental-inspector` 28 MB、`dsh-experimental-cua-macos` 12 MB 等**设备端永不加载**）；目标是 HAP ≤ 200 MB。与 `docs/MOAT-PLAN.md` 的 Footprint 地基是同一件事，现在有了外部参照 |
-| 2 | **没有 `bash`/`sh`** | 我们平台补丁把 `tool-bash` 设为 `disabled`；他们用 just-bash 做到 | 评估 `just-bash`（纯 JS、Apache-2.0）+ 纯 JS `rg`（re2js）接进 `tool-bash`；注意他们的边界：无 PTY、stdin 一次性、单文件 64 MiB、真 `spawn` 必失败 |
+| 2 | **没有 `bash`/`sh`** | 我们平台补丁把 `tool-bash` 设为 `disabled`；他们用 just-bash 做到 | **已实测可行**（2026-11-28）：just-bash 3.6.1 在 Node 24.14.1 `--jitless` 下 116 ms 冷启、4–6 ms/命令、85 命令（含 `rg`），栅栏与 Worker `terminate()` 均验过；继承方案、裁剪与代价见 [`KIT-ADOPTION.md`](KIT-ADOPTION.md) |
 | 3 | 远程主机（SSH / 中继） | 他们有；我们无 | **不跟进**：与「端侧、不连电脑」的定位相反，且 `docs/POSITIONING.md` §6 已明确「不是远程调用」 |
 
 ## 7. 我们要不要慌
@@ -132,7 +132,7 @@ v1.4.1 的更新说明里仍有鸿蒙条目：「**鸿蒙。** 修复真机图�
 - 他们 33k star、功能面宽，**赢在广度**；我们赢在**端侧记忆与多设备**这两个「越用越深」的东西。
 - 他们的鸿蒙包**还没上架**、v1.4.1 甚至没出 HAP，说明这条线仍在测试态；
   「鸿蒙版存在」是事实，「鸿蒙版已成熟到能抢用户」是另一回事。
-- 真正该紧张的是**体积**：125 MB 对 388 MB 是用户在安装页就能看见的差距，比任何文档口径都直接。
+- 真正该紧张的是**体积**：125 MB 对 283 MB（2026-11-28 载荷剪枝后，剪前 388 MB）是用户在安装页就能看见的差距，比任何文档口径都直接。
 
 ## 8. 复核方法（下次再核对时照抄）
 
