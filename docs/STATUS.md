@@ -1581,6 +1581,16 @@
   附：同段审计里 `clipboard.read` 2344ms（含审批等待）、`clipboard.write` 17ms。
   **仍未验**：日历触发规则（等设备空出来，已派 `382fa241` 补）、无障碍通知（需用户授权）。
 
+- **剪枝回归修复：误删静态依赖 `dsh-win32-process`（2026-11-28 19:0x，真机验证已恢复）**。
+  现象：设备 `node.log` 有
+  `subprocess: failed to import: ERR_MODULE_NOT_FOUND: Cannot find package '@deepseek-ai/dsh-win32-process'`
+  与 `sandbox: ... via dsh-sandbox-windows-acl`。
+  根因：载荷剪枝第二批按名字删 `@deepseek-ai/dsh-win32-process`，但
+  `dsh-subprocess-local` 在**非 Windows 平台也静态 import 它**（脚本注释里本来已写过这个教训，这次又踩了）。
+  处置：从 doomed 列表移除，加 `NOT '...'` 注释并附观察到的错误原文；
+  payload 重建 96.3 MB → 部署 → 重启后 `node.log`（11:04:49+）**无模块解析错误**，`tools(39)` 仍在。
+  教训：**"看起来平台专用"不等于不会被静态 import**；剪枝列表每次改动后都要看真机启动日志，不能只看 Smoke PASS。
+
 - **OS 能力自动核验（2026-11-28 19:0x，只读，未用人工点屏）**。
   不需要打开 App 就能确认的三项，已直接用 `hdc` 核过：
   1. **无障碍扩展已注册**：`bm dump -n com.qtepp.harmonygo` 显示 `extensionTypeName: "accessibility"`、
