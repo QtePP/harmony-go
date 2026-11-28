@@ -36,6 +36,13 @@
   每次触发写 `brain/audit/system-actions.jsonl`。真机：剪贴板规则闭环 PASS（改写 + 审计），
   日历规则因设备被另一会话占用未验（BLOCKED）。代码随 `b91ff5e` 落地，本文档与样例补充见本 commit。
 
+- **修复触发器日历规则的窗口查询（2026-11-28，真机验证）**：HostBridge 的
+  `EventFilter.filterByTime` 只返回完全落在 `[from,to]` 内的事件，引擎用
+  `to = now + window` 会漏掉所有「开始时间在窗口内、结束时间在窗口外」的事件（真机实测
+  19:14–19:44 查询看不到 19:28–19:58 的会）。改为 `to = now + (window + 24h)`，只按开始时间判定。
+  同时修复无 config 时 `Config()` 返回 undefined 导致 `setInterval` 1 ms 空转。
+  真机复验：19:16:37 触发一次（审计 + state），随后两轮轮询无重复（30 分钟冷却）。
+
 ### 构建与体积
 
 - **载荷剪枝第二批：删 macOS/Windows 原生 prebuild（2026-11-28，真机验证）**。第一批按扩展名删了源码/类型/map，

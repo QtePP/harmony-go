@@ -130,7 +130,7 @@ import { common, Want } from '@kit.AbilityKit'
 | `contact.pick` 联系人选择器（零权限） | **调起 PASS / 选中 BLOCKED** | 模型「帮我看看张三的电话号码」→ `sys_contact_pick` → 系统「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）；平板通讯录为空（`没有联系人`），取消返回 `picked:0`——审计只有 `{"tool":"sys_contact_pick","ok":true,"ms":23897}`，`ok` 只证明调用完成，**不代表选中**；新建联系人的 UI 被并发验收抢焦点，未完成「选人 → 电话回传」 |
 | 无障碍通知监听 | **BLOCKED（系统设置不列服务）** | 扩展已注册（`bm dump`：`NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`），`accessibility_config.json` 也补了 `accessibilityAbilityTypes`/超时字段并重装；但 HarmonyOS 7.0.0.111 的「设置 → 关怀和无障碍」**没有第三方无障碍服务列表**（底部只有听觉辅助/交互控制），设置搜索 `HarmonyGo` 只出现应用页——用户没有可点的开启入口，`dsh-home/notifications.jsonl` 未生成。证据：`s5/s6/s8/s12.jpeg`（设置各段）与 `s7.jpeg`（搜索） |
 | 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
-| 触发器引擎：日历规则 | **BLOCKED**（设备被占用） | 设计 30 分钟临近通知；规则/匹配/冷却有 8 个单测；**真机未验**：验收时另一个会话正占用同一平板测联系人选择器（`sys_contact_pick` 弹窗且 bridge 断开），未再抢 UI，避免覆盖对方现场 |
+| 触发器引擎：日历规则 | **PASS**（2026-11-28 真机） | 规则 `calendar-soon`（calendar 30 分钟内 → notify）启用后，用 `sys_calendar_add` 建 19:28–19:58「日历触发验收」；引擎 19:16:37 触发：审计 `{"tool":"trigger","rule":"calendar-soon","match":"日历触发验收","action":"notify","ok":true,"ms":3,"result":{"text":"日历触发验收 还有 11 分钟"}}`，`triggers-state.json` 记 `calendar-soon:1795864597181`；此后两轮轮询（≥2 min）**未重复触发**（同规则 30 分钟冷却生效）。通知卡片未观察到：触发时应用在前台，`Notify.needsYou` 按设计静默；后台时段进程被系统挂起、引擎不轮询（见 STATUS 同日条）。 |
 
 **验收中修掉的真问题**（都写进了代码注释）：
 
@@ -209,10 +209,15 @@ C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭�
   when:{source, match}, then:{action, params}}`，写入走 tmp+rename，状态另存 `triggers-state.json`。
 - 事件源：`clipboard`（**只在存在已启用剪贴板规则时**每 3 s 经 HostBridge 读一次；无规则不读）、
   `calendar`（每 60 s 读一次 `calendar.list`；设计写的是 15 分钟，实装改为 60 s：一次调用 36 ms，
-  且 30 分钟窗口的规则才可能被观测到）；`notification`/`share` 只接受 schema，**未订阅**（B 批的无障碍
+  且 30 分钟窗口的规则才可能被观测到）。**查询窗口要向后多留一天**：HostBridge 的
+  `EventFilter.filterByTime` 只返回**完全落在 [from,to] 内**的事件（真机实测：19:14–19:44 的查询
+  看不见 19:28–19:58 的事件，事件尾超出 to 就被裁掉），而规则只关心事件**开始**时间，所以
+  `to = now + (window + 24h)`，再由 `matchCalendar` 判定；`notification`/`share` 只接受 schema，**未订阅**（B 批的无障碍
   通道回来后再接）。
 - 动作：`notify`（HostBridge → `Notify.needsYou`，前台自动静默）、`clipboard_write`、`calendar_add`；
   `open_session` 留桩并返回 `skipped`（0.2.2-rc.5 没有暴露给插件的会话 API）。
+- 定时器：dsh 给无 config 的插件传 `{}`，直接 `Config()` 会得到 `undefined` 轮询间隔
+  （`Math.min(undefined, …)` = NaN → `setInterval` 1 ms，真机表现为空转），现改为字段级默认值兜底。
 - 安全：默认全关；读内容类规则（clipboard/notification/share）即使手改 JSON 也必须 `confirmedAt`
   才能生效；`sys_triggers` 的 add/enable 会弹审批（真机截图见 §9）；每条规则默认 30 分钟冷却；
   每次触发写审计（含 rule id、匹配片段、动作结果）。

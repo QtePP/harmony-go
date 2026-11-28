@@ -7,6 +7,21 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **触发器引擎 C 批补验：日历规则 PASS（2026-11-28 19:16，平板 MLR-AL00）**。
+  设备在 19:0x 仍被另一会话的无障碍验收占用（Settings→无障碍快捷键），到 19:11 才回到桌面；
+  19:12 起把应用拉回前台等轮询，**8 分钟没有任何 trigger 行**——不是时机问题。用 `hdc fport`
+  把 4518 转发到宿主机直接探 HostBridge，发现 `calendar.list` 查 19:14–19:44 返回 0 条，
+  而查当天返回 id 421（19:28–19:58）——**`EventFilter.filterByTime` 只返回完全落在窗口内的事件**，
+  事件尾超出 `to` 就被裁掉；引擎的 `to = now + window` 恰好把 1 小时的会裁掉。修法：
+  `to = now + (window + 24h)`，只按开始时间匹配。顺手修了 `Config()` 在 `{}` 配置下得到
+  NaN 间隔（`setInterval` 1 ms 空转）。
+  修后重新 `assemble-payload` + `deploy.sh`（19:15 启动），回前台第一轮轮询即触发：
+  审计 `{"tool":"trigger","rule":"calendar-soon","match":"日历触发验收","action":"notify","ok":true,"ms":3,"result":{"text":"日历触发验收 还有 11 分钟"}}`，
+  `triggers-state.json` 写 `calendar-soon:1795864597181`；此后两轮轮询（≥2 min）计数仍为 1（冷却生效）。
+  **通知卡片没看到**：触发时应用在前台，`Notify.needsYou` 设计上静默；而 19:15–19:16 在后台的
+  90 s 内引擎完全没有触发（**进程被系统挂起，定时器不走**）——所以「后台收通知」这条链路在本机
+  仍然不成立，与本仓 `AGENTS.md` §7.2 记录的系统通知 `invalid creatorUserId: 100` 问题叠加。
+
 - **触发器引擎 C 批：剪贴板规则真机触发成功，日历规则因设备占用未验（2026-11-28 19:0x，平板 MLR-AL00）**。
   `sys_triggers` 在设备上可用：经审批卡新增 `clip-hap`（clipboard 含 `HAP` → 写回 `已识别: {match}`，enabled），
   审批后 `triggers.json` 落 `confirmedAt`；随后复制含 HAP 的文本，引擎 3 s 内把剪贴板改写成
