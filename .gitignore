@@ -48,3 +48,5 @@ entry/src/main/resources/rawfile/pyodide/
 docs/tla/states/
 # TLC 运行产物（日志/状态）；docs/tla/states/ 已在上面
 /docs/tla/results/
+.hong/backup/
+.hong/backup/ontology.db
