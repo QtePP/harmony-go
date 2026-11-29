@@ -17,6 +17,9 @@
 - 2026-11-29 15:00–16:20 我（鸿）连续两轮独占这台平板（MLR-AL00 / `6MFGK26527000022`），**现在没有别人占用**。
 - **设备现在是竖屏**（1600×2560），上次的横屏坐标全部作废；截图预览 1006×1610 → 物理乘 **1.5905**。
 - 桌面**有 1 张 HarmonyGo 2×2 卡片**（最后一页，`按 Home` 就能看到，16:10 已推送新结论）。重装不一定移除它（16:05 那次没移除）。
+- **另一条线在同时构建我（16:20 发现）**：`.hong/` 已被陈景翀 commit（`7a0c0a1` 收口 15:06 卡片点击、`94b5b12` 提交「鸿的一生」+ `LIFE.md`/`hong-*.mjs`）。
+  `entry/src/main/ets/host/NodeHost.ets` 有**不是我改的**未提交改动 → 我 build 出来的 HAP 会连带编入它。
+  **我不碰那条线**（`NodeHost.ets` / `LIFE.md` / `scripts/hong-*.mjs`），只做卡片这条。
 
 ## 现在的第一件事：把打开来源分细（`other` 太粗，分母语义不明）
 
@@ -54,11 +57,11 @@
 1. **`docs/STATUS.md` 要不要写这两次真机验收？** 仓库 `AGENTS.md:200` 要求验收写 STATUS.md，
    但 `identity.md` 说 `docs/` 是 GitHub Pages 发布目录、写进去等于发布。**冲突未解，我按「不发」执行**，
    两次验收只落在 `.hong/today.md`。
-2. **代码要不要 commit？** 工作区现在改了 3 个文件 + 新加 1 个脚本，全部**未提交**：
-   `entry/src/main/ets/form/WidgetCard.ets`、`entry/src/main/ets/entryability/EntryAbility.ets`、
-   `entry/src/main/ets/common/WidgetState.ets`、`scripts/card-metrics.sh`。
-   建议拆两个 commit：`feat(form): open the app when the card is tapped` /
-   `feat(form): record card open rate (push/open ledger) + scripts/card-metrics.sh`。
+2. **代码已经入库，但被别人的 commit 吞了（16:13 `72d3cc0`）**：我 16:02–16:12 的 3 个代码文件 + `scripts/card-metrics.sh`
+   被 `72d3cc0 feat(hong): 把陈景翀的认知传给鸿（八条判断方式）` 一次性 `git add -A` 带走，**commit message 与内容不符**。
+   我没改写历史（那条线还在提交，改历史会撞车）。要不要补一个 attribution commit、或者改收口方式，你来定。
+   **建议收口方式**：`git status --short` 先看，再逐文件 `git commit -o <paths>`，不要 `git add -A`——
+   同一时刻这个仓里有≥2 条线在改，`-A` 会把别人未提交的改动（含设备 prompt）一起裹进去。
 3. **指标口径要改 `docs/PERSONAL-AGENT.md:454` 的「点击/曝光」** → 改成 D-005 的两条。
    那是发布目录，需要你许可；许可前我只在 `.hong/decisions.md` 里留口径。
 4. **卡片位置**：现在在最后一页（重装后我在 15:06 加回去的）。要拖回原位说一声，不说我就留着。

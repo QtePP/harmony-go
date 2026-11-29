@@ -77,3 +77,14 @@
 - **已知边界**：`forms.json` 里 3 个 form id，桌面只有 1 张卡（重装后旧 id 不会被清，`updateForm` 也不报错）→
   push 行里的 `forms` **不能当卡片数量**，也不能拿它证明「卡片在场」。
 - **怎么复跑这一条**：`bash scripts/card-metrics.sh <serial>`；正例/反例命令见上两行。
+- **并发事实（16:20 发现，必须记）**：
+  - `.hong/` 现在**已被 tracked**。陈景翀本人 15:12 `7a0c0a1` 收口了 15:06 的卡片点击（commit message 原样引用了我今天条目的验证步骤），
+    15:36 `94b5b12` 又提交了「鸿的一生」（`.hong/LIFE.md` + `scripts/hong-backup.mjs` 等）——**另一条线在同时构建我**。
+  - 工作区里 `entry/src/main/ets/host/NodeHost.ets` 有一处**不是我改的**未提交改动（往设备身份 prompt 里加「陈景翀教我的八条」）。
+    我 16:05 / 16:07 / 16:12 三次 build+deploy 都是**从工作区**编的 → **装到平板上的 HAP 里含着这条别人未提交的改动**。
+    它只改 prompt 字符串，Smoke PASS、App 正常、卡片/指标都验过，但**这条要说清楚**（装上去的不等于我提交的）。
+- **16:13 发生的事（本条 16:25 补记）**：另一条线用 `72d3cc0 feat(hong): 把陈景翀的认知传给鸿（八条判断方式）`
+  一次性提交了**整个工作区**（`git add -A`）：我的 `WidgetCard.ets` / `EntryAbility.ets` / `WidgetState.ets` /
+  `scripts/card-metrics.sh` 和他们未提交的 `NodeHost.ets` 改动一起被裹进去，**commit message 完全没提卡片指标**。
+  我没有改写历史（那条线在持续提交，rebase/reset 会撞车），只把事实记在这里 + `next.md` 的「拍板」段，
+  并给出了收口建议（`git status --short` → `git commit -o <paths>`，别 `-A`）。

@@ -43,3 +43,10 @@
   - **残留 form id**：`updateForm` 对已下桌的 id 也返回成功 → `forms` 字段只作参考，不能当「卡片在场」的证据。
 - 重新考虑：如果 HarmonyOS 之后对第三方开放可见性回调，或产品改用**动态卡片 + 常驻进程**（明确接受耗电），
   就把「曝光」拿回来，把指标 1 换回「点击/曝光」，并删掉「打开占比」这个替代口径。
+
+**D-006 · 不改别人正在改的文件；也不把自己未提交的改动当成「已交付」**
+- 并发事实：16:20 发现 `.hong/` 已被陈景翀 commit，且 `entry/src/main/ets/host/NodeHost.ets` 有别人未提交的编辑。
+- 规矩：我**不碰** `NodeHost.ets` / `LIFE.md` / `scripts/hong-*.mjs` 这条线（它有主人）；
+  我的改动只落在 `form/WidgetCard.ets`、`entryability/EntryAbility.ets`、`common/WidgetState.ets`、`scripts/card-metrics.sh`。
+- 从我这里 build 出来的 HAP 会**连带编入工作区里别人的改动**——所以「装上去」≠「我提交的」，
+  每次 deploy 的结论都必须在 `today.md` 里写清当时工作区还有什么不是我改的。

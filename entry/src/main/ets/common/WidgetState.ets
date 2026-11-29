@@ -196,8 +196,10 @@ export class WidgetState {
 
   /** Binding data for one snapshot; keys land in the card's LocalStorage. */
   static bindingData(snapshot: WidgetSnapshot): formBindingData.FormBindingData {
+    // 2026-11-29 16:22：`updatedAt` 只在**内容变化**时更新（同内容推送会被 publish 去重），
+    // 所以「更新于」会被误读成「卡片坏了」。改文案说清它是什么。
     const updated = snapshot.updatedAt > 0
-      ? `更新于 ${WidgetState.clock(snapshot.updatedAt)}`
+      ? `内容更新于 ${WidgetState.clock(snapshot.updatedAt)}`
       : ''
     return formBindingData.createFormBindingData({
       status: snapshot.status,
