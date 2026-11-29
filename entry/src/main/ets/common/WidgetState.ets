@@ -34,10 +34,16 @@ import { maskSecrets } from './SecretMask'
  *     least one form id accepted it. `forms` counts ids, and ids of cards removed
  *     while the app was not running can survive in `forms.json`, so this is an
  *     **upper bound** on "the card was on a desktop", not proof.
- *   - `{"event":"open","source":"widget"|"other"}` — the app came to the
- *     foreground. `widget` means the card's router action carried
- *     `params.from = 'widget'`; everything else (icon, notification, share,
- *     `aa start`) is `other`.
+ *   - `{"event":"open","source":…}` — the app came to the foreground, one row
+ *     per open, mutually exclusive buckets (2026-11-29 split; `other` used to
+ *     mix every entry point, which made the share denominator unexplainable):
+ *     `widget` = the card's router action carried `params.from = 'widget'`;
+ *     `quickask` = want carried `quickAskText`; `shortcut` = want carried
+ *     `shortcutId`; `share` = share-target want (action
+ *     `ohos.want.action.sendData` or a uri record); `icon` = everything else —
+ *     the launcher icon, a notification tap, and any launch whose want carries
+ *     no distinguishing mark. Classification lives in
+ *     `EntryAbility.openSource()`; it reads the want only, never guesses.
  * Two metrics are derived, and they are *not* interchangeable:
  *   - card open share = open(widget) / all opens — fully countable, reliable;
  *   - open rate per refresh = open(widget) / push — upper-bound denominator
@@ -413,9 +419,10 @@ export class WidgetState {
   }
 
   /**
-   * The app was opened. `source` is `widget` only when the card's router action
-   * carried the origin stamp — that split is what makes the card open share
-   * countable without any impression event.
+   * The app was opened; `source` is one of the mutually exclusive buckets
+   * documented at the top of this file (`widget` is the card's origin stamp —
+   * that split is what makes the card open share countable without any
+   * impression event; the rest say which *other* door was used).
    */
   static recordOpen(context: common.Context, source: string): void {
     WidgetState.appendMetric(context, { ts: Date.now(), event: 'open', source: source })

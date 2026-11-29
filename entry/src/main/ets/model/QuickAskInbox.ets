@@ -11,9 +11,22 @@
  * box. It is never sent automatically — the user still reviews and taps send.
  * An empty push is ignored, and delivering consumes the pending value so a
  * page rebuild cannot repeat the prefill.
+ *
+ * Observability (2026-11-30): the cold loop "tap the desktop card → the app
+ * opens the chat page with the card's suggestion prefilled" used to be provable
+ * only by a screenshot — the last hop (inbox → page listener → composer) left
+ * no trace. `deliver()` now writes one `hilog` line with the *length* only, so
+ * `hdc shell hilog | grep QuickAskInbox` plus `Ability opened source=widget`
+ * are together the machine proof of the whole chain, without the sentence ever
+ * leaving the device or entering the log.
  */
 
+import { hilog } from '@kit.PerformanceAnalysisKit'
+
 export type QuickAskListener = (text: string) => void
+
+const DOMAIN = 0x0000
+const TAG = 'QuickAskInbox'
 
 const MAX_TEXT = 2000
 
@@ -57,5 +70,7 @@ export class QuickAskInbox {
     const text = QuickAskInbox.pending
     QuickAskInbox.pending = ''
     listener(text)
+    // Length only: the sentence itself must not reach the log.
+    hilog.info(DOMAIN, TAG, 'delivered to page, len=%{public}d', text.length)
   }
 }

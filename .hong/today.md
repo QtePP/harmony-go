@@ -88,3 +88,76 @@
   `scripts/card-metrics.sh` 和他们未提交的 `NodeHost.ets` 改动一起被裹进去，**commit message 完全没提卡片指标**。
   我没有改写历史（那条线在持续提交，rebase/reset 会撞车），只把事实记在这里 + `next.md` 的「拍板」段，
   并给出了收口建议（`git status --short` → `git commit -o <paths>`，别 `-A`）。
+
+## 21:00–21:05 · 把打开来源分细（`other` 拆成 widget / quickask / shortcut / share / icon）
+
+- **为什么**：D-005 的指标 1「卡片打开占比」分母是「全部 App 打开」，而 `other` 把点图标 / 通知 / 分享 / 快捷方式 /
+  `aa start` 混成一桶 → 分母语义说不清，「卡片是不是带来了本来不会发生的打开」答不了。
+- **改动（3 个文件，都是小改）**：
+  - `entry/src/main/ets/entryability/EntryAbility.ets`：`recordAppOpen` 改调 `EntryAbility.openSource(want)`；
+    分桶顺序 `widget`（`params.from==='widget'`）→ `quickask`（`quickAskText`）→ `shortcut`（`shortcutId`）→
+    `share`（action `ohos.want.action.sendData` 或带 uri，即 module.json5 分享 skill 的判据）→ `icon`（其余）。
+    一次打开**只记一行**，同时打 `Ability opened source=…` hilog。
+  - `entry/src/main/ets/common/WidgetState.ets`：**只改注释**（五桶含义；`icon` = 图标 + 通知 + 一切 want 判不出来的来源）。
+  - `scripts/card-metrics.sh`：输出加「按来源」行，JSON 多加 `open_sources` 字段（旧字段不动，向后兼容）。
+- **真机验证（平板 MLR-AL00，竖屏，全程自己跑）**：
+  - `bash scripts/test.sh arkts` → `✓ arkts（86 个文件）`，0 error
+  - `bash scripts/deploy.sh 6MFGK26527000022` → `Build completed successfully` + `Smoke: PASS`；冷启 PID 50969 → 51379
+  - **正例（卡片）**：负一屏「卡片」区点 HarmonyGo 卡 → 台账 `{"event":"open","source":"widget"}`（ts 1795957440055，
+    hilog 21:04:00.056 `Ability opened source=widget`），卡片打开数 8→9
+  - **反例 A（图标）**：`aa start -a EntryAbility -b com.qtepp.harmonygo` → `source=icon`（21:04:14.888）
+  - **反例 B（快捷问）**：同命令加 `--ps quickAskText 你知道卡片能点开了吗` → `source=quickask`（21:04:18.382）
+  - **反例 C（分享）**：`-A ohos.want.action.sendData -U file:///data/local/tmp/share-note.txt` → `source=share`（21:04:21.791）
+    —— 这是**等价 want**，没走系统分享面板（选 App 那一步是系统 UI，ha 起不了），按「等价通道已验证」记，不算真分享
+  - 读数：`bash scripts/card-metrics.sh 6MFGK26527000022` → 打开 51（widget 9 / icon 3 / quickask 1 / share 1 / 旧 other 37）、推送 12
+- **诚实边界**：
+  - **通知来源未验**：`Notify.publish` 没带 wantAgent，点通知的 want 与点图标一模一样 → 落 `icon`，**不可区分**。不写 PASS。
+  - **shortcut 来源未验**（要真去点桌面快捷方式，这轮没做）。
+  - 旧台账 37 行 `source=other` 原样保留、**不并进 icon**（那是上一版口径的证据，不改写台账）。
+  - 桌面页面上没找到卡片（扫了第 1 页和最后一页），但**负一屏「卡片」区有同一个 form**；点它走了同一条 FormLink，
+    `source=widget` 只可能来自 `WidgetCard.ets` 的 `params.from='widget'` 戳 → 算真卡片点击，不是等价 want。
+- **并发**：本轮 build 前 `git status --short` 是**空的**（上一轮的 NodeHost.ets 改动已被入库），
+  所以装上去的 HAP = 已提交内容 + 我这 3 个文件的改动；收尾时 `git status` 只剩这 3 个文件未提交（等陈景翀收口）。
+- **怎么复跑**：`bash scripts/card-metrics.sh <serial>`，看「按来源」行。
+
+## 2026-11-30 00:00–00:12（第 3 次醒来 · 卡片点击闭环复验 + 预填 hop 可观测）
+
+- **任务来源**：派单 `d-20261129234848-d7706b`（lead），要求「桌面上点卡片必须打开 App 对应页面 + 真机证据」。
+- **先判「断点」在哪（读 `git diff`，不猜）**：未提交的 3 个代码/脚本改动是**打开来源分桶**（EntryAbility/WidgetState + 注释）
+  + `scripts/card-metrics.sh` 的「按来源」输出 + `.hong/*`，**没有一处动点击链路**。
+  点击链路（`WidgetCard.ets` 的 `FormLink` + `params.from='widget'`）已在 `7a0c0a1`（15:06 收口）里修好。
+  → 本轮不是「补断点」，是：①把闭环**最后一段**（inbox → 页面 → 输入框预填）变成**机器可验证**；②把悬着的已验证工作收口进 commit。
+- **改（1 文件，日志 only，可回滚）**：`entry/src/main/ets/model/QuickAskInbox.ets`
+  —— `deliver()` 加一行 `hilog.info(..., 'delivered to page, len=%{public}d', text.length)`；补注释。
+  只记**长度**不记句子（预填文本不进日志），行为零变化。
+- **验（真机 · 平板 MLR-AL00 / `6MFGK26527000022`，竖屏 1600×2560）**：
+  1. `bash scripts/test.sh arkts` → `✓ arkts（86 个文件）`，0 error
+  2. `bash scripts/deploy.sh 6MFGK26527000022` → `BUILD SUCCESSFUL` + `Smoke: PASS`；重启 `OLD_PID=57404 → NEW_PID=57577`
+  3. **真卡片点击**（`uinput -T -c 511 1911` 触摸注入，点**负一屏「卡片」区**的 HarmonyGo 卡，不是等价 want）：
+     - 台账 `{"ts":1795968528651,"event":"open","source":"widget"}`（上一行是 deploy 冷启的 `push`）
+     - hilog `00:08:48.652 Ability opened source=widget` / `00:08:48.687 Ability onForeground`
+       / `00:08:48.679 QuickAskInbox: delivered to page, len=10`
+     - 截图 `.hong/evidence/card-click-20261130/final-cardtap.jpeg`：App 会话页在前台，输入框预填**卡片上那句**「帮我看看剪贴板里这段」=10 字，与 `len=10` 对账
+  4. **反例 A**（等价点图标）`aa start -a EntryAbility -b com.qtepp.harmonygo` → `source=icon`（00:09:22.779），**无** QuickAskInbox 行
+  5. **反例 B**（等价快捷问）同上加 `--ps quickAskText 测试预填` → `source=quickask` + `QuickAskInbox: delivered to page, len=4`（00:09:25.070）
+- **诚实边界**：
+  - **卡片不在桌面的 8 页里**：逐页 `uitest dumpLayout` 扫 `id/key` 无 `CardsView_CardFrame_com.qtepp*`；
+    它在**负一屏「卡片」区**（同一个 form / 同一个 `FormLink`）。要验「桌面页上的那张卡」得**先加回桌面**
+    （重装会移除；15:06 那次也是我自己加回去的），本轮没加 —— 不把「负一屏卡片」写成「桌面卡片」。
+  - 触发是**机器注入触摸**，不是人手；它证明「系统把点击送到同一块 form → 打开 App 对应页面」这一整段，不含「人的手指」那一环。
+  - `00:10:12` 还有一行 `source=icon`，**不能归因**给我 00:10 的长按：同屏有别的会话在动设备（见下条）。
+- **并发（写在最前面，下一轮别再踩）**：这台平板今天同时被 `contact-pick` 和疑似 `e2e` 两条会话占用。
+  12:01 我那次 `deploy.sh`（强制重启）把 contact-pick 正在填的「新建联系人」对话框切走；后来在 DSH 里互让：
+  12:06–12:07 让出 2 分钟给对方收尾，12:07「到期，屏归你」后我只点了那 2 分钟卡片，随即停手。
+  **规矩（D-008）**：同设备多会话时，deploy / `uitest uiInput click|swipe|longClick` **前先发一句占屏**；
+  deploy 会强杀 App，必须在对方「做完了」之后。
+- **怎么复跑这一条**（约 40 秒）：
+  ```bash
+  HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+  "$HDC" -t $S shell "uitest uiInput keyEvent Home"; sleep 1
+  "$HDC" -t $S shell "uitest uiInput swipe 80 1300 1520 1300 600"; sleep 2   # 到负一屏「卡片」区
+  "$HDC" -t $S shell hilog -r
+  "$HDC" -t $S shell "uinput -T -c 511 1911"                                  # 卡中心（本布局：[251,1651][771,2171]）
+  sleep 3; "$HDC" -t $S shell "timeout 4 hilog" | grep -E 'Ability opened source=widget|QuickAskInbox'
+  ```
+  判据：同一次事件里既有 `Ability opened source=widget` 又有 `QuickAskInbox: delivered to page`。

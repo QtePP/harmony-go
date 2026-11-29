@@ -30,11 +30,19 @@
 
 ## 三、真正的缺口（PASS 但不完整 → 鸿该做的）
 
-### 3.1 卡片点击 —— **已修（2026-11-29 15:06 真机 PASS）**
+### 3.1 卡片点击 —— **已修（2026-11-29 15:06 真机 PASS；2026-11-30 00:08 闭环复验）**
 
-- 修法：`WidgetCard.ets` 整卡包 `FormLink({action:'router', bundleName/moduleName/abilityName})`
-- 真机证据：点卡片 → `aa dump -l` 由 `#BACKGROUND` 变 `#FOREGROUND`；hilog
+- 修法：`WidgetCard.ets` 整卡包 `FormLink({action:'router', bundleName/moduleName/abilityName})`，
+  `params.from='widget'` 是来源戳；`suggestText` 经 `quickAskText` 进输入框（只预填、不自动发）。
+- 真机证据（15:06）：点卡片 → `aa dump -l` 由 `#BACKGROUND` 变 `#FOREGROUND`；hilog
   `15:06:54.636 testTag: Ability onForeground`；改前同一动作恒为 `#BACKGROUND`（基线已复现）
+- **闭环复验（2026-11-30 00:08，新装 build）**：真卡片触摸 → 台账 `source=widget` + hilog
+  `Ability opened source=widget` / `Ability onForeground` / **`QuickAskInbox: delivered to page, len=10`**，
+  截图里输入框预填卡片上那句 10 字建议（`.hong/evidence/card-click-20261130/final-cardtap.jpeg`）。
+  **预填这一段从「只能看截图」变成 hilog 可判**（`QuickAskInbox.ets` 的 `deliver()` 只记长度）。
+- **边界**：卡片当前在**负一屏「卡片」区**，桌面的 8 页里没有（逐页 layout 扫过）；两处是同一个 form / 同一个 `FormLink`。
+  「桌面页上的那张卡」要验必须先加回桌面（重装会移除），本轮没加，别写成「桌面卡片已验证」。
+- 反例（00:09）：`aa start` → `source=icon` 且**无** QuickAskInbox 行；`--ps quickAskText` → `source=quickask` + `delivered len=4`。
 
 ### 3.2 卡片可度量 —— **已修（2026-11-29 16:10 真机 PASS）**
 
@@ -44,13 +52,20 @@
   `WidgetState` 记 `push`，并给 `publish()` 加同内容去重（原来一次冷启推 2 次 = 分母翻倍）。
 - 真机证据：正例点卡片 → 台账 `open/source=widget` + `#FOREGROUND`；反例 `aa start` → 只落 `source=other`；
   发一句 hi → 内容变化落**恰好 1 行** push，卡片同步更新。读数：`bash scripts/card-metrics.sh <serial>`。
-- **仍不完整的地方**（下一件）：`other` 把图标/通知/分享/快捷方式混在一起 → 占比的分母语义不明，要细分 source。
+- **21:05 已补：来源分细**（`today.md` 21:00–21:05 / `decisions.md` D-007）——
+  `other` 拆成 `widget` / `quickask` / `shortcut` / `share` / `icon` 五桶，互斥、一次打开一行；
+  真机四例：卡片→widget、`aa start`→icon、`--ps quickAskText`→quickask、`-A sendData -U file://`→share。
+- **仍不完整**：①**通知点击不可区分**（`Notify.publish` 没带 wantAgent → 落 `icon`，与点图标同形，未验不写 PASS）；
+  ②`shortcut` 桶没被真机点过（只有分类代码）；③旧台账 37 行 `source=other` 保留原样（上一版证据）。
 
 ### 3.3 再往后（候选，还没挑）
 
+- **（已选为下一件）指标进「设置 → 诊断」页**，让陈景翀不跑脚本就能看见「卡片打开占比 / 按来源 / 每次刷新打开率」，
+  并且页面上写的数字必须与 `card-metrics.sh` 同一口径（否则又是两套账）。
+- 通知来源单列 `notification` 桶（加 wantAgent）：价值是分母更干净，但**验证有前置条件**——
+  要能在 App 后台起一轮、看到系统通知并点它；上一轮通知很难观察（前台时 `Notify` 按设计静默），先攒着。
 - 卡片「数据新鲜度」：App 被系统挂起后卡片会挂着旧结论，用户看不出过期。**但静态卡片不会自己刷新**
   （`updateEnabled:false` 是有意设计），所以「过期标记」只能在下次推送时算——不能自己变。要做先想清楚它到底改变什么。
-- 指标进「设置 → 诊断」页，让陈景翀不跑脚本也能看见。
 
 ## 四、被排除的候选（电脑上也能做）
 

@@ -50,3 +50,32 @@
   我的改动只落在 `form/WidgetCard.ets`、`entryability/EntryAbility.ets`、`common/WidgetState.ets`、`scripts/card-metrics.sh`。
 - 从我这里 build 出来的 HAP 会**连带编入工作区里别人的改动**——所以「装上去」≠「我提交的」，
   每次 deploy 的结论都必须在 `today.md` 里写清当时工作区还有什么不是我改的。
+
+**D-007 · 打开来源分五桶；判别不了的落 `icon`，不为没有证据的入口造桶（2026-11-29 21:05）**
+- 背景：D-005 的指标 1 是 `open(widget) / 全部 open`。但 `source` 只有 `widget` 与 `other`，`other` 混了
+  点图标 / 通知 / 分享 / 快捷方式 / `aa start` → 分母说不清，「卡片是不是带来了本来不会发生的打开」答不了。
+- 决定：按 want 的**可判定证据**互斥分桶，一次打开只落一行，顺序从最具体到最不具体：
+  `widget`（卡片 FormLink 戳）→ `quickask`（`quickAskText`）→ `shortcut`（`shortcutId`）→
+  `share`（action `ohos.want.action.sendData` 或带 uri —— 就是 module.json5 里分享 skill 声明的判据）→ `icon`（其余）。
+- `icon` 的语义要写死在注释里：**点图标 + 点通知 + 一切 want 判不出来的来源**。
+  不为了让报表好看把通知单列一桶——通知没带 wantAgent，点它和点图标在 want 上**无法区分**，单列等于造假。
+- 旧台账的 `source=other` 保留、不重写：那是上一版口径的证据；改台账 = 毁证据。
+- 重新考虑：给 `Notify.publish` 加 wantAgent（带 `from:'notification'`）后，通知点击可与图标区分，届时加第六桶
+  `notification`（已写进 `capabilities.md` §3.3 候选，验证有个前置条件：要能在后台起一轮并在通知里看到结果）。
+
+**D-008 · 卡片点击闭环的「可复跑证据链」，以及同屏多会话的占屏规矩（2026-11-30 00:12）**
+- 背景：派单要求「桌面上点卡片 → 打开 App 对应页面」要有真机证据。只看 `#FOREGROUND` 只证明「App 到前台」，
+  证不了「打开的是对应页面（卡片那句话进了输入框）」——那一段原来只能靠截图。
+- 决定：把闭环拆成**三段可判据**，每段一条命令：
+  1. `Ability opened source=widget`（want 来源戳到了，证明是这条路）
+  2. `Ability onForeground`（App 真的到前台）
+  3. `QuickAskInbox: delivered to page, len=N`（卡片上的建议进了输入框；N 与截图对账）
+  + 反例两条（`aa start` 无参 → `icon`；`--ps quickAskText` → `quickask` + `delivered`）。
+  为此在 `QuickAskInbox.deliver()` 加一行 hilog：**只记长度不记文本**（预填文本是用户内容，不进日志）。
+- 口径边界：**负一屏「卡片」区 ≠ 桌面页**。同一个 form 可以在两处渲染，但「桌面那张卡」当前不在 8 页里，
+  重装会移除；谁要写「桌面卡片已验」，必须先把它加回桌面再点，别拿负一屏的结果冒充。
+- 占屏规矩（同屏多会话）：这台平板今天同时被 `contact-pick` / 疑似 `e2e` 占用。`deploy.sh` 会**强杀并重启 App**，
+  `uitest uiInput click|swipe|longClick` 会**抢前台**——两者动手前先在 DSH 里发一句「我要用屏，X 分钟」，
+  deploy 必须等对方「做完了」。12:01 我就是没问，把人家的联系人对话框切掉了。
+- 重新考虑：若以后有 `formProvider.requestPublishForm` 之类可编程加卡路径，或桌面卡不再随重装消失，
+  这条的「桌面 vs 负一屏」边界就可以删掉，直接验桌面那张。

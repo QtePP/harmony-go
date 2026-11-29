@@ -71,27 +71,64 @@ export default class EntryAbility extends UIAbility {
 
   /**
    * Every open of this ability is one row in the card metric ledger, tagged by
-   * origin: `widget` only when the card's router action carried
-   * `params.from = 'widget'` (see `entry/src/main/ets/form/WidgetCard.ets`),
-   * `other` for the launcher icon, a notification, a share target or `aa start`.
+   * origin. Real card impressions cannot be measured (`onChangeFormVisibility`
+   * is system-app-only), so the reliable product number is the *share* of opens
+   * that came from the card — open(widget) / all opens.
    *
-   * Why tag all opens and not just card taps: real card impressions cannot be
-   * measured (`onChangeFormVisibility` is system-app-only), so the reliable
-   * product number is the *share* of opens that came from the card —
-   * open(widget) / all opens. Without the `other` rows that share has no
-   * denominator. Record-only: a metrics failure must never stop the app.
+   * 2026-11-29: `other` was one bucket for icon / notification / share /
+   * shortcut / `aa start`, so the denominator could not be explained. Split
+   * into mutually exclusive sources, one row per open:
+   *   - `widget`   the card's router action carried `params.from = 'widget'`
+   *                (see `entry/src/main/ets/form/WidgetCard.ets`)
+   *   - `quickask` the launch want carried `quickAskText` (insight intent or
+   *                `aa start --ps quickAskText`)
+   *   - `shortcut` the launch want carried `shortcutId` (launcher shortcut)
+   *   - `share`    the launch want is the share target (action
+   *                `ohos.want.action.sendData`, the one declared in module.json5,
+   *                or a uri record); same detection the module's skill declares
+   *   - `icon`     everything else — the launcher icon, a notification tap, and
+   *                anything whose want cannot be told apart. A notification tap
+   *                currently lands here: the notifications are published without
+   *                a wantAgent, so nothing in the want marks it (see .hong/today.md)
+   *
+   * Detection reads only what the want carries; when a launch cannot be
+   * classified it falls into `icon` instead of being guessed. Record-only: a
+   * metrics failure must never stop the app.
    */
   private recordAppOpen(want: Want): void {
     try {
-      const params = want.parameters;
-      const fromWidget = params !== undefined && params['from'] === 'widget';
-      WidgetState.recordOpen(this.context, fromWidget ? 'widget' : 'other');
-      if (fromWidget) {
-        hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability opened from widget');
-      }
+      const source = EntryAbility.openSource(want);
+      WidgetState.recordOpen(this.context, source);
+      hilog.info(DOMAIN, 'testTag', 'Ability opened source=%{public}s', source);
     } catch (err) {
       hilog.warn(DOMAIN, 'testTag', 'Failed to record app open. Cause: %{public}s', JSON.stringify(err));
     }
+  }
+
+  /** Classify one launch want; most specific first, exactly one bucket. */
+  private static openSource(want: Want): string {
+    const params = want.parameters;
+    if (params !== undefined) {
+      if (params['from'] === 'widget') {
+        return 'widget';
+      }
+      const quickAsk = params['quickAskText'];
+      if (typeof quickAsk === 'string' && quickAsk.trim().length > 0) {
+        return 'quickask';
+      }
+      const shortcut = params['shortcutId'];
+      if (typeof shortcut === 'string' && shortcut.length > 0) {
+        return 'shortcut';
+      }
+    }
+    if (want.action === 'ohos.want.action.sendData') {
+      return 'share';
+    }
+    const uri = want.uri;
+    if (typeof uri === 'string' && uri.length > 0) {
+      return 'share';
+    }
+    return 'icon';
   }
 
   onDestroy(): void {

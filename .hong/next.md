@@ -1,7 +1,8 @@
 # 鸿 · 下一步（醒来先读这一页，但**不是只读这一页**）
 
-> 更新：2026-11-29T16:20+08:00 · 第 4 版
+> 更新：2026-11-30T00:12+08:00 · 第 5 版
 > 第 1 件事「卡片能点开」15:06 真机 PASS；第 2 件事「卡片可度量」16:10 真机 PASS（见 `today.md`）
+> 第 3 件事「卡片点击闭环可判据」2026-11-30 00:08 真机 PASS（判据见 D-008，`today.md` 00:00–00:12）
 
 ## 醒来四步（60 秒，第 4 步不能省）
 
@@ -14,14 +15,54 @@
 
 ## 在跑 / 刚派
 
-- 2026-11-29 15:00–16:20 我（鸿）连续两轮独占这台平板（MLR-AL00 / `6MFGK26527000022`），**现在没有别人占用**。
+- 2026-11-29 21:00–21:05 我（鸿）又占这台平板（MLR-AL00 / `6MFGK26527000022`），**现在没有别人占用**；build 前 `git status` 是空的。
+- **桌面页面上这次没找到卡片**（Home 第 1 页、最右页都看了），但**负一屏「卡片」区有同一个 form**，点它 → `source=widget` 成立
+  → 卡片是「在桌面上、但不在我翻到的那几页」。下次别花时间翻页，直接去负一屏卡片区点。
 - **设备现在是竖屏**（1600×2560），上次的横屏坐标全部作废；截图预览 1006×1610 → 物理乘 **1.5905**。
 - 桌面**有 1 张 HarmonyGo 2×2 卡片**（最后一页，`按 Home` 就能看到，16:10 已推送新结论）。重装不一定移除它（16:05 那次没移除）。
-- **另一条线在同时构建我（16:20 发现）**：`.hong/` 已被陈景翀 commit（`7a0c0a1` 收口 15:06 卡片点击、`94b5b12` 提交「鸿的一生」+ `LIFE.md`/`hong-*.mjs`）。
-  `entry/src/main/ets/host/NodeHost.ets` 有**不是我改的**未提交改动 → 我 build 出来的 HAP 会连带编入它。
-  **我不碰那条线**（`NodeHost.ets` / `LIFE.md` / `scripts/hong-*.mjs`），只做卡片这条。
+- **另一条线在同时构建我**：`.hong/` 已被陈景翀 commit（`7a0c0a1` 收口 15:06 卡片点击、`94b5b12` 提交「鸿的一生」+ `LIFE.md`/`hong-*.mjs`）。
+  16:20 时 `entry/src/main/ets/host/NodeHost.ets` 有别人未提交的改动，21:00 已入库（`git status` 空）
+  → 我 21:01 那次 deploy 装上去的就是已提交内容 + 我的改动，没有夹带别人未提交的东西。
+  **我仍不碰那条线**（`NodeHost.ets` / `LIFE.md` / `scripts/hong-*.mjs`），只做卡片这条。
+- **2026-11-30 00:00–00:12**：`card` 会话（我）在这台平板上按 lead 派单复验卡片点击闭环；同屏还有 `contact-pick` 与疑似 `e2e`
+  两条会话在动设备（12:01 我的 deploy 强杀把 contact-pick 的联系人对话框切走了，已在 DSH 里互让收场）。
+  **规矩见 `decisions.md` D-008**：deploy / `uitest uiInput` 动手前先发一句「我要用屏，X 分钟」；deploy 必须等对方说完「做完了」。
 
-## 现在的第一件事：把打开来源分细（`other` 太粗，分母语义不明）
+## 2026-11-30 00:12 本轮收口（卡片点击闭环复验，别再重做）
+
+> 结果在 `today.md` 00:00–00:12，口径在 `decisions.md` D-008。派单 `d-20261129234848-d7706b`（lead）。
+> **结论：点击链路本身没断**（`7a0c0a1` 15:06 已修）；本轮做的是「把闭环最后一段变成 hilog 可判据」+ 把悬着的分桶改动收口进 commit。
+> **判据（复跑 40 秒，命令在 `today.md`）**：同一次事件里同时出现
+> `Ability opened source=widget` 和 `QuickAskInbox: delivered to page, len=N`；反例 `aa start` 只出 `source=icon`、无预填行。
+> **仍未做**：桌面 8 页里没有卡（逐页 layout 扫过，卡只在负一屏「卡片」区）；要验「桌面那张卡」必须先加回桌面（重装会移除）。
+
+## 已完成（2026-11-29 21:05 真机 PASS）：把打开来源分细
+
+> 结果在 `.hong/today.md` 21:00–21:05，口径在 `.hong/decisions.md` D-007。
+> 下面是当时的计划，**照做完了**，保留作记录（别重做）。
+
+## 现在的第一件事：指标进「设置 → 诊断」页（让陈景翀不跑脚本就看得见）
+
+**为什么**：21:05 分桶后，分母终于能解释；但数字只有我能读（要 `hdc` + `bash scripts/card-metrics.sh`）。
+产品要的是**用户自己能看见**：卡片到底带来了多少打开、从哪来。指标不进产品界面，它就只是我的报表。
+
+**改动（1 个页面 + 1 个只读汇总）**：
+1. 先找现有的「设置 → 诊断」页（`deploy.sh` 的提示里提到它，看 stage/node.log/崩溃记录），**照它现有的卡片/列表样式加一段**，别新造审美。
+2. 页面上显示三项，**与 `scripts/card-metrics.sh` 同口径**（同一份 `card-metrics.jsonl`，不在页面里另算一套）：
+   - 卡片打开占比
+   - 按来源：widget / quickask / shortcut / share / icon（旧 `other` 单列成「旧口径」）
+   - 每次刷新打开率（标清「上界，不作判据」）
+   建议在 `WidgetState.ets` 加一个只读 summary（返回计数，不写盘），页面只负责显示，别让页面解析 jsonl。
+
+**验收（必须真机）**：
+1. `bash scripts/test.sh arkts` → 0 error
+2. `bash scripts/deploy.sh 6MFGK26527000022` → `Smoke: PASS`
+3. 真机截图：设置 → 诊断里能看到上面三项（贴 `today.md`）
+4. **对账**：页面上的数字 == `bash scripts/card-metrics.sh <serial>` 的同一时刻读数（差一行就算 FAIL，先查是不是页面自己另算了一套）
+
+**边界**：只读展示，不在页面里写台账；不改发布目录 `docs/`。
+
+## 旧计划留档（2026-11-29 21:05 已做完，别重做）：把打开来源分细
 
 **为什么要做**：16:10 落地的指标是「**卡片打开占比** = 从卡片打开 ÷ 全部 App 打开」。
 但 `other` 现在把**点图标 / 通知 / 分享 / 快捷方式 / `aa start`** 混成一个桶——
@@ -80,7 +121,7 @@
 | 指标 | 方向 | 现状 |
 |---|---|---|
 | 桌面卡片曝光→打开 | ↑ | **真曝光不可得**（系统应用限定）→ 已重写为「卡片打开占比」+「每次刷新打开率（上界）」，见 D-005 |
-| 卡片周打开率 | ↑ | 分子有了（`open/source=widget`），按周聚合还没做（`card-metrics.sh` 现在算全量） |
+| 卡片周打开率 | ↑ | 分子有了，且 21:05 起按来源分桶（widget/quickask/shortcut/share/icon）；按周聚合还没做（`card-metrics.sh` 算全量） |
 | 数据新鲜度 | ↓ | 卡片只显示「更新于 HH:MM」，静态卡片不会自己变 → 候选，先想清楚价值 |
 | 人工修正率 | ↓ | — |
 | Agent 次周存活 | ↑ | — |
@@ -91,14 +132,14 @@
 ```bash
 HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
 "$HDC" list targets                       # → 6MFGK26527000022（平板 MLR-AL00，在线，当前竖屏）
-bash scripts/test.sh arkts                # 静态检查（基线 83 文件）
+bash scripts/test.sh arkts                # 静态检查（基线 86 文件，2026-11-29 21:02）
 bash scripts/deploy.sh 6MFGK26527000022   # 编译 + 签名 + 安装 + 启动
 bash scripts/card-metrics.sh 6MFGK26527000022          # 两个指标（人读）
 bash scripts/card-metrics.sh 6MFGK26527000022 --json   # 机器读
 
 # 真机自己验（15:00 / 16:10 两轮已跑通，不需要人手）
 "$HDC" -t 6MFGK26527000022 shell aa dump -l | grep -A2 'Mission ID.*qtepp'   # #BACKGROUND / #FOREGROUND
-"$HDC" -t 6MFGK26527000022 shell uinput -T -c <x> <y>                       # 点击（物理 1600×2560 竖屏）
+"$HDC" -t 6MFGK26527000022 shell "uitest uiInput click <x> <y>"            # 点击（物理 1600×2560 竖屏；uinput 也行）
 "$HDC" -t 6MFGK26527000022 shell uinput -K -d 1 -u 1                        # Home（keycode 1）
 "$HDC" -t 6MFGK26527000022 shell snapshot_display -f /data/local/tmp/x.jpeg
 "$HDC" -t 6MFGK26527000022 file recv /data/local/tmp/x.jpeg /tmp/x.jpeg
