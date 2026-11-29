@@ -98,8 +98,13 @@
     `记住 1 件事`↔`memoryCount:1`、`内容更新于 00:06`↔`updatedAt:1795968388544`、
     正文↔`summary` 全文。证据 `docs/evidence/card-visual-20261130/dump-with-card.json` +
     `evidence.md` §1。**注**：那是机读布局不是截图（截图那次滚动位置不同），按 ACCEPTANCE-GATES §5 机读 > 截图。
-  - `99a0564`（16:21，卡片文案「更新于」→「内容更新于」）——**UNVERIFIED**。只有代码 diff；缺：部署后
-    卡片文案截图（或这次构建/部署记录）。文案属用户可见，不以 diff 代替验收。
+  - `99a0564`（16:21，卡片文案「更新于」→「内容更新于」）——**PASS**（05:50 补齐部署后证据，三件同源）。
+    ① 源码 `WidgetState.ets:316` = `内容更新于 ${WidgetState.clock(...)}`；
+    ② `git log -S '内容更新于' -- entry/src/main/ets` **唯一命中** `99a0564`，且
+       `git merge-base --is-ancestor 99a0564 3c95763` → **是祖先**（设备上那份 build 含该改动）；
+    ③ 部署后**机读布局** `docs/evidence/card-visual-20261130/dump-with-card.json` 出现 `内容更新于 00:06`，
+       与 `widget/state.json` 的 `updatedAt:1795968388544`（=00:06:28）**分钟对齐**。
+    按 ACCEPTANCE-GATES §5：机读布局 > 截图，故不贴图也成立。
   - `72d3cc0`（16:13，八条判断方式写进设备 AGENTS.md；同 commit 裹进卡片指标改动）——**有证据（台账+实跑）**。
     `.hong/today.md` 16:02 条目有 `bash scripts/card-metrics.sh <serial>` 的真机读数与正/反例，16:13 条目记
     「`git add -A` 把卡片指标裹进本条」（提交说明没提）；本刀实读设备 `workspace/AGENTS.md`（4309 字节）
