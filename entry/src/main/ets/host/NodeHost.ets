@@ -364,17 +364,20 @@ export class NodeHost {
 
   /**
    * 写一份「设备当前状态」到工作区（每次启动覆盖）。
-   * 端侧独有的信息：剪贴板、时间。读不到就静默跳过——采集失败不该让启动失败。
+   * 端侧独有的信息：剪贴板、时间。读不到也继续写——采集失败不该让启动失败。
+   * 读不到时写（读取失败），不写（空）——快照要能区分「不知道」和「没有」。
    */
   private async writeDeviceState(workspace: string, context: common.UIAbilityContext): Promise<void> {
     try {
       let clip = ''
+      let clipFailed = false
       try {
         const data = await pasteboard.getSystemPasteboard().getData()
         const value = data.getPrimaryText()
         clip = typeof value === 'string' ? value.slice(0, 200) : ''
       } catch (error) {
-        clip = ''
+        // 采集失败不中断启动，但必须单独记一笔：下面的三态靠它区分「读不到」和「空」
+        clipFailed = true
       }
       const d = new Date()
       const p = (n: number): string => (n < 10 ? `0${n}` : `${n}`)
@@ -388,7 +391,7 @@ export class NodeHost {
         '# 设备当前状态（HarmonyGo 启动时写入，每次启动覆盖）',
         '',
         `- 时间：${stamp}`,
-        `- 剪贴板：${clip.length > 0 ? clip : '（空）'}`,
+        `- 剪贴板：${clipFailed ? '（读取失败）' : clip.length > 0 ? clip : '（空）'}`,
         `- 今天的日程：${todayCalendar}`,
         '',
         '> 这是启动那一刻的快照，不是实时状态。要最新的就调 clipboard.read / calendar.list。',
