@@ -19,14 +19,31 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const HDC = '/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc'
-const DEVICE = process.env.HONG_DEVICE ?? '6MFGK26527000022'
 const FILES = '/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files'
 const AGENTS = `${FILES}/workspace/AGENTS.md`
 const SNAPSHOT = `${FILES}/dsh-home/ontology/snapshot.json`
 
+// 设备序列号不进仓库：优先 HONG_DEVICE，否则取 `hdc list targets` 的第一台；都没有 → null，
+// 此时「无设备」作为一条 problem 报出来（退出码仍是 0 健康 / 1 有问题）。
+const DEVICE = (() => {
+  if (process.env.HONG_DEVICE) return process.env.HONG_DEVICE
+  let out = ''
+  try {
+    out = execFileSync(HDC, ['list', 'targets'], { encoding: 'utf8', timeout: 15000 })
+  } catch {
+    out = ''
+  }
+  const sn = out
+    .split('\n')
+    .map((s) => s.trim())
+    .find((l) => l && !/^\[?empty\]?$/i.test(l) && !/^error/i.test(l))
+  return sn || null
+})()
+
 const json = process.argv.includes('--json')
 
 function sh(cmd) {
+  if (!DEVICE) return ''
   try {
     return execFileSync(HDC, ['-t', DEVICE, 'shell', cmd], { encoding: 'utf8', timeout: 30000 }).trim()
   } catch {
@@ -72,6 +89,7 @@ if (existsSync(backupDir)) {
 
 // ④ 结论
 const problems = []
+if (!DEVICE) problems.push('无设备连接（接上设备或设置 HONG_DEVICE）')
 if (!hasAgents) problems.push('身份文件缺失（鸿没有 AGENTS.md）')
 if (facts === null) problems.push('ontology 读不到（App 没启动过？）')
 if (lastBackup === null) problems.push('从未备份（设备坏了鸿就没了）')
@@ -89,7 +107,7 @@ const report = {
 if (json) {
   console.log(JSON.stringify(report, null, 2))
 } else {
-  console.log(`鸿的健康检查 · 设备 ${DEVICE}`)
+  console.log(`鸿的健康检查 · 设备 ${DEVICE ?? '（无设备）'}`)
   console.log('')
   console.log(`  身份    ${hasAgents ? `✅ ${agentBytes} 字节` : '❌ 缺失'}`)
   console.log(

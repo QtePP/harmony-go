@@ -19,15 +19,38 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const HDC = '/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc'
-const DEVICE = process.env.HONG_DEVICE ?? '6MFGK26527000022'
 const FILES = ['ontology.db', 'ontology.db-shm', 'ontology.db-wal', 'snapshot.json', 'summary.md']
 const DEVICE_ONTOLOGY =
   '/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology'
 
 const argv = process.argv.slice(2)
 
+// 设备序列号不进仓库：优先 HONG_DEVICE，否则取 `hdc list targets` 的第一台。
+// 只在真的要访问设备时解析（--list / --restore 是纯本地操作，不需要设备）。
+let deviceSerial = process.env.HONG_DEVICE ?? ''
+
+function device() {
+  if (deviceSerial) return deviceSerial
+  let out = ''
+  try {
+    out = execFileSync(HDC, ['list', 'targets'], { encoding: 'utf8', timeout: 15000 })
+  } catch {
+    out = ''
+  }
+  const sn = out
+    .split('\n')
+    .map((s) => s.trim())
+    .find((l) => l && !/^\[?empty\]?$/i.test(l) && !/^error/i.test(l))
+  if (!sn) {
+    console.error('找不到设备：接上设备，或设置 HONG_DEVICE=<serial>')
+    process.exit(2)
+  }
+  deviceSerial = sn
+  return deviceSerial
+}
+
 function hdc(args) {
-  return execFileSync(HDC, ['-t', DEVICE, ...args], { encoding: 'utf8', timeout: 60000 })
+  return execFileSync(HDC, ['-t', device(), ...args], { encoding: 'utf8', timeout: 60000 })
 }
 
 function stamp() {

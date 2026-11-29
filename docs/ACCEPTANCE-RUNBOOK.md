@@ -18,6 +18,64 @@
 node scripts/acceptance.mjs            # 无设备会打印 SKIP: no device 并 exit 0
 ```
 
+## 0.5 端到端闸（一条命令，会红；与上面那份清单并存）
+
+上面那份是**隐私/传输专项**（交互式、手点为主）。要看「这一版装得上、跑得通、用户能感知到东西」，
+用端到端闸——默认非交互、覆盖不足不许绿、FAIL 一定红：
+
+```sh
+node scripts/e2e-acceptance.mjs                     # 默认非交互；有设备跑真机项
+node scripts/e2e-acceptance.mjs --interactive       # 手点项才问 p/f/u（默认不问，记 UNVERIFIED）
+node scripts/e2e-acceptance.mjs --min-coverage 80   # 覆盖阈值（百分比，默认 60）
+node scripts/e2e-acceptance.mjs --out /tmp/e2e      # 指定证据目录
+```
+
+**三段口径**（缺一段都不算端到端）：
+
+| 段 | 查什么 | 共几项 | 断言方式 |
+|---|---|---|---|
+| **装得上**（install） | 已安装、版本与 `AppScope/app.json5` 一致、API 26 三方匹配、files/payload/dsh-home 关键文件、`.api-key` 0600 | 6 | `bm dump` / `ls -ld` / `ls -lA` 的远端输出 |
+| **跑得通**（run） | 进程活着、4517 桥监听且 UID 归属应用、4518–4521 反向桥、bridge-status 与 pid 一致、本次启动日志无致命错误、`boot-report tools(N≥30)` | 6 | `/proc/net/tcp` 解析 + `bridge-status.json` + `bridge.log` 切片 |
+| **能感知**（perceive） | 卡片快照有内容/已注册/用户从卡片点开过、UI 树有输入框与发送键、界面有状态标记、会话已落盘；外加 2 条手点项 | 8 | `widget/*.json`、`card-metrics.jsonl`、`uitest dumpLayout`、`sessions/*.zstd` |
+
+**退出码**（写进 stdout / `result.json` / `report.md`）：
+
+| 码 | 含义 |
+|---|---|
+| `0` | 没有 FAIL 且 coverage ≥ 阈值 |
+| `1` | 至少一条 FAIL（**优先于覆盖率**：红比「覆盖不足」更要先看见） |
+| `2` | 没有 FAIL 但 coverage < 阈值（覆盖不足，不许算绿） |
+| `3` | 无设备（打印 `SKIP: no device`）；hdc 不可用同按 3 |
+
+**coverage = PASS / (PASS + FAIL + UNVERIFIED)**。UNVERIFIED 计入分母、不算分子：手点项（M1 一轮真实对话、
+M2 从卡片点开）默认 UNVERIFIED，读不到的证据、应用不在前台也都记 UNVERIFIED——**它们会拉低覆盖率，不会被静默算作通过**。
+
+**从统一入口走（推荐，CI/人同一条命令）**：
+
+```sh
+bash scripts/test.sh device    # = 端到端闸；透传退出码（0 绿 / 1 红 / 2 覆盖不足 / 3 无设备）
+```
+
+`device` 段现在就是这把闸（原 Hypium `ohosTest` 挪到 `bash scripts/test.sh ohosTest`）；
+`all` 里也会跑一次，但**无设备只记 skip，不挡整轮**；CI 只调 `unit`，本来就不受影响。
+无设备环境可用 `HDC=/usr/bin/true bash scripts/test.sh device` 复现 exit 3。
+
+**证据**：`~/Downloads/harmony-acceptance/<时间戳>/` 下的 `report.md`（分段表 + 每条判据/证据/明细）、
+`result.json`（机器可读的 checks/coverage/exitCode）、`bridge.log`、`ui-layout.json`、`widget-state.json` 等。
+**序列号只用于 `hdc -t`，不写进仓库与证据**。
+
+**边界与坑（写进脚本注释了，这里留摘要）**：
+
+- 唯一会改变设备状态的动作：应用不在运行/不在前台时 `aa start` 拉起并等 pid + bridge-status 都 running（最长 60s）。
+- `hdc shell` 的退出码**不是**远端命令的退出码（`ls 不存在` 远端 RC=1、hdc 仍 0）；判据一律读远端输出。
+- 共享设备可能被别的会话重启：采集后 pid 变了会重采进程/端口/bridge，避免把别人的重启判成 FAIL。
+- 已知良性日志：每次冷启动 mounted 之前有 1 条 `WebAssembly is not defined`（undici lazy，约 4ms 后自愈），
+  只记不判失败；mounted **之后**再出现 unhandled rejection 才 FAIL。
+
+**红证**（证明它会红，不是默认绿）：临时加一条「断言 `dsh-home/__e2e_red_proof__.txt` 存在」→ 实跑 exit 1
+（`coverage 18/21 = 85.7% ≥ 60%` 仍然 exit 1，证明 FAIL 优先），移除后复跑回 exit 0。台账：
+`~/Downloads/harmony-acceptance/RED-PROOF-final-2026-11-30T00-00/report.md`。
+
 ## 1. 九项与判定（照着打勾）
 
 | ID | 项 | 谁做 | PASS 判据 |

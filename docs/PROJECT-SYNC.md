@@ -86,7 +86,7 @@ Mac 上跑仓库里的 `scripts/sync-peer.mjs` 做对端：
 （跨读拼帧 / 一次读多帧 / 长度字段异常），协议在设备外也可测。
 
 **设备内 loopback 回归**（`entry/src/ohosTest/ets/test/ProjectSync.test.ets`，进
-`bash scripts/test.sh device`）：同一台设备上让接收端监听 127.0.0.1、发送端连过去跑完整流程，
+`bash scripts/test.sh ohosTest`）：同一台设备上让接收端监听 127.0.0.1、发送端连过去跑完整流程，
 断言文件数与**字节数**（staging 里写成空文件也能通过文件数断言，所以这里查 4096 与 22 字节）；
 第二条用例用错配对码，断言发送端抛错、接收端报「配对码不对」、目标目录**一个文件都没有**。
 这条测试是「协议两半真的能对上」的自动化证据，也是改传输层的回归网。

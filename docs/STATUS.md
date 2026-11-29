@@ -56,7 +56,7 @@
   工作区代码已全部通过测试，避免半成品长期悬挂所以先提交、再让它们只做验收。
 
 - **OS 集成工具已上设备：tools(38)（2026-11-28 18:5x，真机）**。
-  设备 `6MFGK26527000022` 的 `node.log` 实测 `tools(38)`，比上一版多 7 个系统工具：
+  设备 `<serial>` 的 `node.log` 实测 `tools(38)`，比上一版多 7 个系统工具：
   `sys_calendar_add` / `sys_calendar_list` / `sys_clipboard_read` / `sys_clipboard_write` /
   `sys_contact_pick` / `sys_open_app` / `sys_sms_compose`；审计日志 `dsh-home/brain/audit/system-actions.jsonl` 16 行。
   A 批（日历/剪贴板/打开应用/短信调起）已真机 PASS（`ec759b1` 的验收表）；
@@ -91,18 +91,18 @@
   修法：`pruneForeignPlatformPackages()` 的 doomed 列表加 6 项。**`@img/sharp-wasm32`(8.9MB) 故意保留**——
   darwin 原生删掉后，wasm 是 sharp 在设备上唯一可能跑通的路径，删了会让图片链路直接不可用（这个判断写在注释里）。
   验证：`assemble-payload.mjs` 输出「pruned 355 MB / stripped 61384 文件 / zip 96M」；
-  `scripts/deploy.sh 6MFGK26527000022` 构建→签名→安装→启动，Smoke PASS；
+  `scripts/deploy.sh <serial>` 构建→签名→安装→启动，Smoke PASS；
   设备 `node.log`：`tools(33)` 全在、`models: deepseek-official=2`；截图确认会话回放与模型回答正常。
   累计（两批合计）：payload zip 241MB → 96MB（−60%），HAP 388MB → 254MB（−35%）。
   **未验收**：设备侧首装解包耗时（需重装量）、图片/office 等依赖 sharp 的具体功能真机回归。
 
-- **真机部署 + K7 失败页补「设置」入口（2026-11-28 18:0x，平板 MLR-AL00，`6MFGK26527000022`）**。
+- **真机部署 + K7 失败页补「设置」入口（2026-11-28 18:0x，平板 MLR-AL00，`<serial>`）**。
   结论先行：**新构建已装到平板并启动成功（Smoke PASS）；K7 失败页现在有「配置 API Key / 设置」按钮，
   用户清空 key 后能自助回到设置——真机实拍确认应用可用（模型答「今天是2026年11月28日（此为模型回答）」）。**
   背景：上一轮真机验收记下「K7 的失败页只有重试/诊断信息，清 key 后用户无法自助恢复」。
   修法：`BootView` 失败态新增主按钮，失败原因命中 `api key/凭据/密钥/未配置` 时直接叫「配置 API Key」，
   否则叫「设置」；点击走 `refreshDiagnostics()` + `showSettings = true`，与「诊断信息」同一入口，不新增面板。
-  验证：`bash scripts/test.sh arkts` 76 文件通过；`bash scripts/deploy.sh 6MFGK26527000022` 构建+签名+安装+启动成功、
+  验证：`bash scripts/test.sh arkts` 76 文件通过；`bash scripts/deploy.sh <serial>` 构建+签名+安装+启动成功、
   Smoke PASS；`hdc snapshot_display` 实拍确认应用正常（会话回放、审批超时卡、模型回答都在）。
   **未验证**：失败页那条路径本身（要清 key 才能触发），按「不动用户凭据」原则留给下次验收或用户自己点。
 

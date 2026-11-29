@@ -14,7 +14,8 @@
 #   bash scripts/test.sh unit         # payload plugins (node --test)
 #   bash scripts/test.sh arkts        # ArkTS static check
 #   bash scripts/test.sh local        # LocalUnit tests (host-side, hvigor)
-#   bash scripts/test.sh device       # on-device Hypium tests (ohosTest)
+#   bash scripts/test.sh device       # 端到端验收闸（装得上/跑得通/能感知；无设备 exit 3）
+#   bash scripts/test.sh ohosTest     # on-device Hypium tests (ohosTest)
 #   bash scripts/test.sh ui "计划"    # AI visual verification (devecocli verify)
 #
 # Options:
@@ -27,7 +28,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
+# hdc 允许用环境变量覆盖：无设备模拟（HDC=/usr/bin/true）与非标准安装路径都要能跑；
+# 子进程（端到端闸 scripts/e2e-acceptance.mjs）读的是同一个 HDC 变量。
+HDC="${HDC:-/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc}"
+export HDC
 DEVECO_HOME=/Applications/DevEco-Studio.app/Contents
 export DEVECO_SDK_HOME="$DEVECO_HOME/sdk"
 export NODE_HOME="$DEVECO_HOME/tools/node"
@@ -393,6 +397,31 @@ suite_ui() {
   fi
 }
 
+# ---------------------------------------------------------------- e2e gate
+#
+# 单一入口里接上端到端闸 scripts/e2e-acceptance.mjs（段 = 装得上 / 跑得通 / 能感知）。
+# 退出码原样透传：0 绿 / 1 有 FAIL / 2 coverage<阈值 / 3 无设备。
+# 所以 `bash scripts/test.sh device` 可以被人和 CI 直接当闸用；无设备时它打印
+# `SKIP: no device` 并 exit 3，不假装绿。`all` 里也跑一次，但无设备只记 skip，
+# 不挡整轮（CI 只调 `unit`，本来也不受影响）。
+E2E_EXIT=0
+
+suite_e2e() {
+  say "端到端验收闸（装得上 / 跑得通 / 能感知）"
+  local log; log=$(mktemp)
+  node scripts/e2e-acceptance.mjs > "$log" 2>&1
+  E2E_EXIT=$?
+  grep -E '证据目录：|SKIP: no device|FAIL |coverage =|退出码' "$log" | sed 's/^/  /'
+  rm -f "$log"
+  case "$E2E_EXIT" in
+    0) ok "e2e（PASS）" ;;
+    1) bad "e2e（有 FAIL，见上）" ;;
+    2) bad "e2e（coverage 不足，不许算绿）" ;;
+    3) skip "e2e（无设备，SKIP: no device）" ;;
+    *) bad "e2e（异常退出码 $E2E_EXIT）" ;;
+  esac
+}
+
 # ---------------------------------------------------------------- main
 
 TARGETS=()
@@ -419,12 +448,18 @@ done
 
 for t in "${TARGETS[@]}"; do
   case "$t" in
-    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device ;;
+    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device; suite_e2e ;;
     unit)   suite_unit ;;
     tla)    suite_tla ;;
     arkts)  suite_arkts ;;
     local)  suite_local ;;
-    device) suite_device ;;
+    device|e2e)
+      suite_e2e
+      # 透传闸的退出码：绿 → 走正常 summary（exit 0）；1/2/3 → 原样返回，不假装通过。
+      [ "$E2E_EXIT" -eq 0 ] && { summary; exit 0; }
+      exit "$E2E_EXIT"
+      ;;
+    ohosTest) suite_device ;;
     ui)     suite_ui "$UI_PLAN" ;;
     *)      printf 'unknown target: %s\n' "$t" >&2; exit 2 ;;
   esac

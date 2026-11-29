@@ -68,6 +68,14 @@ opens = [r for r in rows if r.get("event") == "open"]
 widget = [r for r in opens if r.get("source") == "widget"]
 pushes = [r for r in rows if r.get("event") == "push"]
 
+# 来源分桶（2026-11-29 起）：widget / quickask / shortcut / share / icon。
+# 旧台账里的 `other` 保留为它自己的桶，不并进 icon——那是不同口径的证据。
+sources = {}
+for r in opens:
+    src = r.get("source") or "unknown"
+    sources[src] = sources.get(src, 0) + 1
+ordered = {k: sources[k] for k in sorted(sources, key=lambda s: (-sources[s], s))}
+
 def pct(num, den):
     return "n/a" if den == 0 else f"{num / den:.0%}"
 
@@ -79,6 +87,7 @@ payload = {
     "opens": len(opens),
     "opens_from_widget": len(widget),
     "opens_other": len(opens) - len(widget),
+    "open_sources": ordered,
     "pushes": len(pushes),
     "card_open_share": share,
     "open_rate_per_refresh_upper_bound": per_refresh,
@@ -88,6 +97,7 @@ if MODE == "--json":
 else:
     print(f"台账行数 {len(rows)}")
     print(f"  全部 App 打开          {len(opens):>3}   其中从卡片 {len(widget)}，非卡片 {len(opens) - len(widget)}")
+    print("  按来源： " + " / ".join(f"{k} {v}" for k, v in ordered.items()))
     print(f"  内容变化送达桌卡次数   {len(pushes):>3}   ← 分母是**上界**：真曝光拿不到")
     print(f"\n  1) 卡片打开占比        {share:>6}   （可信，用这个汇报）")
     print(f"  2) 每次刷新打开率      {per_refresh:>6}   （只作趋势参考，别拿它判卡片有效性）")

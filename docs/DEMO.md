@@ -1,13 +1,13 @@
 # 产品演示脚本（HarmonyGo OS 级能力）
 
 > 用途：每次把成品交给朱之前，照着这份跑一遍，确保**装得上 / 跑得通 / 能感知**。
-> 每项写清：前置、操作、期望、失败时看哪里。演示用设备 `6MFGK26527000022`（MLR-AL00）。
+> 每项写清：前置、操作、期望、失败时看哪里。演示用设备 `<serial>`（MLR-AL00）。
 
 ## 0. 装得上（每次构建必过）
 
 ```bash
 cd /Users/apple/dshharmony
-bash scripts/deploy.sh 6MFGK26527000022     # 构建 → 签名 → 安装 → 启动
+bash scripts/deploy.sh <serial>     # 构建 → 签名 → 安装 → 启动
 ```
 
 - 期望：`Smoke: PASS`；HAP ≈267 MB。

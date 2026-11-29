@@ -127,13 +127,18 @@ import { common, Want } from '@kit.AbilityKit'
 | `app.open` 白名单 | **PASS** | `com.huawei.hmos.settings` 打开设置（截图）；`com.huawei.settings` 被 `E_NOT_ALLOWED` 拒绝（审计） |
 | 审计日志 | **PASS** | `dsh-home/brain/audit/system-actions.jsonl` 16 行，含 at/tool/method/params/ok/ms/error；剪贴板只记字符数 |
 | 权限拒绝不崩 | **PARTIAL** | 日历权限弹窗出现并允许；拒绝路径未单独实测（同类审批拒绝已验证 `SYS_DENIED` 且应用存活） |
-| `contact.pick` 联系人选择器（零权限） | **FAIL（部分：只调起，未验证选中回传）** | 模型「帮我看看张三的电话号码」→ `sys_contact_pick` → 系统「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）；平板通讯录为空（`没有联系人`），取消返回 `picked:0`——审计只有 `{"tool":"sys_contact_pick","ok":true,"ms":23897}`，`ok` 只证明调用完成，**不代表选中**；新建联系人的 UI 被并发验收抢焦点，未完成「选人 → 电话回传」 |
+| `contact.pick` 联系人选择器（零权限） | **PASS**（2026-11-30 00:06；git `46c28e9`+dirty / HAP 1.1.0(1010000) / `updateTime` 2026-11-30 00:02:32；验收后 HEAD 于 00:13 前进到 `3c95763`＝并行线提交，**未重装**，设备 `updateTime`/pid/boot 均未变——对账时 HEAD 对不上是正常的，二进制锚是 `updateTime`） | **两份证据同时在场**：① `uitest dumpLayout` 里工具行展开原文 **`已选择 1 位联系人：张三`** + `{"picked":1,"contacts":[{"name":"张三","phone":"13800138000"}]}`（[tool-output.json](evidence/contact-pick-20261130-0006-tool-output.json)、[tool-output.jpg](evidence/contact-pick-20261130-0006-tool-output.jpg)），模型回复「张三的电话是 **13800138000**。这个号码是你在联系人里选的这一位」（[reply.jpg](evidence/contact-pick-20261130-0006-reply.jpg)）；② 审计第 28 行 `{"at":"2026-11-29T16:06:27.054Z","tool":"sys_contact_pick","method":"contact.pick","params":{},"ok":true,"ms":65839}`。picker 侧：`已选 (0/1)` → 点「张三」行 → **`已选 (1/1)`** → 完成（[picker-1of1.json](evidence/contact-pick-20261130-0006-picker-1of1.json)）；dsh 会话 durable 日志同一条 `tool/result` 带同样 JSON（[session-excerpt.jsonl](evidence/contact-pick-20261130-0006-session-excerpt.jsonl)，session `31554ab3…`）。**前置**：平板原本**没有用户联系人**（只有系统「华为消费者服务热线」），本轮用联系人 App 新建测试联系人「张三 / 13800138000」，验后已删除、设备还原；完整命令/复跑清单/坑见 [contact-pick-20261130-0006.log](evidence/contact-pick-20261130-0006.log)。旧 FAIL 的原因（通讯录无用户联系人 + 新建 UI 被并行验收抢焦点）已在同文件 §5 对照 |
 | 无障碍通知监听 | **FAIL（系统不列第三方服务）** | 扩展已注册（`bm dump`：`NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`），`accessibility_config.json` 也补了 `accessibilityAbilityTypes`/超时字段并重装；但 HarmonyOS 7.0.0.111 的「设置 → 关怀和无障碍」**没有第三方无障碍服务列表**（底部只有听觉辅助/交互控制），设置搜索 `HarmonyGo` 只出现应用页——用户没有可点的开启入口，`dsh-home/notifications.jsonl` 未生成。证据：`s5/s6/s8/s12.jpeg`（设置各段）与 `s7.jpeg`（搜索） |
 | 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
 | 触发器引擎：日历规则 | **PASS**（2026-11-28 真机） | 规则 `calendar-soon`（calendar 30 分钟内 → notify）启用后，用 `sys_calendar_add` 建 19:28–19:58「日历触发验收」；引擎 19:16:37 触发：审计 `{"tool":"trigger","rule":"calendar-soon","match":"日历触发验收","action":"notify","ok":true,"ms":3,"result":{"text":"日历触发验收 还有 11 分钟"}}`，`triggers-state.json` 记 `calendar-soon:1795864597181`；此后两轮轮询（≥2 min）**未重复触发**（同规则 30 分钟冷却生效）。通知卡片未观察到：触发时应用在前台，`Notify.needsYou` 按设计静默；后台时段进程被系统挂起、引擎不轮询（见 STATUS 同日条）。 |
 
 | 服务卡片 2×2（Form Kit） | **PASS**（2026-11-28 平板 MLR-AL00） | 搜索「HarmonyGo」→「卡片」→ 添加至桌面：卡片显示状态灯 + 40 字摘要 + 更新时间（[card-idle.jpg](images/os/card-idle.jpg)）。三个回合验证刷新：19:14 / 19:18 / 19:19 摘要随回合结束更新；19:20 一个长回合切到「● 正在跑」蓝色状态（[card-running.jpg](images/os/card-running.jpg)），19:23 回合结束回到「空闲」并换新摘要。卡片 `updateEnabled:false`、`updateDuration:0`，只有 App 状态变化推 `formProvider.updateForm`，无定时刷新。**2026-11-29 摘要选句修正**：卡片不再截整条回答的前 40 字（会截到「先说清楚一件事…」开场白），改为 `Index.summaryLine()` 逐行挑选——剥 markdown、跳 <8 字与纯标题、跳「先说清楚/首先/让我/好的/我来/下面/以下是」开头，优先取含「结论/已完成/已修/PASS/结果」的行，都没有才取第一行有效文本；通知正文同源。对比：[修前](images/os/card-misleading-2026-11-29.jpeg) / [修后](images/os/card-fixed-2026-11-29.jpeg) / [并排](images/os/card-before-after-2026-11-29.jpeg) |
 | 意图框架 `HarmonyGoQuickAsk` | **FAIL（入口缺失，等价通道未接产品）** | 声明已进包并可见：`bm dump -n com.qtepp.harmonygo` 含 metadata `ohos.insight.intent` → `$profile:insight_intent`，`insight_intent.json` 绑定 EntryAbility（foreground），执行器实现 `onExecuteInUIAbilityForegroundMode` 并把文本推进 `QuickAskInbox`。**但本机没有可调起该意图的系统入口**：`hidumper -ls` / `samgr_dump` 无 InsightIntent 服务，`/system/bin` 无意图调试命令，debug 签名直装不在意图框架调试白名单（forum 实测同类报 `1000101101`），小艺只认预置垂域意图、不接受自定义 `HarmonyGoDomain`。**同一条预填链路已用等价 want 验证 PASS**：`aa start ... --ps quickAskText 帮我记一下明天下午三点开会` → App 被拉起、输入框预填该句、未自动发送（[quickask-prefill.jpg](images/os/quickask-prefill.jpg)）。缺：意图框架调试白名单/AGC 注册 + 一个能触发自定义意图的系统入口（或改用预置垂域意图） |
+
+> **§9 记账约定（2026-11-30 加）：** 每条真机验收行都要带「git short SHA（+是否有未提交改动）/ HAP `versionCode` / `updateTime`」。
+> `git rev-parse --short HEAD` 单独不够——设备上跑的常常是「HEAD + 工作区未提交改动」的构建；
+> HAP 的 `versionCode` + `updateTime`（`bm dump -n <bundle>` 取）才是同一二进制的锚。
+> `contact.pick`（§9:130）是首条按此格式补记的行。
 
 **验收中修掉的真问题**（都写进了代码注释）：
 
@@ -232,11 +237,11 @@ C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭�
 | 原写法 | 现判定 | 为什么 |
 |---|---|---|
 | 调起 PASS / 预填 BLOCKED（短信） | **FAIL** | 用户要的是"发一条预填好的短信"，不是"看到一个短信列表" |
-| 调起 PASS / 选中未验（联系人） | **FAIL** | 用户要的是"拿到那个人的电话"，不是"看到选择器弹出来" |
+| 调起 PASS / 选中未验（联系人，2026-11-28） | **FAIL**（已补齐：2026-11-30 改判 **PASS**，见 §9:130） | 用户要的是"拿到那个人的电话"，不是"看到选择器弹出来" |
 | 等价 want 通道 PASS（意图） | **FAIL** | 通道能跑不等于用户能触发；产品入口不存在就是没做成 |
 | 扩展已注册（无障碍） | **FAIL** | 注册不等于可用，用户没有开关就永远收不到通知 |
 
-**只有整条链路走通才写 PASS。** 已 PASS 的六项（日历读写 / 剪贴板双向 / 打开白名单应用 / 剪贴板触发器 / 日历触发器 / 服务卡片 2×2）是端到端验过的。
+**只有整条链路走通才写 PASS。** 已 PASS 的七项（日历读写 / 剪贴板双向 / 打开白名单应用 / **联系人选择回传** / 剪贴板触发器 / 日历触发器 / 服务卡片 2×2）是端到端验过的。
 
 ## 11. 安全审查（HostBridge，2026-11-28 代码复核）
 
