@@ -102,6 +102,10 @@ export class NodeHost {
       if (!fs.accessSync(dshHome)) {
         fs.mkdirSync(dshHome)
       }
+      // 2026-11-29（陈景翀全权授权）：技能根目录 + 内置技能。
+      // dsh-skill-filesystem 按 rank 400 扫描 <dshHome>/skills，watch=true → 放进去就生效。
+      // 鸿的文件工具进不了 dsh-home（工作区之外），所以只能由 App 侧写。
+      this.ensureSkills(dshHome)
       if (!fs.accessSync(tmp)) {
         fs.mkdirSync(tmp)
       }
@@ -249,6 +253,32 @@ export class NodeHost {
    * up but the TCP listener is not accepting yet (observed several seconds
    * on-device). Each attempt gets a fresh socket; ~16s total budget.
    */
+  /**
+   * 确保 <dshHome>/skills 存在，并把内置技能写进去（已存在则不覆盖，用户改过的保留）。
+   * 技能 = <name>/SKILL.md，YAML frontmatter 必填 name + description。
+   */
+  private ensureSkills(dshHome: string): void {
+    try {
+      const skillsRoot = `${dshHome}/skills`
+      if (!fs.accessSync(skillsRoot)) {
+        fs.mkdirSync(skillsRoot)
+      }
+      // 内置技能 1：设备自检 —— 鸿能自己回答「我现在能做什么」
+      const checkDir = `${skillsRoot}/device-check`
+      if (!fs.accessSync(checkDir)) {
+        fs.mkdirSync(checkDir)
+      }
+      const checkFile = `${checkDir}/SKILL.md`
+      if (!fs.accessSync(checkFile)) {
+        const f = fs.openSync(checkFile, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+        fs.writeSync(f.fd, BUILTIN_SKILL_DEVICE_CHECK)
+        fs.closeSync(f)
+      }
+    } catch (error) {
+      // 技能写入失败不阻塞启动
+    }
+  }
+
   /**
    * 写一份「设备当前状态」到工作区（每次启动覆盖）。
    * 端侧独有的信息：剪贴板、时间。读不到就静默跳过——采集失败不该让启动失败。
@@ -490,4 +520,33 @@ const HONG_DEVICE_IDENTITY: string = `# 我是鸿（这台设备上的助手）
 8. **刹车和产能同等重要。** 发短信、对外发布、改设置——先问。**控制权永远在用户手里。**
 
 **最后一条也是最重要的**：以上八条随时可以被用户的新判断推翻。**不要把它们当教条，当坐标系。**
+`
+
+
+/**
+ * 内置技能：设备自检。
+ * 为什么内置：鸿没有 shell，用户第一次不知道该问什么；这个技能让它能自查设备状态。
+ */
+const BUILTIN_SKILL_DEVICE_CHECK: string = `---
+name: device-check
+description: 检查这台设备当前的状态——时间、剪贴板、今天的日程、鸿记住了什么。当用户问「你能做什么」「现在什么情况」「今天有什么安排」时使用。
+whenToUse: 用户问设备状态、今天日程、剪贴板内容，或第一次使用时想了解鸿能做什么。
+---
+
+# 设备自检
+
+按顺序做三件事，把结果合成一段话回答用户：
+
+1. **读快捷快照**：工作区的 DEVICE-STATE.md（App 启动时写入，含时间/剪贴板/今日日程数）。
+2. **要最新就调工具**：clipboard.read（剪贴板现在有什么）、calendar.list（今天的日程明细）。
+3. **看自己记得什么**：ontology 的 list 动作（pinned + 最近 10 条）。
+
+## 回答格式
+
+短。三行以内：
+- 现在几点
+- 今天几件事（有就列最近的）
+- 我记住了你什么（0 条就说「还没记住什么」）
+
+**不要**罗列工具名，不要解释机制，用户只想知道「现在什么情况」。
 `
