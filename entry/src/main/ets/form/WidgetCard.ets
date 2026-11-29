@@ -6,6 +6,11 @@
  * accent colour is chosen by status (green idle / blue running / amber
  * approval). It deliberately shows no message body beyond the sanitized
  * 40-character summary and no path, session id or credential.
+ *
+ * The whole card is one `FormLink` with a `router` action, so tapping it opens
+ * the app (EntryAbility) instead of doing nothing. `FormLink` is the interaction
+ * primitive for static widgets (`isDynamic: false` in form_config.json) and
+ * needs the explicit bundle/module/ability triple — the system does not infer it.
  */
 @Entry
 @Component
@@ -16,46 +21,55 @@ struct WidgetCard {
   @LocalStorageProp('accent') accent: string = '#16A34A'
 
   build() {
-    Column() {
-      Row() {
-        Text('HarmonyGo')
-          .fontSize(12)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#6B7280')
-        Blank()
+    FormLink({
+      action: 'router',
+      bundleName: 'com.qtepp.harmonygo',
+      moduleName: 'entry',
+      abilityName: 'EntryAbility'
+    }) {
+      Column() {
         Row() {
-          Circle({ width: 6, height: 6 }).fill(this.accent)
-          Text(this.statusLabel)
-            .fontSize(11)
-            .fontColor(this.accent)
-            .margin({ left: 4 })
+          Text('HarmonyGo')
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#6B7280')
+          Blank()
+          Row() {
+            Circle({ width: 6, height: 6 }).fill(this.accent)
+            Text(this.statusLabel)
+              .fontSize(11)
+              .fontColor(this.accent)
+              .margin({ left: 4 })
+          }
         }
+        .width('100%')
+
+        Text(this.summary)
+          .fontSize(14)
+          .fontColor('#111827')
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .lineHeight(19)
+          .margin({ top: 8 })
+          .width('100%')
+          .layoutWeight(1)
+
+        Text(this.updatedLabel)
+          .fontSize(9)
+          .fontColor('#9CA3AF')
+          .width('100%')
+          .maxLines(1)
       }
       .width('100%')
-
-      Text(this.summary)
-        .fontSize(14)
-        .fontColor('#111827')
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .lineHeight(19)
-        .margin({ top: 8 })
-        .width('100%')
-        .layoutWeight(1)
-
-      Text(this.updatedLabel)
-        .fontSize(9)
-        .fontColor('#9CA3AF')
-        .width('100%')
-        .maxLines(1)
+      .height('100%')
+      .padding(12)
+      .alignItems(HorizontalAlign.Start)
+      .justifyContent(FlexAlign.Start)
+      .backgroundColor('#F9FAFB')
+      .borderRadius(16)
+      .border({ width: 1, color: '#E5E7EB' })
     }
     .width('100%')
     .height('100%')
-    .padding(12)
-    .alignItems(HorizontalAlign.Start)
-    .justifyContent(FlexAlign.Start)
-    .backgroundColor('#F9FAFB')
-    .borderRadius(16)
-    .border({ width: 1, color: '#E5E7EB' })
   }
 }
