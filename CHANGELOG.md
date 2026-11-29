@@ -55,6 +55,12 @@
   同时修复无 config 时 `Config()` 返回 undefined 导致 `setInterval` 1 ms 空转。
   真机复验：19:16:37 触发一次（审计 + state），随后两轮轮询无重复（30 分钟冷却）。
 
+- **服务卡片摘要改取结论句（2026-11-29，真机验证）**：卡片原先截整条回答的前 40 字，会截到
+  模型开场白（「先说清楚一件事…」）。新增 `Index.summaryLine()` 逐行挑选：剥 markdown、跳过短行/
+  标题/开场白，优先含「结论/已完成/已修/PASS/结果」的行，否则取第一行有效文本；桌面卡片与通知
+  正文共用。布局与 `WidgetState` 落盘格式未变。真机截图：
+  `docs/images/os/card-fixed-2026-11-29.jpeg`（并排 `card-before-after-2026-11-29.jpeg`）。
+
 ### 构建与体积
 
 - **载荷剪枝第二批：删 macOS/Windows 原生 prebuild（2026-11-28，真机验证）**。第一批按扩展名删了源码/类型/map，

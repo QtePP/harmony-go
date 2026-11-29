@@ -471,7 +471,7 @@ struct Index {
     this.sessions = await this.store.list(this.currentProjectId)
     await this.restoreLatest()
     // First paint of the desktop card: latest answer + idle.
-    this.publishWidget('idle', this.latestAssistantText())
+    this.publishWidget('idle', this.cardSummary())
 
     this.host.client.onEvent = (payload: SessionEventPayload) => {
       this.handleEvent(payload)
@@ -479,7 +479,7 @@ struct Index {
     this.host.client.onStatus = (payload: SessionStatusPayload) => {
       if (payload.sessionId === this.currentId && payload.status !== undefined) {
         this.running = payload.status === 'running'
-        this.publishWidget(this.running ? 'running' : 'idle', this.running ? undefined : this.latestAssistantText())
+        this.publishWidget(this.running ? 'running' : 'idle', this.running ? undefined : this.cardSummary())
       }
     }
     this.host.acp.onUpdate = (payload: AcpUpdatePayload) => {
@@ -1064,15 +1064,82 @@ struct Index {
     return ''
   }
 
-  /** First line of the newest answer, used as a notification body. */
+  /**
+   * The one line the desktop card and notifications show.
+   *
+   * The card used to take the whole answer and let WidgetState clip 40 chars,
+   * which landed on the model's preamble ("先说清楚一件事…") and read like the
+   * app was broken. Pick an informative line instead: strip markdown, skip
+   * short lines, separators, headings and openers, prefer a line that carries
+   * a conclusion word, and fall back to the first usable line.
+   */
+  private cardSummary(): string {
+    return this.latestAnswerLine()
+  }
+
+  /** Best line of the newest answer, used by the card and notification body. */
   private latestAnswerLine(): string {
     for (let index = this.messages.length - 1; index >= 0; index--) {
       const message = this.messages[index]
       if (message.role === Role.ASSISTANT && message.text.trim().length > 0) {
-        return message.text.trim().split('\n')[0]
+        return Index.summaryLine(message.text)
       }
     }
     return ''
+  }
+
+  private static summaryLine(text: string): string {
+    const lines = text.split('\n')
+    let fallback = ''
+    let preferred = ''
+    for (let index = 0; index < lines.length; index++) {
+      const raw = lines[index].trim()
+      if (raw.length === 0) {
+        continue
+      }
+      const line = Index.cleanSummaryLine(raw)
+      if (line.length < 8) {
+        continue
+      }
+      if (raw.startsWith('#') && line.length < 16) {
+        continue
+      }
+      if (Index.isSummaryOpener(line)) {
+        continue
+      }
+      if (preferred.length === 0 && Index.hasSummaryConclusion(line)) {
+        preferred = line
+      }
+      if (fallback.length === 0) {
+        fallback = line
+      }
+      if (preferred.length > 0) {
+        break
+      }
+    }
+    return preferred.length > 0 ? preferred : fallback
+  }
+
+  private static cleanSummaryLine(raw: string): string {
+    let line = raw
+    line = line.replace(/^#{1,6}\s*/, '')
+    line = line.replace(/^[>\-*+]\s+/, '')
+    line = line.replace(/^\d+[.、)]\s*/, '')
+    line = line.replace(/`([^`]*)`/g, '$1')
+    line = line.replace(/\*\*|__|~~/g, '')
+    line = line.replace(/\|/g, ' ')
+    line = line.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    line = line.replace(/\s+/g, ' ').trim()
+    return line
+  }
+
+  private static isSummaryOpener(line: string): boolean {
+    return /^(先说清楚|首先|让我|好的|我来|下面|以下是)/.test(line)
+  }
+
+  private static hasSummaryConclusion(line: string): boolean {
+    return line.indexOf('结论') >= 0 || line.indexOf('已完成') >= 0 || line.indexOf('已修') >= 0 ||
+      line.indexOf('PASS') >= 0 || line.indexOf('结果') >= 0
   }
 
   private async send(text: string, attachPaths: string[]): Promise<void> {
@@ -1530,7 +1597,7 @@ struct Index {
         this.append(new ChatMessage(newSessionId(), Role.SYSTEM, `回合结束：${stop}`, '结束'))
       }
       this.settlePersist()
-      this.publishWidget('idle', this.latestAssistantText())
+      this.publishWidget('idle', this.cardSummary())
       this.flagSwitchedTurn()
       if (stop !== 'cancelled') {
         // A cancelled turn was the user's own decision; only an answer they
@@ -1571,7 +1638,7 @@ struct Index {
       // vanished on the next launch, leaving a question with no answer and no
       // explanation of why.
       this.settlePersist()
-      this.publishWidget('idle', this.latestAssistantText())
+      this.publishWidget('idle', this.cardSummary())
     }
   }
 

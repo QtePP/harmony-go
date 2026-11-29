@@ -7,6 +7,19 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **服务卡片摘要选句修正：桌面从「开场白」变「结论句」（2026-11-29 10:38，平板 MLR-AL00）**。
+  问题：桌面 2×2 卡片显示「先说清楚一件事：这个设备上无法运行 …」，用户以为 App 坏了
+  （修前截图 `docs/images/os/card-misleading-2026-11-29.jpeg`）。根因：`latestAssistantText()`
+  把**整条** assistant 回答交给 `WidgetState`，后者截前 40 字——恰好是模型的开场白，不是结论。
+  修法：新增 `Index.summaryLine()`（`cardSummary()` 与通知体共用）逐行挑选——剥 markdown 标记、
+  跳短于 8 字的行与纯标题、跳「先说清楚/首先/让我/好的/我来/下面/以下是」开头，优先含
+  「结论/已完成/已修/PASS/结果」的行，都没有才回退第一行有效文本；`publishWidget` 的 summary
+  与 `latestAnswerLine()` 都改用它。卡片布局/尺寸与 `WidgetState` 落盘格式未动。
+  真机：重新部署后（HAP 重装会把桌面卡片移除）在卡片库重新添加，发一轮「开场白 + 结论」的
+  回答，桌面卡片显示 **「结论：服务卡片摘要已修复」**；`widget/state.json` 的 summary 同值。
+  截图：`docs/images/os/card-fixed-2026-11-29.jpeg`，并排对比
+  `docs/images/os/card-before-after-2026-11-29.jpeg`。
+
 - **触发器引擎 C 批补验：日历规则 PASS（2026-11-28 19:16，平板 MLR-AL00）**。
   设备在 19:0x 仍被另一会话的无障碍验收占用（Settings→无障碍快捷键），到 19:11 才回到桌面；
   19:12 起把应用拉回前台等轮询，**8 分钟没有任何 trigger 行**——不是时机问题。用 `hdc fport`
