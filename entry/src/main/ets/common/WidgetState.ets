@@ -230,6 +230,17 @@ export class WidgetState {
   }
 
   /**
+   * DEVICE-STATE.md 里「今天的日程」这一行是不是「读不到」的第三态。
+   *
+   * 前缀判断只在这一处：第三态的文案以后还会变（`（未授权，读不到）` 是 2026-11-30 的写法，
+   * 更早是 `（读不到，可能没给日历权限）`），散在各调用点写死前缀时必有一处漏改——
+   * 本次就是 `readTodayEventsLabel` 改了、`guessQuestion` 没改。
+   */
+  static isUnavailableLabel(body: string): boolean {
+    return body.startsWith('（未授权') || body.startsWith('（读不到')
+  }
+
+  /**
    * 读 DEVICE-STATE.md 里的「今天的日程」那一行（同步，给卡片用）。
    * 文件由 NodeHost 启动时写（异步读 cal），这里只做字符串提取——不在卡片里做异步。
    */
@@ -248,7 +259,7 @@ export class WidgetState {
       if (body === '无' || body === '') {
         return ''
       }
-      if (body.startsWith('（未授权') || body.startsWith('（读不到')) {
+      if (WidgetState.isUnavailableLabel(body)) {
         return ''
       }
       return `今天 ${body}`
@@ -276,7 +287,7 @@ export class WidgetState {
         const eventLine = text.split('\n').find((l: string) => l.startsWith('- 今天的日程：'))
         if (eventLine !== undefined) {
           const body = eventLine.substring('- 今天的日程：'.length).trim()
-          if (body !== '无' && body.length > 0 && !body.startsWith('（读不到')) {
+          if (body !== '无' && body.length > 0 && !WidgetState.isUnavailableLabel(body)) {
             return '今天剩下的安排是什么？'
           }
         }
