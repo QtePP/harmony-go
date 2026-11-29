@@ -4,6 +4,7 @@ import { fileIo as fs } from '@kit.CoreFileKit'
 import { util } from '@kit.ArkTS'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
+import { importSharedSkill, SkillImportStatus } from './SkillImport'
 
 export type ShareListener = (text: string, imagePath: string, imageName: string) => void
 
@@ -63,15 +64,39 @@ export class ShareInbox {
       const err = error as BusinessError
       hilog.warn(0x0000, 'ShareInbox', 'getSharedData miss: %{public}d %{public}s',
         err.code === undefined ? 0 : err.code, err.message === undefined ? '' : err.message)
-      return
+      // Plain launches land here and fall through to the empty check below.
     }
     if (text.length === 0 && imagePath.length === 0) {
       return
     }
+    // Additive only: a shared SKILL.md installs a skill under
+    // <filesDir>/dsh-home/skills, everything else returns without touching disk.
+    // The prefill below is unchanged either way — the composer still gets the
+    // text, which is what a user sharing a loose document expects.
+    ShareInbox.installSkill(text, context)
     ShareInbox.pendingText = text
     ShareInbox.pendingImagePath = imagePath
     ShareInbox.pendingImageName = imageName
     ShareInbox.deliver()
+  }
+
+  /**
+   * The skill half of a share: install when the text is a SKILL.md, do nothing
+   * otherwise. Never throws — a failed install must not cost the user the
+   * prefill that shares have always had.
+   */
+  private static installSkill(text: string, context: common.UIAbilityContext): void {
+    try {
+      const outcome = importSharedSkill(context.filesDir, text)
+      if (outcome.status === SkillImportStatus.NONE) {
+        return
+      }
+      hilog.info(0x0000, 'ShareInbox', 'skill %{public}s %{public}s %{public}s',
+        outcome.name, `${outcome.status}`,
+        outcome.path.length > 0 ? outcome.path : outcome.detail)
+    } catch (error) {
+      hilog.warn(0x0000, 'ShareInbox', 'skill import failed: %{public}s', `${error}`)
+    }
   }
 
   private static deliver(): void {

@@ -3,6 +3,7 @@ import officePreviewTest from './OfficePreview.test';
 import contextLedgerTest from './ContextLedger.test';
 import localGateTest from './LocalGate.test';
 import turnDetailTest from './TurnDetail.test';
+import skillPayloadTest from './SkillPayload.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -10,4 +11,5 @@ export default function testsuite() {
   contextLedgerTest();
   localGateTest();
   turnDetailTest();
+  skillPayloadTest();
 }
