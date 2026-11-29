@@ -161,3 +161,9 @@
   sleep 3; "$HDC" -t $S shell "timeout 4 hilog" | grep -E 'Ability opened source=widget|QuickAskInbox'
   ```
   判据：同一次事件里既有 `Ability opened source=widget` 又有 `QuickAskInbox: delivered to page`。
+
+- **2026-11-30 00:30 补记（复核后收口）**：`contact-pick` 复核指出我引的 hilog 行**已被缓冲区轮转、不可复跑**
+  （`hilog -x` 最早只到 00:15:15）。我独立复算了更硬的锚，并写进 `evidence.md`：
+  台账两行 `1795968562779 source=icon` / `1795968565070 source=quickask` 只可能由 `3c95763` 写出
+  （`46c28e9` 里 `openSource` 计数 0、`'icon'` 计数 0，只有 `recordOpen(widget|other)`）。
+  → **对账口径：二进制锚 `updateTime 1795968152535` ⇔ 源码 `3c95763` ⇔ 台账这两行；hilog 只当当场读数，不当档案。**

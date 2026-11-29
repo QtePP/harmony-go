@@ -47,3 +47,34 @@ hilog：
   （逐页 `uitest dumpLayout` 扫 `id/key` 无 `CardsView_CardFrame_com.qtepp*`）。
 - 两处是同一个 form / 同一个 `FormLink`；本证据证明的是这条链路，**不主张「桌面页上的那张卡已验证」**。
 - 重量装会移除卡片；要把卡放回桌面：长按桌面空白 → 卡片 → 搜 `HarmonyGo` → 添加至桌面。
+
+## 2026-11-30 00:30 补记：hilog 会轮转 → 持久锚改用「台账两行 + updateTime」
+
+`contact-pick` 复核时发现 `hilog -x` 已被轮转（最早只到 00:15:15，`QuickAskInbox` 命中 0），
+且 App 进程已退出——**我那三条 hilog 行不能随时复跑**（它们是当场读数，不是档案）。
+台账不会轮转，所以改用两条**任何时刻都能复读**的设备侧锚：
+
+```bash
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
+"$HDC" -t $S shell "grep -E '1795968562779|1795968565070' $P/card-metrics.jsonl"
+# {"ts":1795968562779,"event":"open","source":"icon"}      ← 2026-11-30 00:09:22
+# {"ts":1795968565070,"event":"open","source":"quickask"}  ← 2026-11-30 00:09:25
+```
+
+为什么这两行只可能由 `3c95763` 的代码写出（已独立复算）：
+
+```bash
+git show 46c28e9:entry/src/main/ets/entryability/EntryAbility.ets | grep -c openSource   # 0
+git show 46c28e9:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "'icon'"     # 0
+git show 3c95763:entry/src/main/ets/entryability/EntryAbility.ets | grep -c openSource   # 2（第100行调用 + 第109行声明）
+git show 3c95763:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "'icon'"     # 1
+```
+`46c28e9` 只有 `recordOpen(fromWidget ? 'widget' : 'other')`（第 88 行），**写不出** `icon` / `quickask` 这两个桶。
+
+所以完整对账口径（写死，别再漂）：
+- **二进制锚**：HAP `1.1.0(1010000)` + `updateTime 1795968152535`（= 2026-11-30 00:02:32，我这次 deploy）
+- **源码内容**：`3c95763`（构建时这 3 个 `entry/**` 文件还未提交，现已入库）
+- **台账锚**：上面两行（`source=icon` / `source=quickask`）
+- **hilog 行**（`Ability opened source=widget` / `QuickAskInbox: delivered to page, len=10`）：**当场读数**，缓冲区会滚掉，不当档案用
+- HEAD 之后 → `3aa7d7c`（另一条线的补提交，父 `3c95763`），**未重装**；HEAD 与二进制不对上是正常的
