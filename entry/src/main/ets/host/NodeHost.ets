@@ -254,8 +254,14 @@ export class NodeHost {
    * on-device). Each attempt gets a fresh socket; ~16s total budget.
    */
   /**
-   * 确保 <dshHome>/skills 存在，并把内置技能写进去（已存在则不覆盖，用户改过的保留）。
+   * 确保 <dshHome>/skills 存在，并把内置技能写进去。
    * 技能 = <name>/SKILL.md，YAML frontmatter 必填 name + description。
+   *
+   * 为什么不是「文件不存在才写」：那样设备装过一次旧版之后，改技能正文永远不生效
+   * （实测踩过）。现在每个技能带一个 version，已写入的版本记在 <skills>/.skills-version；
+   * 版本不一致、或文件被用户删了，才覆盖那一个 SKILL.md。版本文件缺失（第一次升级的
+   * 既有安装）→ 空表 → 三个技能全部重写一次。
+   * 不用 mtime：App 重装/系统改时间都会变，不可靠。
    */
   private ensureSkills(dshHome: string): void {
     try {
@@ -263,21 +269,28 @@ export class NodeHost {
       if (!fs.accessSync(skillsRoot)) {
         fs.mkdirSync(skillsRoot)
       }
+      const versionPath = `${skillsRoot}/${SKILLS_VERSION_FILE}`
+      const installed = this.readSkillVersions(versionPath)
       // 内置技能 1：设备自检 —— 鸿能自己回答「我现在能做什么」
-      const checkDir = `${skillsRoot}/device-check`
-      if (!fs.accessSync(checkDir)) {
-        fs.mkdirSync(checkDir)
-      }
-      const checkFile = `${checkDir}/SKILL.md`
-      if (!fs.accessSync(checkFile)) {
-        const f = fs.openSync(checkFile, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
-        fs.writeSync(f.fd, BUILTIN_SKILL_DEVICE_CHECK)
-        fs.closeSync(f)
-      }
       // 内置技能 2：每日简报 —— 「今天有什么安排」不用再教一遍
-      this.writeBuiltinSkill(skillsRoot, 'daily-brief', BUILTIN_SKILL_DAILY_BRIEF)
       // 内置技能 3：剪贴板助手 —— 「看看这个」直接能处理
-      this.writeBuiltinSkill(skillsRoot, 'clipboard-help', BUILTIN_SKILL_CLIPBOARD_HELP)
+      const specs: BuiltinSkillSpec[] = [
+        { name: 'device-check', version: BUILTIN_SKILL_DEVICE_CHECK_VERSION, content: BUILTIN_SKILL_DEVICE_CHECK },
+        { name: 'daily-brief', version: BUILTIN_SKILL_DAILY_BRIEF_VERSION, content: BUILTIN_SKILL_DAILY_BRIEF },
+        { name: 'clipboard-help', version: BUILTIN_SKILL_CLIPBOARD_HELP_VERSION, content: BUILTIN_SKILL_CLIPBOARD_HELP }
+      ]
+      let changed = false
+      for (const spec of specs) {
+        const known = installed.get(spec.name)
+        const stale = known === undefined || known !== spec.version
+        if (this.writeBuiltinSkill(skillsRoot, spec.name, spec.content, stale)) {
+          installed.set(spec.name, spec.version)
+          changed = true
+        }
+      }
+      if (changed) {
+        this.writeSkillVersions(versionPath, installed)
+      }
     } catch (error) {
       // 技能写入失败不阻塞启动
     }
@@ -285,17 +298,60 @@ export class NodeHost {
 
   /**
    * 写一个内置技能：<skillsRoot>/<name>/SKILL.md。
-   * 已存在就不覆盖——用户改过的版本保留（技能装不坏，除非用户自己删）。
+   * force=false 且文件已存在 → 用户改过的版本保留，不覆盖。
+   * 返回是否真的写了盘（调用方据此决定要不要更新版本文件）。
    */
-  private writeBuiltinSkill(skillsRoot: string, name: string, content: string): void {
+  private writeBuiltinSkill(skillsRoot: string, name: string, content: string, force: boolean): boolean {
     const dir = `${skillsRoot}/${name}`
     if (!fs.accessSync(dir)) {
       fs.mkdirSync(dir)
     }
     const file = `${dir}/SKILL.md`
-    if (!fs.accessSync(file)) {
-      const f = fs.openSync(file, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+    if (!force && fs.accessSync(file)) {
+      return false
+    }
+    const f = fs.openSync(file, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+    try {
       fs.writeSync(f.fd, content)
+    } finally {
+      fs.closeSync(f)
+    }
+    return true
+  }
+
+  /**
+   * 读 .skills-version（每行 `name=version`）。缺失或读坏 → 空表
+   * = 全部视作「需要重写」：宁可白写一遍内置技能，也不要永远不更新。
+   */
+  private readSkillVersions(path: string): Map<string, string> {
+    const out: Map<string, string> = new Map<string, string>()
+    try {
+      if (!fs.accessSync(path)) {
+        return out
+      }
+      const text = fs.readTextSync(path)
+      for (const line of text.split('\n')) {
+        const at = line.indexOf('=')
+        if (at > 0) {
+          out.set(line.slice(0, at).trim(), line.slice(at + 1).trim())
+        }
+      }
+    } catch (error) {
+      // 读坏了当没有，交给上面的「空表」语义
+    }
+    return out
+  }
+
+  /** 覆盖写 .skills-version，记下每个技能当前已写入的版本。 */
+  private writeSkillVersions(path: string, versions: Map<string, string>): void {
+    const lines: string[] = []
+    versions.forEach((version: string, name: string) => {
+      lines.push(`${name}=${version}`)
+    })
+    const f = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+    try {
+      fs.writeSync(f.fd, `${lines.join('\n')}\n`)
+    } finally {
       fs.closeSync(f)
     }
   }
@@ -543,6 +599,24 @@ const HONG_DEVICE_IDENTITY: string = `# 我是鸿（这台设备上的助手）
 **最后一条也是最重要的**：以上八条随时可以被用户的新判断推翻。**不要把它们当教条，当坐标系。**
 `
 
+
+/** `.skills-version` 的文件名（放在 <dshHome>/skills 下，记「每个技能已写入哪个版本」）。 */
+const SKILLS_VERSION_FILE: string = '.skills-version'
+
+/**
+ * 内置技能版本：**正文一改就必须 bump**（'1' → '2' …），否则既有安装拿不到新内容。
+ * 设备上 .skills-version 与本表不一致时，只覆盖那一个技能的 SKILL.md。
+ */
+const BUILTIN_SKILL_DEVICE_CHECK_VERSION: string = '1'
+const BUILTIN_SKILL_DAILY_BRIEF_VERSION: string = '1'
+const BUILTIN_SKILL_CLIPBOARD_HELP_VERSION: string = '1'
+
+/** 一个内置技能的写入规格：目录名 + 正文 + 版本。 */
+interface BuiltinSkillSpec {
+  name: string
+  version: string
+  content: string
+}
 
 /**
  * 内置技能：设备自检。
