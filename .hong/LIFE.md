@@ -108,10 +108,10 @@ node scripts/hong-health.mjs --json # 机器可读
 **手动验（如果脚本挂了）**：
 ```bash
 # 1. 身份在不在
-hdc -t 6MFGK26527000022 shell "head -3 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/AGENTS.md"
+hdc -t <serial> shell "head -3 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/AGENTS.md"
 
 # 2. 记忆有没有
-hdc -t 6MFGK26527000022 shell "cat /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/snapshot.json" | head -12
+hdc -t <serial> shell "cat /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/snapshot.json" | head -12
 ```
 
 **然后在设备上对鸿说一句**：「我叫陈景翀，回答简短一点」。

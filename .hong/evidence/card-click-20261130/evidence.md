@@ -1,14 +1,14 @@
-# 卡片点击闭环 · 真机证据（2026-11-30 00:08 · 平板 MLR-AL00 / 6MFGK26527000022）
+# 卡片点击闭环 · 真机证据（2026-11-30 00:08 · 平板 MLR-AL00 / <serial>）
 
 ## 环境
-- 装的是本轮源码：`bash scripts/deploy.sh 6MFGK26527000022`
+- 装的是本轮源码：`bash scripts/deploy.sh <serial>`
   → `BUILD SUCCESSFUL` + `Smoke: PASS`；`OLD_PID=57404 → NEW_PID=57577`
 - 屏幕：竖屏 1600×2560；负一屏「卡片」区 HarmonyGo 2×2 卡 frame bounds `[251,1651][771,2171]`
   （`uitest dumpLayout` 里 id = `CardsView_CardFrame_com.qtepp.harmonygo_*`）
 
 ## 复跑命令（约 40 秒）
 ```bash
-HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=<serial>
 "$HDC" -t $S shell "uitest uiInput keyEvent Home"; sleep 1
 "$HDC" -t $S shell "uitest uiInput swipe 80 1300 1520 1300 600"; sleep 2      # 到负一屏「卡片」区
 "$HDC" -t $S shell "uitest dumpLayout -p /data/local/tmp/l.json"               # 取卡 bounds 中心
@@ -55,7 +55,7 @@ hilog：
 台账不会轮转，所以改用两条**任何时刻都能复读**的设备侧锚：
 
 ```bash
-HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=<serial>
 P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
 "$HDC" -t $S shell "grep -E '1795968562779|1795968565070' $P/card-metrics.jsonl"
 # {"ts":1795968562779,"event":"open","source":"icon"}      ← 2026-11-30 00:09:22

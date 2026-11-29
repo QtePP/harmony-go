@@ -15,7 +15,7 @@
 
 ## 在跑 / 刚派
 
-- 2026-11-29 21:00–21:05 我（鸿）又占这台平板（MLR-AL00 / `6MFGK26527000022`），**现在没有别人占用**；build 前 `git status` 是空的。
+- 2026-11-29 21:00–21:05 我（鸿）又占这台平板（MLR-AL00 / `<serial>`），**现在没有别人占用**；build 前 `git status` 是空的。
 - **桌面页面上这次没找到卡片**（Home 第 1 页、最右页都看了），但**负一屏「卡片」区有同一个 form**，点它 → `source=widget` 成立
   → 卡片是「在桌面上、但不在我翻到的那几页」。下次别花时间翻页，直接去负一屏卡片区点。
 - **设备现在是竖屏**（1600×2560），上次的横屏坐标全部作废；截图预览 1006×1610 → 物理乘 **1.5905**。
@@ -56,7 +56,7 @@
 
 **验收（必须真机）**：
 1. `bash scripts/test.sh arkts` → 0 error
-2. `bash scripts/deploy.sh 6MFGK26527000022` → `Smoke: PASS`
+2. `bash scripts/deploy.sh <serial>` → `Smoke: PASS`
 3. 真机截图：设置 → 诊断里能看到上面三项（贴 `today.md`）
 4. **对账**：页面上的数字 == `bash scripts/card-metrics.sh <serial>` 的同一时刻读数（差一行就算 FAIL，先查是不是页面自己另算了一套）
 
@@ -84,7 +84,7 @@
 **验收（必须真机，正例 + 反例都要）**：
 
 1. `bash scripts/test.sh arkts` → 0 error（基线 83 文件）
-2. `bash scripts/deploy.sh 6MFGK26527000022` → BUILD SUCCESSFUL + `Smoke: PASS`
+2. `bash scripts/deploy.sh <serial>` → BUILD SUCCESSFUL + `Smoke: PASS`
 3. 点桌面卡片 → 台账新增 `source=widget`（`bash scripts/card-metrics.sh <serial> --json`）
 4. **反例 A**：`hdc shell aa start -a EntryAbility -b com.qtepp.harmonygo` → `source=icon`
 5. **反例 B**：用系统通知（`Notify` 那条路）或分享进来一次 → 落 `notification` / `share`，**不能落 icon**
@@ -131,24 +131,24 @@
 
 ```bash
 HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
-"$HDC" list targets                       # → 6MFGK26527000022（平板 MLR-AL00，在线，当前竖屏）
+"$HDC" list targets                       # → <serial>（平板 MLR-AL00，在线，当前竖屏）
 bash scripts/test.sh arkts                # 静态检查（基线 86 文件，2026-11-29 21:02）
-bash scripts/deploy.sh 6MFGK26527000022   # 编译 + 签名 + 安装 + 启动
-bash scripts/card-metrics.sh 6MFGK26527000022          # 两个指标（人读）
-bash scripts/card-metrics.sh 6MFGK26527000022 --json   # 机器读
+bash scripts/deploy.sh <serial>   # 编译 + 签名 + 安装 + 启动
+bash scripts/card-metrics.sh <serial>          # 两个指标（人读）
+bash scripts/card-metrics.sh <serial> --json   # 机器读
 
 # 真机自己验（15:00 / 16:10 两轮已跑通，不需要人手）
-"$HDC" -t 6MFGK26527000022 shell aa dump -l | grep -A2 'Mission ID.*qtepp'   # #BACKGROUND / #FOREGROUND
-"$HDC" -t 6MFGK26527000022 shell "uitest uiInput click <x> <y>"            # 点击（物理 1600×2560 竖屏；uinput 也行）
-"$HDC" -t 6MFGK26527000022 shell uinput -K -d 1 -u 1                        # Home（keycode 1）
-"$HDC" -t 6MFGK26527000022 shell snapshot_display -f /data/local/tmp/x.jpeg
-"$HDC" -t 6MFGK26527000022 file recv /data/local/tmp/x.jpeg /tmp/x.jpeg
+"$HDC" -t <serial> shell aa dump -l | grep -A2 'Mission ID.*qtepp'   # #BACKGROUND / #FOREGROUND
+"$HDC" -t <serial> shell "uitest uiInput click <x> <y>"            # 点击（物理 1600×2560 竖屏；uinput 也行）
+"$HDC" -t <serial> shell uinput -K -d 1 -u 1                        # Home（keycode 1）
+"$HDC" -t <serial> shell snapshot_display -f /data/local/tmp/x.jpeg
+"$HDC" -t <serial> file recv /data/local/tmp/x.jpeg /tmp/x.jpeg
 
 # 台账直读（沙箱不是 shell 可枚举，但已知路径可读；`ls /data/app/el2` 是 Permission denied）
 P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
-"$HDC" -t 6MFGK26527000022 shell cat $P/card-metrics.jsonl
-"$HDC" -t 6MFGK26527000022 shell cat $P/state.json
-"$HDC" -t 6MFGK26527000022 shell cat $P/forms.json
+"$HDC" -t <serial> shell cat $P/card-metrics.jsonl
+"$HDC" -t <serial> shell cat $P/state.json
+"$HDC" -t <serial> shell cat $P/forms.json
 ```
 
 **加回桌面卡片（重装移除卡片时用，15:06 实测路径）**：长按空白 (1300,900) 1.2s → 编辑桌面 (1078,840) →

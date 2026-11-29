@@ -23,11 +23,11 @@
   为什么选 FormLink 不选 postCardAction：`form_config.json` 里 `isDynamic:false` = **静态卡片**，
   SDK `form_link.d.ts` 明写「This component can be used only in static widgets」；postCardAction 是动态卡片路径。
   未动布局/文案/数据链路，只加了一层容器 + 注释。
-- **验（真机 · 平板 MLR-AL00 / 6MFGK26527000022，全部现场做，没有靠人手）**：
+- **验（真机 · 平板 MLR-AL00 / <serial>，全部现场做，没有靠人手）**：
   1. **改前基线**：桌面卡片点击后 `aa dump -l` 仍是 `state #BACKGROUND` → 复现「点它没反应」
   2. 对照组：点 dock 图标能让某个 App 到前台 → 证明 `uinput -T -c` 注入的点击是生效的（排除「注入没送达」）
   3. `bash scripts/test.sh arkts` → `✓ arkts（83 个文件）` / 全部通过
-  4. `bash scripts/deploy.sh 6MFGK26527000022` → BUILD SUCCESSFUL + 安装启动 + `Smoke: PASS`
+  4. `bash scripts/deploy.sh <serial>` → BUILD SUCCESSFUL + 安装启动 + `Smoke: PASS`
   5. 重装确实把卡片从桌面移除了（与 STATUS.md 记录一致）；**用 uinput 自己把卡片加回桌面**
      （长按空白 → 编辑桌面 → 卡片 → 搜索 HarmonyGo → 添加至桌面），没有等人
   6. **改后**：点卡片 → `aa dump -l` 从 `#BACKGROUND` 变 `state #FOREGROUND`；同秒 hilog
@@ -36,8 +36,8 @@
 - **遗留**：卡片现在在**最后一页**（原来在中间某页，重装后被移除，我加到了当前页）；「更新于」仍是 15:04。
 - **没做（边界）**：`docs/STATUS.md` 的验收记录**没写** —— `docs/` 是 GitHub Pages 发布目录，写进去等于发布，等朱拍板。
 - **代码状态**：工作区已改，**未 commit**（按 identity.md，提交由朱/主会话收口）。
-- **怎么复跑这一条**：`hdc -t 6MFGK26527000022 shell uinput -T -c 2088 366`（桌面卡片位置）
-  然后 `hdc -t 6MFGK26527000022 shell aa dump -l | grep -A2 'Mission ID.*qtepp'` → 期望 `state #FOREGROUND`。
+- **怎么复跑这一条**：`hdc -t <serial> shell uinput -T -c 2088 366`（桌面卡片位置）
+  然后 `hdc -t <serial> shell aa dump -l | grep -A2 'Mission ID.*qtepp'` → 期望 `state #FOREGROUND`。
 
 ## 2026-11-29 15:37（Kernel 代写 · 「完整的一生」收口）
 
@@ -70,7 +70,7 @@
     卡片同步显示「你好，我在。要处理什么？」（截图 `/tmp/hong-c3.jpeg` 已核对）
   - **去重修复前**：一次冷启推 **2 行** push（16:05、16:07 各两行）→ 分母翻倍；
     **修复后**：冷启 **0 行**（内容没变）、内容变化 **1 行**
-- **命令与结果**：`bash scripts/card-metrics.sh 6MFGK26527000022` →
+- **命令与结果**：`bash scripts/card-metrics.sh <serial>` →
   `全部 App 打开 5（卡片 2 / 非卡片 3）`、`推送 5` → `卡片打开占比 40%`、`每次刷新打开率 40%（上界）`。
   **这是测试期数据，不是产品数据**（5 次打开和 5 次推送全是我自己打的）。
 - **发现（下一条要做的事）**：`other` 把图标/通知/分享/快捷方式混在一起，分母语义不明 —— 要细分 source。
@@ -102,14 +102,14 @@
   - `scripts/card-metrics.sh`：输出加「按来源」行，JSON 多加 `open_sources` 字段（旧字段不动，向后兼容）。
 - **真机验证（平板 MLR-AL00，竖屏，全程自己跑）**：
   - `bash scripts/test.sh arkts` → `✓ arkts（86 个文件）`，0 error
-  - `bash scripts/deploy.sh 6MFGK26527000022` → `Build completed successfully` + `Smoke: PASS`；冷启 PID 50969 → 51379
+  - `bash scripts/deploy.sh <serial>` → `Build completed successfully` + `Smoke: PASS`；冷启 PID 50969 → 51379
   - **正例（卡片）**：负一屏「卡片」区点 HarmonyGo 卡 → 台账 `{"event":"open","source":"widget"}`（ts 1795957440055，
     hilog 21:04:00.056 `Ability opened source=widget`），卡片打开数 8→9
   - **反例 A（图标）**：`aa start -a EntryAbility -b com.qtepp.harmonygo` → `source=icon`（21:04:14.888）
   - **反例 B（快捷问）**：同命令加 `--ps quickAskText 你知道卡片能点开了吗` → `source=quickask`（21:04:18.382）
   - **反例 C（分享）**：`-A ohos.want.action.sendData -U file:///data/local/tmp/share-note.txt` → `source=share`（21:04:21.791）
     —— 这是**等价 want**，没走系统分享面板（选 App 那一步是系统 UI，ha 起不了），按「等价通道已验证」记，不算真分享
-  - 读数：`bash scripts/card-metrics.sh 6MFGK26527000022` → 打开 51（widget 9 / icon 3 / quickask 1 / share 1 / 旧 other 37）、推送 12
+  - 读数：`bash scripts/card-metrics.sh <serial>` → 打开 51（widget 9 / icon 3 / quickask 1 / share 1 / 旧 other 37）、推送 12
 - **诚实边界**：
   - **通知来源未验**：`Notify.publish` 没带 wantAgent，点通知的 want 与点图标一模一样 → 落 `icon`，**不可区分**。不写 PASS。
   - **shortcut 来源未验**（要真去点桌面快捷方式，这轮没做）。
@@ -130,9 +130,9 @@
 - **改（1 文件，日志 only，可回滚）**：`entry/src/main/ets/model/QuickAskInbox.ets`
   —— `deliver()` 加一行 `hilog.info(..., 'delivered to page, len=%{public}d', text.length)`；补注释。
   只记**长度**不记句子（预填文本不进日志），行为零变化。
-- **验（真机 · 平板 MLR-AL00 / `6MFGK26527000022`，竖屏 1600×2560）**：
+- **验（真机 · 平板 MLR-AL00 / `<serial>`，竖屏 1600×2560）**：
   1. `bash scripts/test.sh arkts` → `✓ arkts（86 个文件）`，0 error
-  2. `bash scripts/deploy.sh 6MFGK26527000022` → `BUILD SUCCESSFUL` + `Smoke: PASS`；重启 `OLD_PID=57404 → NEW_PID=57577`
+  2. `bash scripts/deploy.sh <serial>` → `BUILD SUCCESSFUL` + `Smoke: PASS`；重启 `OLD_PID=57404 → NEW_PID=57577`
   3. **真卡片点击**（`uinput -T -c 511 1911` 触摸注入，点**负一屏「卡片」区**的 HarmonyGo 卡，不是等价 want）：
      - 台账 `{"ts":1795968528651,"event":"open","source":"widget"}`（上一行是 deploy 冷启的 `push`）
      - hilog `00:08:48.652 Ability opened source=widget` / `00:08:48.687 Ability onForeground`
@@ -153,7 +153,7 @@
   deploy 会强杀 App，必须在对方「做完了」之后。
 - **怎么复跑这一条**（约 40 秒）：
   ```bash
-  HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+  HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=<serial>
   "$HDC" -t $S shell "uitest uiInput keyEvent Home"; sleep 1
   "$HDC" -t $S shell "uitest uiInput swipe 80 1300 1520 1300 600"; sleep 2   # 到负一屏「卡片」区
   "$HDC" -t $S shell hilog -r

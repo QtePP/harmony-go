@@ -1,7 +1,7 @@
 # 2026-11-30 00:05–00:07 · 联系人选择回传闭环（`sys_contact_pick`）证据
 
 单号 `d-20261129235804-e50d44` · 目标：`docs/CAPABILITY-GAP-20261129.md` §3.1 判据（`docs/OS-INTEGRATION.md` §9:130 由 FAIL 改 PASS）
-设备：`6MFGK26527000022` — HUAWEI MLR-AL00（tablet / API 26 / HarmonyOS 7.0.0.111），竖屏 1600×2560
+设备：`<serial>` — HUAWEI MLR-AL00（tablet / API 26 / HarmonyOS 7.0.0.111），竖屏 1600×2560
 零代码改动（`entry/**` 未碰、未 commit）。
 
 ## 0. 构建版本（对账锚）
@@ -35,6 +35,11 @@ $ git show 46c28e9:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "o
 0                      # 46c28e9 只有 widget/other 两桶
 $ git show 3c95763:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "openSource"
 2                      # 调用行 + 定义行；3c95763 才有 openSource() 五桶（widget/quickask/shortcut/share/icon）
+                       # 别写成「grep -c openSource = 1」——要数调用行请用 "EntryAbility.openSource(" =1
+$ git show 46c28e9:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "'icon'"
+0
+$ git show 3c95763:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "'icon'"
+1                      # 第 131 行 return 'icon'; —— 单条最干净的分桶判据（46c28e9 写不出这个桶）
 ```
 
 设备侧佐证（不依赖 hilog 缓冲区，可随时复跑）——`dsh-home/widget/card-metrics.jsonl` 里
@@ -175,7 +180,7 @@ HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/
 ```markdown
 ### 2026-11-30 · §9:130 `contact.pick` FAIL → PASS（零代码改动，纯验收）
 
-- **设备**：`6MFGK26527000022`（MLR-AL00 tablet / HarmonyOS 7.0.0.111 / API 26）
+- **设备**：`<serial>`（MLR-AL00 tablet / HarmonyOS 7.0.0.111 / API 26）
 - **构建**：**源码内容 = `3c95763`**（= 验收时 HEAD `46c28e9` + 卡片线 3 个 `entry/**` 未提交改动：`EntryAbility.ets` 五桶 /
   `WidgetState.ets` 注释 / `QuickAskInbox.ets` hilog 行；构建时未入库，00:13 才提交）；HAP `1.1.0(1010000)`，
   `updateTime 1795968152535` = **2026-11-30 00:02:32 +08**（覆盖安装），运行时 node `v24.2.0` / `tools(39)`。
