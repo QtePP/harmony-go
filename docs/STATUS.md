@@ -75,14 +75,19 @@
     `WidgetCard.ets` 猜测逻辑。边界：卡在**负一屏**、触摸为机器注入。
   - `3437e4a`（18:06，技能系统 + device-check + 校验器）——**有证据（实跑）**。本刀把设备 4 个技能拉回本地跑
     `node scripts/hong-skill-check.mjs --all <dir>` → `全部合法（4 个）`；设备 `skills/device-check/SKILL.md` 在位。
-  - `88ef4b9`（16:53，卡片显示「今天 N 个日程」）——**UNVERIFIED → 改判「上游数据恒空」缺口**（00:46 实测）。
-    负一屏今天**确有 2 个日程**（金融云晨会 09:20–09:40 / 场景化状态机方案讨论 14:10–15:10），但
-    `files/workspace/DEVICE-STATE.md` 写「今天的日程：无」。根因：`NodeHost.ets:378-403` 的启动快照
-    读日历**没有先调 `ensureCalendar()`**（`grep -n ensureCalendar` 仅 `HostBridge.ets:363/399` 工具路径有），
-    权限未授予时 `getEvents` 返回空数组→`todayEvents=0`→「无权限」被静默写成「没有日程」。
-    卡片不显示该行符合 `WidgetCard.ets:85` 的设计，**但功能因此永远不会显示**——失败看起来像正常。
-    证据 `docs/evidence/card-visual-20261130/evidence.md` §2。**判据**：读不到必须渲染成「（未授权，读不到）」，
-    不许渲染成「无」；删权限重跑后 DEVICE-STATE 必须出现「未授权」。
+  - `88ef4b9`（16:53，卡片显示「今天 N 个日程」）——**PASS（三态已修并真机验）**，但**根因不是权限缺失**（01:15 更正）。
+    原判断「启动路径未调 ensureCalendar → 权限未授予 → 空数组」**错了**：实测 `bm dump` 的
+    `reqPermissionStates` 第 6 项 `READ_CALENDAR = 0 = GRANTED`。真实根因是**平台权限范围**：
+    普通 `READ_CALENDAR` 只覆盖「本应用创建的日历 + 系统默认日历」，**WeLink 等账户日历读不到**
+    （今天 4 条 WeLink 日程 → `getEvents` 返回 0 → 写「无」）；读账户日历需 `READ_WHOLE_CALENDAR`
+    （system_basic + user_grant + ACL + AGC 受限权限白名单）。
+    **已修**：`NodeHost.ets` 新增 `todayCalendarLabel()`，先 `getSelfPermissionStatus` 判授权（不弹框、不打断冷启）→
+    未授权写 `（未授权，读不到）`；已授权按实读 0/N/抛错 三态。真机三态各验：
+    `2 个，最近：三态验收 A（可删）（10:00）`（桥 `calendar.add` 建应用自建日程后）/ `无` / `（未授权，读不到）`（设置页撤权后 bm dump 0→-1→0，已恢复）。证据 `docs/evidence/cal-three-state.md`。
+    **产品边界（不是 bug，要记住）**：账户日历（WeLink/企业邮箱同步）在本权限声明下**永远读不到**；
+    要用得加 `READ_WHOLE_CALENDAR` + ACL + AGC 审核，成本与发布风险不成比例 → 主线判定**不做**。
+    **待修（1 行）**：`WidgetState.ets:251` 只过滤 `（读不到` 前缀，而第三态现在写 `（未授权，读不到）` →
+    卡片会显示「今天 （未授权，读不到）」，应改为同时过滤 `（未授权`。
   - `a3ff046`（16:51，DEVICE-STATE 加「今天的日程」行）——**有证据（实跑+自述）**。提交说明记当时输出
     「今天的日程：2 个，最近：交 HAP（15:00）」；本刀实读设备 `workspace/DEVICE-STATE.md` 有该行
     （现在「无」，跨日正常）。

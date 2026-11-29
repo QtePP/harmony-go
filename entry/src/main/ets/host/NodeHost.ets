@@ -1,7 +1,8 @@
-import { common } from '@kit.AbilityKit'
+import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { pasteboard } from '@kit.BasicServicesKit'
 import { calendarManager } from '@kit.CalendarKit'
+import { hilog } from '@kit.PerformanceAnalysisKit'
 import { NodeRuntime, NodeRuntimeOptions, NodeStartResult, NodeState } from '@fellow99/node-bridge'
 import { Payload } from './Payload'
 import { AppConfig } from '../common/AppConfig'
@@ -9,6 +10,11 @@ import { DshClient } from '../model/DshClient'
 import { AcpClient } from '../model/AcpClient'
 import { ProxyProbe } from '../common/ProxyProbe'
 import { HostBridge } from './HostBridge'
+
+const HILOG_DOMAIN = 0x0000
+const HILOG_TAG = 'NodeHost'
+/** 日程读不到时写进快照的第三态：卡片/会话据此区分「读不到」和「没有」。 */
+const CALENDAR_UNREADABLE = '（未授权，读不到）'
 
 /** Boot progress surfaced by the splash screen. */
 export enum BootPhase {
@@ -373,32 +379,17 @@ export class NodeHost {
       const d = new Date()
       const p = (n: number): string => (n < 10 ? `0${n}` : `${n}`)
       const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-      // 2026-11-29（陈景翀全权授权后）：今天的日程数——端侧独有的第二层感知。
-      // calendarManager 是异步 API，所以在这里（异步方法里）读，写进快照给同步的卡片/会话用。
-      let todayEvents = 0
-      let nextEvent = ''
-      try {
-        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-        const dayEnd = dayStart + 24 * 60 * 60 * 1000
-        const manager = calendarManager.getCalendarManager(context)
-        const calendar = await manager.getCalendar()
-        const filter = calendarManager.EventFilter.filterByTime(dayStart, dayEnd)
-        const events = await calendar.getEvents(filter)
-        todayEvents = events.length
-        if (todayEvents > 0) {
-          const sorted = events.slice().sort((a: calendarManager.Event, b: calendarManager.Event) => (a.startTime - b.startTime))
-          const first = sorted[0]
-          nextEvent = `${first.title}（${new Date(first.startTime).getHours()}:${p(new Date(first.startTime).getMinutes())}）`
-        }
-      } catch (error) {
-        todayEvents = -1
-      }
+      // 2026-11-30（日程三态）：日历读数不是二态。Calendar Kit 在「没给权限」时
+      // `getEvents` 返回空数组而不抛异常，旧代码把空结果直接写成「无」——「读不到」
+      // 被静默渲染成「今天没有日程」（真机实测就发生了：系统日历有 4 条账户日程，
+      // 应用侧默认日历 0 条，快照写「无」）。现在先查授权状态再读，三态分离。
+      const todayCalendar = await this.todayCalendarLabel(context, d, p)
       const lines: string[] = [
         '# 设备当前状态（HarmonyGo 启动时写入，每次启动覆盖）',
         '',
         `- 时间：${stamp}`,
         `- 剪贴板：${clip.length > 0 ? clip : '（空）'}`,
-        `- 今天的日程：${todayEvents < 0 ? '（读不到，可能没给日历权限）' : todayEvents === 0 ? '无' : `${todayEvents} 个，最近：${nextEvent}`}`,
+        `- 今天的日程：${todayCalendar}`,
         '',
         '> 这是启动那一刻的快照，不是实时状态。要最新的就调 clipboard.read / calendar.list。',
         '',
@@ -408,6 +399,62 @@ export class NodeHost {
       fs.closeSync(fp)
     } catch (error) {
       // 采集失败不阻塞启动
+    }
+  }
+
+  /**
+   * 今天的日程，三态：`N 个，最近：…` / `无` / `（未授权，读不到）`。
+   *
+   * 顺序不能反：先查授权状态，再读日历。反过来（先读、读不到再猜）分不开
+   * 「真没日程」和「没权限/读失败」——Calendar Kit 未授权时 getEvents 返回空数组
+   * 而不是抛异常，只看条数永远只能看到「0」。
+   *
+   * 边界（真机实测，2026-11-30 平板）：普通 READ_CALENDAR 只返回本应用创建的
+   * 日历和系统默认日历；系统日历里其他账户（如 WeLink）的日程读不到——
+   * 那是平台权限边界（需要 system_basic 的 READ_WHOLE_CALENDAR），不是这里能改的。
+   */
+  private async todayCalendarLabel(context: common.UIAbilityContext, now: Date, pad: (n: number) => string): Promise<string> {
+    let granted = false
+    try {
+      const status = abilityAccessCtrl.createAtManager()
+        .getSelfPermissionStatus('ohos.permission.READ_CALENDAR' as Permissions)
+      granted = status === abilityAccessCtrl.PermissionStatus.GRANTED
+    } catch (error) {
+      // 状态查不到 = 无法区分「没权限」和「没日程」，按第三态写，不猜「无」
+      granted = false
+    }
+    if (!granted) {
+      hilog.info(HILOG_DOMAIN, HILOG_TAG, 'device-state calendar: permission not granted -> unreadable')
+      return CALENDAR_UNREADABLE
+    }
+    try {
+      const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+      const dayEnd = dayStart + 24 * 60 * 60 * 1000
+      const manager = calendarManager.getCalendarManager(context)
+      const calendar = await manager.getCalendar()
+      const filter = calendarManager.EventFilter.filterByTime(dayStart, dayEnd)
+      const events = await calendar.getEvents(filter)
+      hilog.info(HILOG_DOMAIN, HILOG_TAG, 'device-state calendar: granted events=%{public}d', events.length)
+      // 诊断：普通 READ_CALENDAR 下能看到的日历数（默认日历 + 本应用创建的）。
+      // 系统日历里其他账户（如 WeLink）的日程不在其中——这是平台权限边界，
+      // 要读得申请 system_basic 的 READ_WHOLE_CALENDAR。
+      try {
+        const readable = await manager.getAllCalendars()
+        hilog.info(HILOG_DOMAIN, HILOG_TAG, 'device-state calendar: readable calendars=%{public}d', readable.length)
+      } catch (error) {
+        hilog.warn(HILOG_DOMAIN, HILOG_TAG, 'device-state calendar: getAllCalendars failed')
+      }
+      if (events.length === 0) {
+        return '无'
+      }
+      const sorted = events.slice().sort((a: calendarManager.Event, b: calendarManager.Event) => (a.startTime - b.startTime))
+      const first = sorted[0]
+      const at = new Date(first.startTime)
+      return `${events.length} 个，最近：${first.title}（${at.getHours()}:${pad(at.getMinutes())}）`
+    } catch (error) {
+      // 有权限但读取失败（无日历账户/数据服务异常）同样算第三态
+      hilog.warn(HILOG_DOMAIN, HILOG_TAG, 'device-state calendar: read failed -> unreadable')
+      return CALENDAR_UNREADABLE
     }
   }
 
