@@ -29,6 +29,7 @@ struct WidgetCard {
   @LocalStorageProp('statusLabel') statusLabel: string = '空闲'
   @LocalStorageProp('summary') summary: string = '还没有结果，打开 HarmonyGo 问一句'
   @LocalStorageProp('updatedLabel') updatedLabel: string = ''
+  @LocalStorageProp('memoryLabel') memoryLabel: string = '还没记住什么'
   @LocalStorageProp('accent') accent: string = '#16A34A'
 
   build() {
@@ -66,6 +67,10 @@ struct WidgetCard {
           .width('100%')
           .layoutWeight(1)
 
+        Text(this.memoryLabel)
+          .fontSize(10)
+          .fontColor('#9CA3AF')
+          .margin({ top: 2 })
         Text(this.updatedLabel)
           .fontSize(9)
           .fontColor('#9CA3AF')

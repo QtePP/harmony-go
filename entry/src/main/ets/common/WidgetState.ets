@@ -53,6 +53,8 @@ export interface WidgetSnapshot {
   status: WidgetStatus
   summary: string
   updatedAt: number
+  /** 2026-11-29 16:25：ontology 里的 fact 数——让用户在卡片上看见「鸿记得几件事」。 */
+  memoryCount: number
 }
 
 /** One line of `card-metrics.jsonl`; `forms` only exists on push events. */
@@ -108,7 +110,7 @@ export class WidgetState {
 
   /** Read the current snapshot; an unreadable file is "idle / placeholder". */
   static read(context: common.Context): WidgetSnapshot {
-    const empty: WidgetSnapshot = { status: 'idle', summary: PLACEHOLDER, updatedAt: 0 }
+    const empty: WidgetSnapshot = { status: 'idle', summary: PLACEHOLDER, updatedAt: 0, memoryCount: WidgetState.readMemoryCount(context) }
     const path = WidgetState.statePath(context)
     try {
       if (!fs.accessSync(path)) {
@@ -125,7 +127,7 @@ export class WidgetState {
         ? parsed.summary
         : PLACEHOLDER
       const updatedAt = typeof parsed.updatedAt === 'number' && parsed.updatedAt > 0 ? parsed.updatedAt : 0
-      return { status: status, summary: summary, updatedAt: updatedAt }
+      return { status: status, summary: summary, updatedAt: updatedAt, memoryCount: WidgetState.readMemoryCount(context) }
     } catch (error) {
       return empty
     }
@@ -166,16 +168,21 @@ export class WidgetState {
       const nextSummary = summary === undefined
         ? previous.summary
         : (WidgetState.sanitize(summary).length > 0 ? WidgetState.sanitize(summary) : PLACEHOLDER)
+      const memoryCount = WidgetState.readMemoryCount(context)
       const snapshot: WidgetSnapshot = {
         status: status,
         summary: nextSummary,
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        memoryCount: memoryCount
       }
       // Identical content is not a new thing to see: keeping `updatedAt` (and
       // skipping the push) is what makes one row in `card-metrics.jsonl` mean
       // "the card got new content once", not "publish() was called".
+      // 2026-11-29 16:27：`memoryCount` 也算内容——用户刚记住一件事时
+      // status/summary 可能没变，但卡片上的「记住 N 件事」必须跟着变。
       if (previous.updatedAt > 0 && previous.status === snapshot.status
-        && previous.summary === snapshot.summary) {
+        && previous.summary === snapshot.summary
+        && previous.memoryCount === snapshot.memoryCount) {
         return
       }
       WidgetState.writeAtomic(context, WidgetState.statePath(context), JSON.stringify(snapshot))
@@ -194,6 +201,28 @@ export class WidgetState {
     }
   }
 
+  /**
+   * 读 ontology 的 fact 数（给卡片显示「记住 N 件事」）。
+   * 0 条是正常状态（刚出生），不是错误——所以返回 0 而不是抛错。
+   */
+  static readMemoryCount(context: common.Context): number {
+    try {
+      const path = `${context.filesDir}/dsh-home/ontology/snapshot.json`
+      if (!fs.accessSync(path)) {
+        return 0
+      }
+      const parsed = JSON.parse(fs.readTextSync(path)) as Record<string, Object>
+      const counts = parsed.counts as Record<string, Object> | undefined
+      if (counts === undefined) {
+        return 0
+      }
+      const facts = counts.facts
+      return typeof facts === 'number' && facts > 0 ? facts : 0
+    } catch (error) {
+      return 0
+    }
+  }
+
   /** Binding data for one snapshot; keys land in the card's LocalStorage. */
   static bindingData(snapshot: WidgetSnapshot): formBindingData.FormBindingData {
     // 2026-11-29 16:22：`updatedAt` 只在**内容变化**时更新（同内容推送会被 publish 去重），
@@ -201,10 +230,13 @@ export class WidgetState {
     const updated = snapshot.updatedAt > 0
       ? `内容更新于 ${WidgetState.clock(snapshot.updatedAt)}`
       : ''
+    // 「鸿记得 N 件事」——0 条时说「还没记住」，不显示 0（0 不是成绩，是刚出生）。
+    const memoryLabel = snapshot.memoryCount > 0 ? `记住 ${snapshot.memoryCount} 件事` : '还没记住什么'
     return formBindingData.createFormBindingData({
       status: snapshot.status,
       statusLabel: widgetStatusLabel(snapshot.status),
       summary: snapshot.summary,
+      memoryLabel: memoryLabel,
       updatedLabel: updated,
       accent: snapshot.status === 'approval' ? '#D97706' : (snapshot.status === 'running' ? '#2563EB' : '#16A34A')
     })
