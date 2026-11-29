@@ -123,17 +123,17 @@ import { common, Want } from '@kit.AbilityKit'
 | `calendar.add` 写系统日历 | **PASS** | 事件 ID 420；11-29 15:00–16:00 在系统日历可见；另有 ID 419（首版回复断连但写入成功，属重复） |
 | `calendar.list` 读事件 | **PASS** | 返回 419/420 两条并带标题/时间；审计 `ok:true, 36 ms` |
 | `clipboard.write` / `.read` | **PASS** | 写入 19 字符；系统键盘候选条显示该文本；读取先弹审批、允许后返回当前文本（25 字符） |
-| `sms.compose` 预填不发送 | **调起 PASS / 预填 BLOCKED** | `bm dump -n com.ohos.mms` 只声明 `ohos.want.action.sendData` + `file` UTD；`ohos.want.action.sendToData` 返回 16000019；回退打开的是短信列表，收件人/正文未预填。工具摘要已改成如实描述 |
+| `sms.compose` 预填不发送 | **FAIL（部分：只调起，未预填）** | `bm dump -n com.ohos.mms` 只声明 `ohos.want.action.sendData` + `file` UTD；`ohos.want.action.sendToData` 返回 16000019；回退打开的是短信列表，收件人/正文未预填。工具摘要已改成如实描述 |
 | `app.open` 白名单 | **PASS** | `com.huawei.hmos.settings` 打开设置（截图）；`com.huawei.settings` 被 `E_NOT_ALLOWED` 拒绝（审计） |
 | 审计日志 | **PASS** | `dsh-home/brain/audit/system-actions.jsonl` 16 行，含 at/tool/method/params/ok/ms/error；剪贴板只记字符数 |
 | 权限拒绝不崩 | **PARTIAL** | 日历权限弹窗出现并允许；拒绝路径未单独实测（同类审批拒绝已验证 `SYS_DENIED` 且应用存活） |
-| `contact.pick` 联系人选择器（零权限） | **调起 PASS / 选中 BLOCKED** | 模型「帮我看看张三的电话号码」→ `sys_contact_pick` → 系统「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）；平板通讯录为空（`没有联系人`），取消返回 `picked:0`——审计只有 `{"tool":"sys_contact_pick","ok":true,"ms":23897}`，`ok` 只证明调用完成，**不代表选中**；新建联系人的 UI 被并发验收抢焦点，未完成「选人 → 电话回传」 |
-| 无障碍通知监听 | **BLOCKED（系统设置不列服务）** | 扩展已注册（`bm dump`：`NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`），`accessibility_config.json` 也补了 `accessibilityAbilityTypes`/超时字段并重装；但 HarmonyOS 7.0.0.111 的「设置 → 关怀和无障碍」**没有第三方无障碍服务列表**（底部只有听觉辅助/交互控制），设置搜索 `HarmonyGo` 只出现应用页——用户没有可点的开启入口，`dsh-home/notifications.jsonl` 未生成。证据：`s5/s6/s8/s12.jpeg`（设置各段）与 `s7.jpeg`（搜索） |
+| `contact.pick` 联系人选择器（零权限） | **FAIL（部分：只调起，未验证选中回传）** | 模型「帮我看看张三的电话号码」→ `sys_contact_pick` → 系统「选择联系人」弹出（安全访问提示、`已选 (0/1)`、完成禁用）；平板通讯录为空（`没有联系人`），取消返回 `picked:0`——审计只有 `{"tool":"sys_contact_pick","ok":true,"ms":23897}`，`ok` 只证明调用完成，**不代表选中**；新建联系人的 UI 被并发验收抢焦点，未完成「选人 → 电话回传」 |
+| 无障碍通知监听 | **FAIL（系统不列第三方服务）** | 扩展已注册（`bm dump`：`NotifyAccessibility` / `type: accessibility` / 进程 `com.qtepp.harmonygo:accessibility`），`accessibility_config.json` 也补了 `accessibilityAbilityTypes`/超时字段并重装；但 HarmonyOS 7.0.0.111 的「设置 → 关怀和无障碍」**没有第三方无障碍服务列表**（底部只有听觉辅助/交互控制），设置搜索 `HarmonyGo` 只出现应用页——用户没有可点的开启入口，`dsh-home/notifications.jsonl` 未生成。证据：`s5/s6/s8/s12.jpeg`（设置各段）与 `s7.jpeg`（搜索） |
 | 触发器引擎：剪贴板规则 | **PASS**（2026-11-28 真机） | 规则 `clip-hap`（clipboard 含 HAP → 写回 `已识别: {match}`）经审批卡创建并 `confirmedAt` 落盘；复制含 HAP 文本后引擎 3 s 内改写剪贴板，审计行 `{"tool":"trigger","rule":"clip-hap","match":"HAP","action":"clipboard_write","ok":true}`，`triggers-state.json` 记 `lastClipboard:"已识别: HAP"` |
 | 触发器引擎：日历规则 | **PASS**（2026-11-28 真机） | 规则 `calendar-soon`（calendar 30 分钟内 → notify）启用后，用 `sys_calendar_add` 建 19:28–19:58「日历触发验收」；引擎 19:16:37 触发：审计 `{"tool":"trigger","rule":"calendar-soon","match":"日历触发验收","action":"notify","ok":true,"ms":3,"result":{"text":"日历触发验收 还有 11 分钟"}}`，`triggers-state.json` 记 `calendar-soon:1795864597181`；此后两轮轮询（≥2 min）**未重复触发**（同规则 30 分钟冷却生效）。通知卡片未观察到：触发时应用在前台，`Notify.needsYou` 按设计静默；后台时段进程被系统挂起、引擎不轮询（见 STATUS 同日条）。 |
 
 | 服务卡片 2×2（Form Kit） | **PASS**（2026-11-28 平板 MLR-AL00） | 搜索「HarmonyGo」→「卡片」→ 添加至桌面：卡片显示状态灯 + 40 字摘要 + 更新时间（[card-idle.jpg](images/os/card-idle.jpg)）。三个回合验证刷新：19:14 / 19:18 / 19:19 摘要随回合结束更新；19:20 一个长回合切到「● 正在跑」蓝色状态（[card-running.jpg](images/os/card-running.jpg)），19:23 回合结束回到「空闲」并换新摘要。卡片 `updateEnabled:false`、`updateDuration:0`，只有 App 状态变化推 `formProvider.updateForm`，无定时刷新 |
-| 意图框架 `HarmonyGoQuickAsk` | **BLOCKED（入口缺失）** | 声明已进包并可见：`bm dump -n com.qtepp.harmonygo` 含 metadata `ohos.insight.intent` → `$profile:insight_intent`，`insight_intent.json` 绑定 EntryAbility（foreground），执行器实现 `onExecuteInUIAbilityForegroundMode` 并把文本推进 `QuickAskInbox`。**但本机没有可调起该意图的系统入口**：`hidumper -ls` / `samgr_dump` 无 InsightIntent 服务，`/system/bin` 无意图调试命令，debug 签名直装不在意图框架调试白名单（forum 实测同类报 `1000101101`），小艺只认预置垂域意图、不接受自定义 `HarmonyGoDomain`。**同一条预填链路已用等价 want 验证 PASS**：`aa start ... --ps quickAskText 帮我记一下明天下午三点开会` → App 被拉起、输入框预填该句、未自动发送（[quickask-prefill.jpg](images/os/quickask-prefill.jpg)）。缺：意图框架调试白名单/AGC 注册 + 一个能触发自定义意图的系统入口（或改用预置垂域意图） |
+| 意图框架 `HarmonyGoQuickAsk` | **FAIL（入口缺失，等价通道未接产品）** | 声明已进包并可见：`bm dump -n com.qtepp.harmonygo` 含 metadata `ohos.insight.intent` → `$profile:insight_intent`，`insight_intent.json` 绑定 EntryAbility（foreground），执行器实现 `onExecuteInUIAbilityForegroundMode` 并把文本推进 `QuickAskInbox`。**但本机没有可调起该意图的系统入口**：`hidumper -ls` / `samgr_dump` 无 InsightIntent 服务，`/system/bin` 无意图调试命令，debug 签名直装不在意图框架调试白名单（forum 实测同类报 `1000101101`），小艺只认预置垂域意图、不接受自定义 `HarmonyGoDomain`。**同一条预填链路已用等价 want 验证 PASS**：`aa start ... --ps quickAskText 帮我记一下明天下午三点开会` → App 被拉起、输入框预填该句、未自动发送（[quickask-prefill.jpg](images/os/quickask-prefill.jpg)）。缺：意图框架调试白名单/AGC 注册 + 一个能触发自定义意图的系统入口（或改用预置垂域意图） |
 
 **验收中修掉的真问题**（都写进了代码注释）：
 
@@ -224,6 +224,19 @@ C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭�
 - 安全：默认全关；读内容类规则（clipboard/notification/share）即使手改 JSON 也必须 `confirmedAt`
   才能生效；`sys_triggers` 的 add/enable 会弹审批（真机截图见 §9）；每条规则默认 30 分钟冷却；
   每次触发写审计（含 rule id、匹配片段、动作结果）。
+
+## 10.4 验收判定口径（2026-11-29 按朱的决策纪律收紧）
+
+> **有条件的承兑视为拒绝**：任何"部分通过"都记为 **FAIL**，不写"PASS / BLOCKED"这种混合结论。
+
+| 原写法 | 现判定 | 为什么 |
+|---|---|---|
+| 调起 PASS / 预填 BLOCKED（短信） | **FAIL** | 用户要的是"发一条预填好的短信"，不是"看到一个短信列表" |
+| 调起 PASS / 选中未验（联系人） | **FAIL** | 用户要的是"拿到那个人的电话"，不是"看到选择器弹出来" |
+| 等价 want 通道 PASS（意图） | **FAIL** | 通道能跑不等于用户能触发；产品入口不存在就是没做成 |
+| 扩展已注册（无障碍） | **FAIL** | 注册不等于可用，用户没有开关就永远收不到通知 |
+
+**只有整条链路走通才写 PASS。** 已 PASS 的六项（日历读写 / 剪贴板双向 / 打开白名单应用 / 剪贴板触发器 / 日历触发器 / 服务卡片 2×2）是端到端验过的。
 
 ## 11. 安全审查（HostBridge，2026-11-28 代码复核）
 
