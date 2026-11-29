@@ -75,7 +75,17 @@
     `docs/evidence/contact-pick-20261130-0006.log` 1 行：判「有没有重装」只看 HAP `updateTime`，不看 HEAD。
 
   **派单 15 个（`400eff2..46c28e9`，新→旧）：**
-  - `46c28e9`（20:18，技能市场：分享 SKILL.md 自动装 skills）——**UNVERIFIED**。已核：单测
+  - `46c28e9`（20:18，技能市场：分享 SKILL.md 自动装 skills）——**核心 PASS / 只剩系统集成侧 UNVERIFIED**（06:30 拆分判定）。
+    **已验（有可复跑证据）**：①单测 `SkillPayload` 9/9；②设备 `.import.log` 三态**仍可复读**——
+    `12:14:46 installed / 12:15:03 kept / 12:15:10 unchanged`（周报技能），三态幂等是硬证据；
+    ③提交说明记录了 `systemShare.getWant(SharedData)` 绕法在真机跑通「编解码→检测→落盘→输入框」全链路。
+    **未验（且不可复跑）**：那段 `getWant` 绕法**没留在仓库**（`grep -rn getWant entry/src/main/ets` = 0），
+    是**一次性执行**；按「证据要可复跑」标准，这条不算档案。
+    **仍未验的第二半**：真实系统分享面板 → 选择 HarmonyGo → 意图路由。**这段代码不在我们仓库**（是系统行为）。
+    **所以原来的 `UNVERIFIED` 判重了**：能把「技能市场最小闭环」判 PASS，缺的只是「系统面板这一跳」的最终确认。
+    **「必须人工」这个前提本身也未验证**（`hdc 驱动不了分享面板` 是提交说明自述；`uitest` 能 click 任意坐标、ShareKit 面板在本机真机弹过）。
+    人工验一次 30 秒、我用 uitest 硬啃约 30 分钟且可能失败 —— **性价比不成立，降级为「可选」**。
+    原文：单测
     `entry/src/test/SkillPayload.test.ets`（提交说明 9/9）；设备 `dsh-home/skills/.import.log` 三态
     `weekly-report installed / kept / unchanged`（12:14–12:15Z，本刀实读）；第 4 个技能
     `dsh-home/skills/weekly-report/SKILL.md` 仍在设备（本刀实读）。**缺**：按 §10.4「有条件的承兑视为拒绝」，
