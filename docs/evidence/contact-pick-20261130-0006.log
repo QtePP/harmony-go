@@ -8,7 +8,7 @@
 
 | 项 | 值 | 取法 |
 |---|---|---|
-| git HEAD | 验收时 `46c28e9`；**构建 worktree 内容 = `3c95763`**（见下「精确映射」）。现在 HEAD = `3aa7d7c` | `git rev-parse --short HEAD` / `git log` |
+| git HEAD | 验收时 `46c28e9`；**构建 worktree 内容 = `3c95763`**（见下「精确映射」）。写作时 HEAD = `3aa7d7c`，此后仍会前移——**判「有没有重装」只看 `updateTime`，不看 HEAD** | `git rev-parse --short HEAD` / `git log` |
 | 设备上 HAP | `versionName 1.1.0` / `versionCode 1010000` / debug 签名 | `bm dump -n com.qtepp.harmonygo` |
 | HAP 更新时间 | `updateTime 1795968152535` = **2026-11-30 00:02:32 +08**（`installTime` 仍是 11-28 18:26:20，即覆盖安装） | 同上 |
 | 运行时 | node `v24.2.0`、profile `ohos`、`tools(39)`、验收时 `pid 57577`（验收后 App 已退出，`pidof` 现为空，不影响本行） | `dsh-home/bridge-status.json`、`bridge.log` |
