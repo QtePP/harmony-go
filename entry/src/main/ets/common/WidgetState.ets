@@ -223,8 +223,36 @@ export class WidgetState {
     }
   }
 
+  /**
+   * 读 DEVICE-STATE.md 里的「今天的日程」那一行（同步，给卡片用）。
+   * 文件由 NodeHost 启动时写（异步读 cal），这里只做字符串提取——不在卡片里做异步。
+   */
+  static readTodayEventsLabel(context: common.Context): string {
+    try {
+      const path = `${context.filesDir}/workspace/DEVICE-STATE.md`
+      if (!fs.accessSync(path)) {
+        return ''
+      }
+      const text = fs.readTextSync(path)
+      const line = text.split('\n').find((l: string) => l.startsWith('- 今天的日程：'))
+      if (line === undefined) {
+        return ''
+      }
+      const body = line.substring('- 今天的日程：'.length).trim()
+      if (body === '无' || body === '') {
+        return ''
+      }
+      if (body.startsWith('（读不到')) {
+        return ''
+      }
+      return `今天 ${body}`
+    } catch (error) {
+      return ''
+    }
+  }
+
   /** Binding data for one snapshot; keys land in the card's LocalStorage. */
-  static bindingData(snapshot: WidgetSnapshot): formBindingData.FormBindingData {
+  static bindingData(snapshot: WidgetSnapshot, context: common.Context): formBindingData.FormBindingData {
     // 2026-11-29 16:22：`updatedAt` 只在**内容变化**时更新（同内容推送会被 publish 去重），
     // 所以「更新于」会被误读成「卡片坏了」。改文案说清它是什么。
     const updated = snapshot.updatedAt > 0
@@ -232,11 +260,14 @@ export class WidgetState {
       : ''
     // 「鸿记得 N 件事」——0 条时说「还没记住」，不显示 0（0 不是成绩，是刚出生）。
     const memoryLabel = snapshot.memoryCount > 0 ? `记住 ${snapshot.memoryCount} 件事` : '还没记住什么'
+    // 「今天 N 个日程」——端侧独有：卡片上直接看到今天要做什么
+    const calendarLabel = WidgetState.readTodayEventsLabel(context)
     return formBindingData.createFormBindingData({
       status: snapshot.status,
       statusLabel: widgetStatusLabel(snapshot.status),
       summary: snapshot.summary,
       memoryLabel: memoryLabel,
+      calendarLabel: calendarLabel,
       updatedLabel: updated,
       accent: snapshot.status === 'approval' ? '#D97706' : (snapshot.status === 'running' ? '#2563EB' : '#16A34A')
     })
@@ -244,7 +275,7 @@ export class WidgetState {
 
   /** Data the FormExtensionAbility returns from `onAddForm`. */
   static dataFor(context: common.Context): formBindingData.FormBindingData {
-    return WidgetState.bindingData(WidgetState.read(context))
+    return WidgetState.bindingData(WidgetState.read(context), context)
   }
 
   /** Remember a form id so later app-side transitions can update that card. */
@@ -304,7 +335,7 @@ export class WidgetState {
     if (ids.length === 0) {
       return
     }
-    const data = WidgetState.bindingData(snapshot)
+    const data = WidgetState.bindingData(snapshot, context)
     let delivered = 0
     for (const id of ids) {
       try {
