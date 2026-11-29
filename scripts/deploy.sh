@@ -137,6 +137,70 @@ node scripts/stage-pyodide.mjs || warn "Pyodide staging failed; python_run will 
 say "安装并启动…"
 "$DEVECO_CLI" run --device "$DEVICE" --skip-build
 
+# 7. 重启进程（install 只换磁盘上的 HAP，正在跑的进程还是旧二进制）
+# 实测：devecocli run 依次打 "BUILD SUCCESSFUL" / "Installing artifacts…" /
+# "Application '...': start ability successfully"，但旧进程存活，要手动
+# aa force-stop + aa start 才跑到新二进制——所以这里自动做，并对比 PID。
+# 本段变量一律写 ${VAR}：macOS 自带 bash 3.2 在 UTF-8 locale 下会把紧贴的
+# 多字节字符算进变量名（实测 $X，→ "X?: unbound variable"），失败路径被自己吞掉。
+BUNDLE="com.qtepp.harmonygo"
+ABILITY="EntryAbility"
+if [ -z "${HDC:-}" ] || [ ! -x "${HDC:-}" ]; then
+  HDC=""
+  for candidate in \
+    "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc" \
+    "$(command -v hdc 2>/dev/null || true)"; do
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then HDC="$candidate"; break; fi
+  done
+  [ -n "$HDC" ] || die "找不到 hdc，无法重启 App（新 HAP 不会生效）。
+手动重启：
+  hdc -t $DEVICE shell \"aa force-stop $BUNDLE\"
+  hdc -t $DEVICE shell \"aa start -b $BUNDLE -a $ABILITY\"
+或用 HDC=/path/to/hdc 重跑本脚本。"
+fi
+
+hdc_shell() { "$HDC" -t "$DEVICE" shell "$@" 2>/dev/null | tr -d '\r'; }
+
+# pidof 在进程不存在时退出码非 0，旧 PID 允许为空（App 可能本来就没在跑）。
+OLD_PID="$(hdc_shell "pidof $BUNDLE" || true)"
+say "重启 App（旧 PID：${OLD_PID:-无进程}）…"
+
+# 坑：aa force-stop 失败时退出码仍可能是 0（实测 bundle 不存在 → 输出
+# "error: failed to force stop process. Error Code:10104002" 但 exit=0），
+# 所以必须同时看退出码和输出文本，否则又是一次「看起来绿了实际没生效」。
+FS_OUT=""; FS_RC=0
+FS_OUT="$("$HDC" -t "$DEVICE" shell "aa force-stop $BUNDLE" 2>&1 | tr -d '\r')" || FS_RC=$?
+printf '    %s\n' "$FS_OUT"
+if [ "$FS_RC" -ne 0 ] || printf '%s' "$FS_OUT" | grep -qiE 'error|failed|fail\b'; then
+  die "无法重启：aa force-stop 失败（exit=${FS_RC}，输出见上）。进程没杀，装上的新 HAP 不会生效。
+手动重启：
+  $HDC -t $DEVICE shell \"aa force-stop $BUNDLE\"
+  $HDC -t $DEVICE shell \"aa start -b $BUNDLE -a $ABILITY\""
+fi
+sleep 1
+
+START_OUT=""; START_RC=0
+START_OUT="$("$HDC" -t "$DEVICE" shell "aa start -b $BUNDLE -a $ABILITY" 2>&1 | tr -d '\r')" || START_RC=$?
+printf '    %s\n' "$START_OUT"
+case "$START_OUT" in
+  *successfully*) ;;
+  *) die "无法重启：aa start 失败（exit=${START_RC}，输出见上）。App 当前是停的。
+
+手动启动：$HDC -t $DEVICE shell \"aa start -b $BUNDLE -a $ABILITY\"" ;;
+esac
+sleep 3
+
+NEW_PID="$(hdc_shell "pidof $BUNDLE" || true)"
+if [ -z "$NEW_PID" ]; then
+  die "无法重启：aa start 报成功但拿不到 $BUNDLE 的 PID（启动即退出/崩溃？）。
+看日志：$HDC -t $DEVICE shell \"hilog | grep $BUNDLE\"
+或者：devecocli log"
+fi
+if [ "$NEW_PID" = "$OLD_PID" ]; then
+  die "进程没换：OLD_PID=$OLD_PID → NEW_PID=${NEW_PID}（force-stop 报成功但 PID 未变），新 HAP 大概率未生效。"
+fi
+echo "进程已重启：OLD_PID=${OLD_PID:-无} → NEW_PID=$NEW_PID"
+
 say "完成。若界面停在「等待 Node 主循环就绪」：
   devecocli log            # 看应用日志
   应用内 设置 → 诊断      # 看 stage / node.log / 崩溃记录
