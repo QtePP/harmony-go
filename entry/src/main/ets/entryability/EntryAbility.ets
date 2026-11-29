@@ -5,6 +5,7 @@ import { ShareInbox } from '../model/ShareInbox'
 import { QuickAskInbox } from '../model/QuickAskInbox';
 import { Notify } from '../common/Notify';
 import { AppConfig } from '../common/AppConfig';
+import { WidgetState } from '../common/WidgetState';
 
 const DOMAIN = 0x0000;
 
@@ -20,6 +21,7 @@ export default class EntryAbility extends UIAbility {
     }
     this.captureShortcut(want);
     this.captureQuickAsk(want);
+    this.recordAppOpen(want);
     // Share targets arrive through the want; plain launches reject inside.
     void ShareInbox.handleWant(want, this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
@@ -28,6 +30,7 @@ export default class EntryAbility extends UIAbility {
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.captureShortcut(want);
     this.captureQuickAsk(want);
+    this.recordAppOpen(want);
     void ShareInbox.handleWant(want, this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onNewWant');
   }
@@ -63,6 +66,31 @@ export default class EntryAbility extends UIAbility {
     const text = params['quickAskText'];
     if (typeof text === 'string' && text.trim().length > 0) {
       QuickAskInbox.push(text);
+    }
+  }
+
+  /**
+   * Every open of this ability is one row in the card metric ledger, tagged by
+   * origin: `widget` only when the card's router action carried
+   * `params.from = 'widget'` (see `entry/src/main/ets/form/WidgetCard.ets`),
+   * `other` for the launcher icon, a notification, a share target or `aa start`.
+   *
+   * Why tag all opens and not just card taps: real card impressions cannot be
+   * measured (`onChangeFormVisibility` is system-app-only), so the reliable
+   * product number is the *share* of opens that came from the card —
+   * open(widget) / all opens. Without the `other` rows that share has no
+   * denominator. Record-only: a metrics failure must never stop the app.
+   */
+  private recordAppOpen(want: Want): void {
+    try {
+      const params = want.parameters;
+      const fromWidget = params !== undefined && params['from'] === 'widget';
+      WidgetState.recordOpen(this.context, fromWidget ? 'widget' : 'other');
+      if (fromWidget) {
+        hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability opened from widget');
+      }
+    } catch (err) {
+      hilog.warn(DOMAIN, 'testTag', 'Failed to record app open. Cause: %{public}s', JSON.stringify(err));
     }
   }
 

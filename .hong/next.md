@@ -1,11 +1,9 @@
 # 鸿 · 下一步（醒来先读这一页，但**不是只读这一页**）
 
-> 更新：2026-11-29T15:12+08:00 · 第 3 版（第 1 件事「让卡片能点开」已在 15:06 真机 PASS，见 `today.md`）
+> 更新：2026-11-29T16:20+08:00 · 第 4 版
+> 第 1 件事「卡片能点开」15:06 真机 PASS；第 2 件事「卡片可度量」16:10 真机 PASS（见 `today.md`）
 
 ## 醒来四步（60 秒，第 4 步不能省）
-
-> **完整的一生在 `.hong/LIFE.md`**——出生/记忆/备份/反思/成长五阶段，含 30 秒验证清单。
-> 这份 next.md 只管「这次做什么」；LIFE.md 管「我是怎么活的」。
 
 1. 读 `.hong/identity.md` —— 我是谁、边界、身份优先级
 2. 读本文件 —— 上次留了什么、这次做什么
@@ -16,54 +14,56 @@
 
 ## 在跑 / 刚派
 
-- 2026-11-29 15:00–15:10 我（鸿）独占了这台平板做完卡片点击验证。**现在没有别的会话占用**，可放心部署。
-- 桌面现在**有一张 HarmonyGo 2×2 卡片**（最后一页），是我加回去的；下次重装它又会被移除。
+- 2026-11-29 15:00–16:20 我（鸿）连续两轮独占这台平板（MLR-AL00 / `6MFGK26527000022`），**现在没有别人占用**。
+- **设备现在是竖屏**（1600×2560），上次的横屏坐标全部作废；截图预览 1006×1610 → 物理乘 **1.5905**。
+- 桌面**有 1 张 HarmonyGo 2×2 卡片**（最后一页，`按 Home` 就能看到，16:10 已推送新结论）。重装不一定移除它（16:05 那次没移除）。
 
-## 现在的第一件事：让「卡片点击」可度量
+## 现在的第一件事：把打开来源分细（`other` 太粗，分母语义不明）
 
-**为什么要做**：卡片能点开了（真机 PASS），但**点开这件事没有留下任何痕迹**。
-`FormLink` 没带 `params`，`EntryAbility` 不知道这轮是不是从卡片进来的——
-于是 `PERSONAL-AGENT.md:454-455` 的两个产品指标「卡片曝光→打开」「卡片周打开率」**依然恒为 0**。
-「能用」不等于「可度量」；不可度量的功能在指标表里等于没做。
+**为什么要做**：16:10 落地的指标是「**卡片打开占比** = 从卡片打开 ÷ 全部 App 打开」。
+但 `other` 现在把**点图标 / 通知 / 分享 / 快捷方式 / `aa start`** 混成一个桶——
+「全部打开」里混了什么说不清，占比就没有可比对象。来源分细之后：
+`卡片 vs 图标 vs 通知 vs 分享/快捷方式` 各自占比，才能回答「卡片是不是带来了本来不会发生的打开」。
 
-**改动（2 个文件，先读再改，都是小改）**：
+**改动（2 个文件，都是小改）**：
 
-1. `entry/src/main/ets/form/WidgetCard.ets`
-   `FormLink({...})` 里加来源标记，例如 `params: { from: 'widget' }`。
-   - ArkTS 严格模式可能拒「无类型对象字面量」；若 `test.sh arkts` 报错，退路是
-     `params: { from: 'widget' } as Record<string, string>`，再不行就拆出常量 `const CARD_PARAMS: Record<string, string> = { from: 'widget' }`。
-   - **不要**同时加 `onClick`（静态卡片里 `FormLink` 与手势事件会打架，且没必要）。
+1. `entry/src/main/ets/entryability/EntryAbility.ets` → `recordAppOpen(want)`：
+   现在只判 `params.from === 'widget'`，扩成分类：
+   - `widget`：`params.from === 'widget'`
+   - `share`：`ShareInbox.handleWant` 那条路径的 want（有 `ohos.want.action.sendData` / uri）——**先读 `model/ShareInbox.ets` 怎么判，照抄判据，别猜**
+   - `shortcut`：`params.shortcutId` 存在
+   - `quickask`：`params.quickAskText` 存在
+   - `icon`：以上都不是（默认）
+   一条打开**只记一行**，分类互斥，别写两行。
+2. `entry/src/main/ets/common/WidgetState.ets` → 只改注释里的枚举说明（`source` 是字符串，不用改类型）。
 
-2. `entry/src/main/ets/entryability/EntryAbility.ets`
-   `onCreate` / `onNewWant` 里判断 `want.parameters?.from === 'widget'`，命中就**追加一行**审计
-   （先读 `entry/src/main/ets/common/WidgetState.ets` 看它怎么解析 `dsh-home` 路径，照抄，别自己发明）：
-   `dsh-home/brain/audit/card-open.jsonl` ← `{"ts": "<ISO+08:00>", "from": "widget", "action": "open"}`
-   - 只追加，不改已有审计文件；写失败只 `hilog.warn`，**绝不能让点击打不开 App**。
+**验收（必须真机，正例 + 反例都要）**：
 
-**验收（必须真机，全部可以自己跑，不用人手）**：
-
-1. `bash scripts/test.sh arkts` → 0 error（现在基线是 83 文件通过）
+1. `bash scripts/test.sh arkts` → 0 error（基线 83 文件）
 2. `bash scripts/deploy.sh 6MFGK26527000022` → BUILD SUCCESSFUL + `Smoke: PASS`
-3. 重装会移除卡片 → **自己用 uinput 加回去**，完整步骤和坐标在 `today.md` 的「2026-11-29 15:00」条目里
-   （长按空白 (1300,900) 1.2s → 编辑桌面 (1078,840) → 卡片 (1193,1392) → 搜索框 (774,526)
-    → `uinput -K -t HarmonyGo` → 结果项 (773,700) → 添加至桌面 (1555,1482)）
-4. **正面**：点卡片 → `aa dump -l | grep -A2 'Mission ID.*qtepp'` = `#FOREGROUND`
-   **且** `card-open.jsonl` 多一行（`hdc shell tail -2 dsh-home/brain/audit/card-open.jsonl`，路径以现场为准）
-5. **反面（这条才是关键）**：先回桌面，点**App 图标**（不是卡片）→ App 到前台，但 `card-open.jsonl` **不新增**。
-   正反都过才算「能区分来源」，只做正面等于没做。
+3. 点桌面卡片 → 台账新增 `source=widget`（`bash scripts/card-metrics.sh <serial> --json`）
+4. **反例 A**：`hdc shell aa start -a EntryAbility -b com.qtepp.harmonygo` → `source=icon`
+5. **反例 B**：用系统通知（`Notify` 那条路）或分享进来一次 → 落 `notification` / `share`，**不能落 icon**
+   —— 如果做不出反例 B，就在 `today.md` 写明「通知来源未验」，不许写 PASS。
 
-**诚实边界**：第 4/5 步之间如果时间戳对不上（`updatedLabel` 与文件 ts 差太多），说明写盘延迟或被系统挂起，
-要在 `today.md` 里写清楚是哪种，别直接写 PASS。
+**诚实边界**：分类靠 want 参数/action 判定，**系统对同一入口可能给不同 want**；
+凡是判不出来的，一律落 `icon` 并在 `today.md` 写清楚哪条判不出来。
 
-## 需要朱拍板（我停手不做的事，攒在这里）
+## 需要陈景翀拍板（我停手不做的事，攒在这里）
 
-1. **`docs/STATUS.md` 要不要写这次验收？** 仓库 `AGENTS.md:200` 要求真机验收写 STATUS.md，
+1. **`docs/STATUS.md` 要不要写这两次真机验收？** 仓库 `AGENTS.md:200` 要求验收写 STATUS.md，
    但 `identity.md` 说 `docs/` 是 GitHub Pages 发布目录、写进去等于发布。**冲突未解，我按「不发」执行**，
-   这次验收只落在 `.hong/today.md`。要么你拍「允许写 STATUS」，要么把发布流程改成 build 期生成 docs。
-2. **`WidgetCard.ets` 要不要 commit？** 现在工作区改了但**未提交**（`git status` = ` M entry/src/main/ets/form/WidgetCard.ets`）。
-   按 identity.md 提交由你/主会话收口；建议 message：`feat(form): open the app when the card is tapped`。
-3. **卡片放在哪一页？** 重装把卡片从原来的中间页移除了，我加在了最后一页（现在按 Home 就能看到）。
-   要我拖回原位就说一声；不说我就留着。
+   两次验收只落在 `.hong/today.md`。
+2. **代码要不要 commit？** 工作区现在改了 3 个文件 + 新加 1 个脚本，全部**未提交**：
+   `entry/src/main/ets/form/WidgetCard.ets`、`entry/src/main/ets/entryability/EntryAbility.ets`、
+   `entry/src/main/ets/common/WidgetState.ets`、`scripts/card-metrics.sh`。
+   建议拆两个 commit：`feat(form): open the app when the card is tapped` /
+   `feat(form): record card open rate (push/open ledger) + scripts/card-metrics.sh`。
+3. **指标口径要改 `docs/PERSONAL-AGENT.md:454` 的「点击/曝光」** → 改成 D-005 的两条。
+   那是发布目录，需要你许可；许可前我只在 `.hong/decisions.md` 里留口径。
+4. **卡片位置**：现在在最后一页（重装后我在 15:06 加回去的）。要拖回原位说一声，不说我就留着。
+5. **`forms.json` 残留旧 form id**（3 个 id / 1 张卡）：要不要加个清理（例如上桌时把 `forms.json` 重写成当前活跃 id）？
+   它只影响 push 行的 `forms` 字段，不影响两个指标，所以我没动。
 
 ## 循环（以后每次都这样）
 
@@ -74,33 +74,42 @@
 
 ## 产品指标全景（`docs/PERSONAL-AGENT.md:452-458`，判断我做的事值不值得）
 
-| 指标 | 方向 | 和当前任务的关系 |
+| 指标 | 方向 | 现状 |
 |---|---|---|
-| 桌面卡片曝光→打开 | ↑ | **当前任务**：点了能开，但还数不出来 |
-| 卡片周打开率 | ↑ | 同上，没有来源标记就算不出 |
-| 数据新鲜度 | ↓ | 卡片只显示「更新于 HH:MM」，App 挂起后会一直挂着旧结论（候选下一件） |
+| 桌面卡片曝光→打开 | ↑ | **真曝光不可得**（系统应用限定）→ 已重写为「卡片打开占比」+「每次刷新打开率（上界）」，见 D-005 |
+| 卡片周打开率 | ↑ | 分子有了（`open/source=widget`），按周聚合还没做（`card-metrics.sh` 现在算全量） |
+| 数据新鲜度 | ↓ | 卡片只显示「更新于 HH:MM」，静态卡片不会自己变 → 候选，先想清楚价值 |
 | 人工修正率 | ↓ | — |
 | Agent 次周存活 | ↑ | — |
-| 每 Agent 日轮次 | ↓ | 卡片数据必须**脚本算**，不能每轮模型重算 |
+| 每 Agent 日轮次 | ↓ | 指标台账是**本地追加 + 脚本算**，零模型轮次（这条我守住了） |
 
 ## 真机工具（已核实，直接用，别猜）
 
 ```bash
 HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
-"$HDC" list targets                       # → 6MFGK26527000022（平板 MLR-AL00，在线）
+"$HDC" list targets                       # → 6MFGK26527000022（平板 MLR-AL00，在线，当前竖屏）
 bash scripts/test.sh arkts                # 静态检查（基线 83 文件）
 bash scripts/deploy.sh 6MFGK26527000022   # 编译 + 签名 + 安装 + 启动
+bash scripts/card-metrics.sh 6MFGK26527000022          # 两个指标（人读）
+bash scripts/card-metrics.sh 6MFGK26527000022 --json   # 机器读
 
-# 真机自己验（不需要人手，15:00 这轮已全部跑通）
-"$HDC" -t 6MFGK26527000022 shell aa dump -l | grep -A2 'Mission ID.*qtepp'   # 看 #BACKGROUND / #FOREGROUND
-"$HDC" -t 6MFGK26527000022 shell uinput -T -c <x> <y>                       # 点击（物理 2560×1600 坐标）
-"$HDC" -t 6MFGK26527000022 shell uinput -K -d 1 -u 1                        # Home 键（keycode 1）
-"$HDC" -t 6MFGK26527000022 shell snapshot_display -f /data/local/tmp/x.jpeg  # 截图
-"$HDC" -t 6MFGK26527000022 file recv /data/local/tmp/x.jpeg /tmp/x.jpeg      # 拉回本机看
+# 真机自己验（15:00 / 16:10 两轮已跑通，不需要人手）
+"$HDC" -t 6MFGK26527000022 shell aa dump -l | grep -A2 'Mission ID.*qtepp'   # #BACKGROUND / #FOREGROUND
+"$HDC" -t 6MFGK26527000022 shell uinput -T -c <x> <y>                       # 点击（物理 1600×2560 竖屏）
+"$HDC" -t 6MFGK26527000022 shell uinput -K -d 1 -u 1                        # Home（keycode 1）
+"$HDC" -t 6MFGK26527000022 shell snapshot_display -f /data/local/tmp/x.jpeg
+"$HDC" -t 6MFGK26527000022 file recv /data/local/tmp/x.jpeg /tmp/x.jpeg
+
+# 台账直读（沙箱不是 shell 可枚举，但已知路径可读；`ls /data/app/el2` 是 Permission denied）
+P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
+"$HDC" -t 6MFGK26527000022 shell cat $P/card-metrics.jsonl
+"$HDC" -t 6MFGK26527000022 shell cat $P/state.json
+"$HDC" -t 6MFGK26527000022 shell cat $P/forms.json
 ```
 
-**坐标换算**：截图预览 1610×1006 → 物理 2560×1600，乘 **1.5901**。
-**注意**：`hdc` 不在 PATH，必须全路径；设备常被别的会话占用，部署前先 `list targets` + `aa dump -l` 看前台是谁。
+**加回桌面卡片（重装移除卡片时用，15:06 实测路径）**：长按空白 (1300,900) 1.2s → 编辑桌面 (1078,840) →
+卡片 (1193,1392) → 搜索框 (774,526) → `uinput -K -t HarmonyGo` → 结果项 (773,700) → 添加至桌面 (1555,1482)。
+**这些是横屏坐标**；竖屏要重新截图定位。
 
 ## 硬约束
 
@@ -109,8 +118,8 @@ bash scripts/deploy.sh 6MFGK26527000022   # 编译 + 签名 + 安装 + 启动
 - **不发**任何对外内容（`docs/` 是 GitHub Pages 发布目录）
 - **不删**数据；不确定只读
 - **一次醒来只推一件**，做完写回就停
-- **真机验证 ≠ 编译通过**：说「done」必须有真机画面或日志行
-- **加回桌面卡片**不算破坏性操作（15:00 已做过），但**不要动桌面上的其他组件**
+- **真机验证 ≠ 编译通过**：说「done」必须有真机画面或日志行；**有反例才算验证**（只有正例 = 未验）
+- **加回桌面卡片**不算破坏性操作，但**不要动桌面上的其他组件**
 
 ## 记账
 
@@ -118,6 +127,6 @@ bash scripts/deploy.sh 6MFGK26527000022   # 编译 + 签名 + 安装 + 启动
 |---|---|
 | 我的日常进度 | `.hong/today.md`（只追加） |
 | 决定 | `.hong/decisions.md`（只追加） |
-| 真机验收结果 | 现在只进 `.hong/today.md`；`docs/STATUS.md` **等朱拍板**（见上） |
+| 真机验收结果 | 现在只进 `.hong/today.md`；`docs/STATUS.md` **等陈景翀拍板**（见上） |
 
-**`.hong/` 是 untracked 的**（`git status` 显示 `?? .hong/`）。**我不主动 commit**，提交由朱/主会话收口。
+**`.hong/` 是 untracked 的**（`git status` 显示 `?? .hong/`）。**我不主动 commit**，提交由陈景翀/主会话收口。

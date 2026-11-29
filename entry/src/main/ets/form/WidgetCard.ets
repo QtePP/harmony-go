@@ -11,7 +11,18 @@
  * the app (EntryAbility) instead of doing nothing. `FormLink` is the interaction
  * primitive for static widgets (`isDynamic: false` in form_config.json) and
  * needs the explicit bundle/module/ability triple — the system does not infer it.
+ *
+ * `params.from === 'widget'` is the origin stamp: it is the only way the app can
+ * tell "opened from the card" apart from "opened from the launcher icon", i.e.
+ * the numerator of the card open rate (denominator = pushes recorded by
+ * `WidgetState`, see `card-metrics.jsonl`).
  */
+interface CardRouteParams {
+  from: string
+}
+
+const CARD_ROUTE_PARAMS: CardRouteParams = { from: 'widget' }
+
 @Entry
 @Component
 struct WidgetCard {
@@ -25,7 +36,8 @@ struct WidgetCard {
       action: 'router',
       bundleName: 'com.qtepp.harmonygo',
       moduleName: 'entry',
-      abilityName: 'EntryAbility'
+      abilityName: 'EntryAbility',
+      params: CARD_ROUTE_PARAMS
     }) {
       Column() {
         Row() {

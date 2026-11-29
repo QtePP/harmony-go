@@ -35,21 +35,22 @@
 - 修法：`WidgetCard.ets` 整卡包 `FormLink({action:'router', bundleName/moduleName/abilityName})`
 - 真机证据：点卡片 → `aa dump -l` 由 `#BACKGROUND` 变 `#FOREGROUND`；hilog
   `15:06:54.636 testTag: Ability onForeground`；改前同一动作恒为 `#BACKGROUND`（基线已复现）
-- **剩下半条**：这次点击**无法度量**。`FormLink` 没带 `params`，`EntryAbility` 也不知道这轮是不是从卡片点进来的
-  → 「卡片曝光→打开」「卡片周打开率」两个产品指标（`PERSONAL-AGENT.md:454-455`）**仍然测不出来**。
-  这是下一件事（见 `next.md`）。
 
-### 3.2 已定：点击可度量（下一件，见 `next.md`）
+### 3.2 卡片可度量 —— **已修（2026-11-29 16:10 真机 PASS）**
 
-- 现在点开卡片不落任何痕迹，来源分不出来 → 「曝光→打开」「周打开率」两个指标仍算不出。
-- 做法：`FormLink` 带 `params:{from:'widget'}` + `EntryAbility` 命中就追加一行
-  `dsh-home/brain/audit/card-open.jsonl`；验收要**正例（点卡片落行）+ 反例（点图标不落行）**。
+- 口径：**真曝光拿不到**（`onChangeFormVisibility` 文档限定系统应用 + `formVisibleNotify`），
+  所以不造假曝光，改写两个指标：**卡片打开占比**（可信）+ **每次刷新打开率**（分母上界）。理由见 `decisions.md` D-005。
+- 落地：`FormLink` 带 `from:'widget'`；`EntryAbility` 记 `open(source=widget|other)`；
+  `WidgetState` 记 `push`，并给 `publish()` 加同内容去重（原来一次冷启推 2 次 = 分母翻倍）。
+- 真机证据：正例点卡片 → 台账 `open/source=widget` + `#FOREGROUND`；反例 `aa start` → 只落 `source=other`；
+  发一句 hi → 内容变化落**恰好 1 行** push，卡片同步更新。读数：`bash scripts/card-metrics.sh <serial>`。
+- **仍不完整的地方**（下一件）：`other` 把图标/通知/分享/快捷方式混在一起 → 占比的分母语义不明，要细分 source。
 
 ### 3.3 再往后（候选，还没挑）
 
-- 判据不变：**PASS 但不完整**，且**真机可验**。
-- 强候选：卡片「数据新鲜度」——现在卡片只显示「更新于 HH:MM」，App 被系统挂起后卡片会一直挂着旧时间与旧结论，
-  用户看不出它已经过期。而「新鲜度」这条指标的做法刚好是**脚本算**（不花模型轮次），符合端侧经济性约束。
+- 卡片「数据新鲜度」：App 被系统挂起后卡片会挂着旧结论，用户看不出过期。**但静态卡片不会自己刷新**
+  （`updateEnabled:false` 是有意设计），所以「过期标记」只能在下次推送时算——不能自己变。要做先想清楚它到底改变什么。
+- 指标进「设置 → 诊断」页，让陈景翀不跑脚本也能看见。
 
 ## 四、被排除的候选（电脑上也能做）
 

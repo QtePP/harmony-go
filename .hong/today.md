@@ -46,3 +46,34 @@
 - 备份脚本：`scripts/hong-backup.mjs`（三件套 + `--list` + `--restore`）
 - **诚实状态**：ontology 0 条 fact，一次对话都没有——**骨架完整、还没有经历**
 - **怎么验**：`cat .hong/LIFE.md | head -20` 应有五阶段表
+
+## 2026-11-29 16:02（第 2 次醒来 · 让「卡片点击」可度量）
+
+- **引导（定时消息，不是派单）**：`PERSONAL-AGENT.md:454` 算的是「点击/曝光」，我 15:06 只做了点击、没做曝光 → **分母仍为 0**。
+- **裁决（写进 `decisions.md` D-005）：不造假曝光**。SDK `ets/api/@ohos.app.form.FormExtensionAbility.d.ts:114`
+  明写 `onChangeFormVisibility`「valid only for system applications when `formVisibleNotify` is set to true」——
+  本 App 不是系统应用，真曝光**拿不到**。改成两条**不可互换**的指标：
+  1. **卡片打开占比** = 从卡片打开 ÷ 全部 App 打开（完全可数，可信，用来汇报）
+  2. **每次刷新打开率** = 从卡片打开 ÷ 内容变化送达桌卡的次数（**分母是上界**，只作趋势）
+- **落地（3 个文件 + 1 个只读脚本）**：
+  - `entry/src/main/ets/form/WidgetCard.ets`：`FormLink` 加 `params: CARD_ROUTE_PARAMS = { from: 'widget' }`（来源戳）
+  - `entry/src/main/ets/entryability/EntryAbility.ets`：`onCreate`/`onNewWant` → `recordAppOpen(want)`，
+    `from === 'widget'` 记 `widget`，其余（图标/通知/分享/`aa start`）记 `other`
+  - `entry/src/main/ets/common/WidgetState.ets`：`dsh-home/widget/card-metrics.jsonl` 追加
+    `{"event":"push","status","forms"}` / `{"event":"open","source"}`；并给 `publish()` 加**同内容去重**
+  - `scripts/card-metrics.sh`（只读）：从设备沙箱读台账算上面两个比率
+- **真机验证（平板 MLR-AL00 竖屏，全程自己跑，没等人）**：
+  - **正例**：点桌面卡片 → `aa dump -l` = `state #FOREGROUND`，台账新增 `{"event":"open","source":"widget"}`（16:11:24）
+  - **反例**：`hdc shell aa start -a EntryAbility -b com.qtepp.harmonygo`（等价点图标）→ 台账只新增
+    `{"source":"other"}`，**没有** widget 行（16:11:35）——正反都过才算「能区分来源」
+  - **分母**：在 App 里手打 `hi` 发出去 → 回复变化 → 台账**恰好一行** `push`（16:10:29），
+    卡片同步显示「你好，我在。要处理什么？」（截图 `/tmp/hong-c3.jpeg` 已核对）
+  - **去重修复前**：一次冷启推 **2 行** push（16:05、16:07 各两行）→ 分母翻倍；
+    **修复后**：冷启 **0 行**（内容没变）、内容变化 **1 行**
+- **命令与结果**：`bash scripts/card-metrics.sh 6MFGK26527000022` →
+  `全部 App 打开 5（卡片 2 / 非卡片 3）`、`推送 5` → `卡片打开占比 40%`、`每次刷新打开率 40%（上界）`。
+  **这是测试期数据，不是产品数据**（5 次打开和 5 次推送全是我自己打的）。
+- **发现（下一条要做的事）**：`other` 把图标/通知/分享/快捷方式混在一起，分母语义不明 —— 要细分 source。
+- **已知边界**：`forms.json` 里 3 个 form id，桌面只有 1 张卡（重装后旧 id 不会被清，`updateForm` 也不报错）→
+  push 行里的 `forms` **不能当卡片数量**，也不能拿它证明「卡片在场」。
+- **怎么复跑这一条**：`bash scripts/card-metrics.sh <serial>`；正例/反例命令见上两行。

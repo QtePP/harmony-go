@@ -24,3 +24,22 @@
 - 顺带：`router` 动作**必须**给全 `bundleName`/`moduleName`/`abilityName` 三元组，系统不推断。
 - 重新考虑：如果以后卡片要动态刷新（`isDynamic: true`，需要 ArkTS 动态卡片 + `updateEnabled`），
   那交互层可能要改回 `postCardAction`；届时重看文档，别凭记忆。
+
+**D-005 · 不记假曝光；把「点击/曝光」重写成「打开占比 + 每次刷新打开率」两个指标**
+- 背景：`docs/PERSONAL-AGENT.md:454` 的指标是「桌面卡片曝光→打开」。2026-11-29 16:02 的引导指出：
+  我 15:06 只补了「点击」，`form_config.json` 是 `updateEnabled:false` + `updateDuration:0`，
+  曝光侧一行都没记 → **分母恒为 0，比率算不出来**。
+- 为什么不能真记曝光：`@ohos.app.form.FormExtensionAbility.d.ts:114` 的 `onChangeFormVisibility` 原文——
+  「This API is valid only for system applications when `formVisibleNotify` is set to **true**」。
+  本 App 是 debug 签名的第三方应用，**不是系统应用**，这个回调不会来。
+  把卡片改成动态卡片 (`isDynamic:true`) 也拿不到曝光，只会让进程常驻、耗电——
+  和「每 Agent 日轮次 ↓」的端侧经济性约束反向。
+- 决定：不把「刷新次数」偷换成「曝光」，也不为了有分母去改架构。改成两条，**语义分开、谁也不冒充谁**：
+  1. **卡片打开占比** = `open(widget)` ÷ 全部 `open` —— 分母是用户每次打开 App，完全可数、可信。
+  2. **每次刷新打开率（上界）** = `open(widget)` ÷ `push` —— `push` = 「内容变化且送达了在册 form」，
+     因为 `forms.json` 会残留已下桌的 id，它只能当**上界**，不能判卡片有效性。
+- 附带修掉两个会让分母失真的坑（都有真机数据）：
+  - **同内容重复推送**：`publish()` 原来一次冷启推 2 次（16:05/16:07 台账各 2 行 push）→ 加同内容去重，现在冷启 0 行、内容变化 1 行。
+  - **残留 form id**：`updateForm` 对已下桌的 id 也返回成功 → `forms` 字段只作参考，不能当「卡片在场」的证据。
+- 重新考虑：如果 HarmonyOS 之后对第三方开放可见性回调，或产品改用**动态卡片 + 常驻进程**（明确接受耗电），
+  就把「曝光」拿回来，把指标 1 换回「点击/曝光」，并删掉「打开占比」这个替代口径。

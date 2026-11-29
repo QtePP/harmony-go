@@ -28,6 +28,22 @@ import { maskSecrets } from './SecretMask'
  * server-side `requestFormUpdate` some docs mention is not present in this
  * SDK's public `formProvider`; `updateForm` is the documented push API and
  * produces the same `onUpdateForm` on the provider side.)
+ *
+ * Card metrics (`card-metrics.jsonl`, append-only, one JSON object per line):
+ *   - `{"event":"push","status":…,"forms":n}` — the app pushed a snapshot and at
+ *     least one form id accepted it. `forms` counts ids, and ids of cards removed
+ *     while the app was not running can survive in `forms.json`, so this is an
+ *     **upper bound** on "the card was on a desktop", not proof.
+ *   - `{"event":"open","source":"widget"|"other"}` — the app came to the
+ *     foreground. `widget` means the card's router action carried
+ *     `params.from = 'widget'`; everything else (icon, notification, share,
+ *     `aa start`) is `other`.
+ * Two metrics are derived, and they are *not* interchangeable:
+ *   - card open share = open(widget) / all opens — fully countable, reliable;
+ *   - open rate per refresh = open(widget) / push — upper-bound denominator
+ *     (real impressions are not available: `onChangeFormVisibility` is
+ *     system-app-only per the SDK docs).
+ * No summary, path or session id goes in; only timestamps, status and counts.
  */
 
 export type WidgetStatus = 'idle' | 'running' | 'approval'
@@ -37,6 +53,15 @@ export interface WidgetSnapshot {
   status: WidgetStatus
   summary: string
   updatedAt: number
+}
+
+/** One line of `card-metrics.jsonl`; `forms` only exists on push events. */
+interface WidgetMetricEvent {
+  ts: number
+  event: string
+  status?: string
+  forms?: number
+  source?: string
 }
 
 /** Status text shown on the card. */
@@ -66,6 +91,11 @@ export class WidgetState {
 
   private static formsPath(context: common.Context): string {
     return `${WidgetState.dirOf(context)}/forms.json`
+  }
+
+  /** Append-only ledger behind the card open rate. Diagnostics only. */
+  private static metricsPath(context: common.Context): string {
+    return `${WidgetState.dirOf(context)}/card-metrics.jsonl`
   }
 
   private static ensureDir(context: common.Context): string {
@@ -140,6 +170,13 @@ export class WidgetState {
         status: status,
         summary: nextSummary,
         updatedAt: Date.now()
+      }
+      // Identical content is not a new thing to see: keeping `updatedAt` (and
+      // skipping the push) is what makes one row in `card-metrics.jsonl` mean
+      // "the card got new content once", not "publish() was called".
+      if (previous.updatedAt > 0 && previous.status === snapshot.status
+        && previous.summary === snapshot.summary) {
+        return
       }
       WidgetState.writeAtomic(context, WidgetState.statePath(context), JSON.stringify(snapshot))
       void WidgetState.refresh(context, snapshot)
@@ -234,13 +271,61 @@ export class WidgetState {
       return
     }
     const data = WidgetState.bindingData(snapshot)
+    let delivered = 0
     for (const id of ids) {
       try {
         await formProvider.updateForm(id, data)
+        delivered++
       } catch (error) {
         // The card may have been removed between the list read and this call.
         WidgetState.unregisterForm(context, id)
       }
+    }
+    if (delivered > 0) {
+      WidgetState.recordPush(context, snapshot.status, delivered)
+    }
+  }
+
+  /**
+   * One delivery reached `forms` cards that are on a desktop.
+   *
+   * This is the best available stand-in for "the user could see the card":
+   * `onChangeFormVisibility` is documented as system-app-only (`formVisibleNotify
+   * = true`), so a third-party provider never learns about real exposure. Pushes
+   * counted here are an upper-bound proxy, not the truth — the metric is named
+   * accordingly (open rate *per refresh*, not per impression).
+   */
+  static recordPush(context: common.Context, status: WidgetStatus, forms: number): void {
+    WidgetState.appendMetric(context, {
+      ts: Date.now(),
+      event: 'push',
+      status: status,
+      forms: forms
+    })
+  }
+
+  /**
+   * The app was opened. `source` is `widget` only when the card's router action
+   * carried the origin stamp — that split is what makes the card open share
+   * countable without any impression event.
+   */
+  static recordOpen(context: common.Context, source: string): void {
+    WidgetState.appendMetric(context, { ts: Date.now(), event: 'open', source: source })
+  }
+
+  /** One line per event; best effort, a lost line must never break a push. */
+  private static appendMetric(context: common.Context, event: WidgetMetricEvent): void {
+    try {
+      WidgetState.ensureDir(context)
+      const file = fs.openSync(WidgetState.metricsPath(context),
+        fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.APPEND)
+      try {
+        fs.writeSync(file.fd, `${JSON.stringify(event)}\n`)
+      } finally {
+        fs.closeSync(file)
+      }
+    } catch (error) {
+      // Metrics are diagnostics; never surface them to the turn.
     }
   }
 
