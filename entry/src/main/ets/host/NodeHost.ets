@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { pasteboard } from '@kit.BasicServicesKit'
+import { calendarManager } from '@kit.CalendarKit'
 import { NodeRuntime, NodeRuntimeOptions, NodeStartResult, NodeState } from '@fellow99/node-bridge'
 import { Payload } from './Payload'
 import { AppConfig } from '../common/AppConfig'
@@ -95,7 +96,7 @@ export class NodeHost {
       fs.closeSync(f)
       // 2026-11-29 16:55（陈景翀：完善鸿的能力）：把设备当前状态写进工作区。
       // 端侧助手独有的能力——云端 AI 看不到「你刚复制了什么」。鸿启动时会读这份文件。
-      await this.writeDeviceState(workspace)
+      await this.writeDeviceState(workspace, context)
       const dshHome = `${context.filesDir}/dsh-home`
       const tmp = `${context.filesDir}/tmp`
       if (!fs.accessSync(dshHome)) {
@@ -252,7 +253,7 @@ export class NodeHost {
    * 写一份「设备当前状态」到工作区（每次启动覆盖）。
    * 端侧独有的信息：剪贴板、时间。读不到就静默跳过——采集失败不该让启动失败。
    */
-  private async writeDeviceState(workspace: string): Promise<void> {
+  private async writeDeviceState(workspace: string, context: common.UIAbilityContext): Promise<void> {
     try {
       let clip = ''
       try {
@@ -265,11 +266,32 @@ export class NodeHost {
       const d = new Date()
       const p = (n: number): string => (n < 10 ? `0${n}` : `${n}`)
       const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+      // 2026-11-29（陈景翀全权授权后）：今天的日程数——端侧独有的第二层感知。
+      // calendarManager 是异步 API，所以在这里（异步方法里）读，写进快照给同步的卡片/会话用。
+      let todayEvents = 0
+      let nextEvent = ''
+      try {
+        const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+        const dayEnd = dayStart + 24 * 60 * 60 * 1000
+        const manager = calendarManager.getCalendarManager(context)
+        const calendar = await manager.getCalendar()
+        const filter = calendarManager.EventFilter.filterByTime(dayStart, dayEnd)
+        const events = await calendar.getEvents(filter)
+        todayEvents = events.length
+        if (todayEvents > 0) {
+          const sorted = events.slice().sort((a: calendarManager.Event, b: calendarManager.Event) => (a.startTime - b.startTime))
+          const first = sorted[0]
+          nextEvent = `${first.title}（${new Date(first.startTime).getHours()}:${p(new Date(first.startTime).getMinutes())}）`
+        }
+      } catch (error) {
+        todayEvents = -1
+      }
       const lines: string[] = [
         '# 设备当前状态（HarmonyGo 启动时写入，每次启动覆盖）',
         '',
         `- 时间：${stamp}`,
         `- 剪贴板：${clip.length > 0 ? clip : '（空）'}`,
+        `- 今天的日程：${todayEvents < 0 ? '（读不到，可能没给日历权限）' : todayEvents === 0 ? '无' : `${todayEvents} 个，最近：${nextEvent}`}`,
         '',
         '> 这是启动那一刻的快照，不是实时状态。要最新的就调 clipboard.read / calendar.list。',
         '',
