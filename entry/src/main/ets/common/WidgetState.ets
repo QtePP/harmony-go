@@ -248,7 +248,7 @@ export class WidgetState {
       if (body === '无' || body === '') {
         return ''
       }
-      if (body.startsWith('（读不到')) {
+      if (body.startsWith('（未授权') || body.startsWith('（读不到')) {
         return ''
       }
       return `今天 ${body}`
