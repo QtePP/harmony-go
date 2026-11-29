@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
+import { pasteboard } from '@kit.BasicServicesKit'
 import { NodeRuntime, NodeRuntimeOptions, NodeStartResult, NodeState } from '@fellow99/node-bridge'
 import { Payload } from './Payload'
 import { AppConfig } from '../common/AppConfig'
@@ -92,6 +93,9 @@ export class NodeHost {
       const f = fs.openSync(hongAgents, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
       fs.writeSync(f.fd, HONG_DEVICE_IDENTITY)
       fs.closeSync(f)
+      // 2026-11-29 16:55（陈景翀：完善鸿的能力）：把设备当前状态写进工作区。
+      // 端侧助手独有的能力——云端 AI 看不到「你刚复制了什么」。鸿启动时会读这份文件。
+      await this.writeDeviceState(workspace)
       const dshHome = `${context.filesDir}/dsh-home`
       const tmp = `${context.filesDir}/tmp`
       if (!fs.accessSync(dshHome)) {
@@ -244,6 +248,40 @@ export class NodeHost {
    * up but the TCP listener is not accepting yet (observed several seconds
    * on-device). Each attempt gets a fresh socket; ~16s total budget.
    */
+  /**
+   * 写一份「设备当前状态」到工作区（每次启动覆盖）。
+   * 端侧独有的信息：剪贴板、时间。读不到就静默跳过——采集失败不该让启动失败。
+   */
+  private async writeDeviceState(workspace: string): Promise<void> {
+    try {
+      let clip = ''
+      try {
+        const data = await pasteboard.getSystemPasteboard().getData()
+        const value = data.getPrimaryText()
+        clip = typeof value === 'string' ? value.slice(0, 200) : ''
+      } catch (error) {
+        clip = ''
+      }
+      const d = new Date()
+      const p = (n: number): string => (n < 10 ? `0${n}` : `${n}`)
+      const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+      const lines: string[] = [
+        '# 设备当前状态（HarmonyGo 启动时写入，每次启动覆盖）',
+        '',
+        `- 时间：${stamp}`,
+        `- 剪贴板：${clip.length > 0 ? clip : '（空）'}`,
+        '',
+        '> 这是启动那一刻的快照，不是实时状态。要最新的就调 clipboard.read / calendar.list。',
+        '',
+      ]
+      const fp = fs.openSync(`${workspace}/DEVICE-STATE.md`, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+      fs.writeSync(fp.fd, lines.join('\n'))
+      fs.closeSync(fp)
+    } catch (error) {
+      // 采集失败不阻塞启动
+    }
+  }
+
   private async connectBridge(): Promise<void> {
     let lastError: Error = new Error('bridge unreachable')
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -368,6 +406,13 @@ const HONG_DEVICE_IDENTITY: string = `# 我是鸿（这台设备上的助手）
 
 端侧独有、我能碰到的：**剪贴板、日历、通知、桌面卡片、打开应用、触发器规则**（sys_* 系列工具）。
 我没有 shell，也不该假装有——碰不到的东西就说碰不到。
+
+## 我先看设备状态
+
+**每次会话开始，先读一次工作区里的 DEVICE-STATE.md**——里面是 App 启动那一刻的设备快照：
+时间、你剪贴板里的内容。这是云端 AI 看不到的东西，是我离设备近的意义。
+
+要最新状态就调工具（clipboard.read / calendar.list），文件只是快照。
 
 ## 我记住什么
 
