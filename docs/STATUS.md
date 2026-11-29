@@ -75,17 +75,24 @@
     `WidgetCard.ets` 猜测逻辑。边界：卡在**负一屏**、触摸为机器注入。
   - `3437e4a`（18:06，技能系统 + device-check + 校验器）——**有证据（实跑）**。本刀把设备 4 个技能拉回本地跑
     `node scripts/hong-skill-check.mjs --all <dir>` → `全部合法（4 个）`；设备 `skills/device-check/SKILL.md` 在位。
-  - `88ef4b9`（16:53，卡片显示「今天 N 个日程」）——**UNVERIFIED**。缺：有日程时的卡片截图或
-    `state.json` 的 `calendarLabel`。本刀实读 `state.json` 无该字段；跨日后 `DEVICE-STATE` 是
-    「今天的日程：无」，代码路径「没有就整行不显示」→ 这条数据既不能证有、也不能证无。
+  - `88ef4b9`（16:53，卡片显示「今天 N 个日程」）——**UNVERIFIED → 改判「上游数据恒空」缺口**（00:46 实测）。
+    负一屏今天**确有 2 个日程**（金融云晨会 09:20–09:40 / 场景化状态机方案讨论 14:10–15:10），但
+    `files/workspace/DEVICE-STATE.md` 写「今天的日程：无」。根因：`NodeHost.ets:378-403` 的启动快照
+    读日历**没有先调 `ensureCalendar()`**（`grep -n ensureCalendar` 仅 `HostBridge.ets:363/399` 工具路径有），
+    权限未授予时 `getEvents` 返回空数组→`todayEvents=0`→「无权限」被静默写成「没有日程」。
+    卡片不显示该行符合 `WidgetCard.ets:85` 的设计，**但功能因此永远不会显示**——失败看起来像正常。
+    证据 `docs/evidence/card-visual-20261130/evidence.md` §2。**判据**：读不到必须渲染成「（未授权，读不到）」，
+    不许渲染成「无」；删权限重跑后 DEVICE-STATE 必须出现「未授权」。
   - `a3ff046`（16:51，DEVICE-STATE 加「今天的日程」行）——**有证据（实跑+自述）**。提交说明记当时输出
     「今天的日程：2 个，最近：交 HAP（15:00）」；本刀实读设备 `workspace/DEVICE-STATE.md` 有该行
     （现在「无」，跨日正常）。
   - `de7d83a`（16:46，DEVICE-STATE：时间 + 剪贴板快照）——**有证据（实跑）**。本刀实读设备
     `workspace/DEVICE-STATE.md`：标题 + `时间：2026-11-30 00:02` + `剪贴板：张三` + 日程行，格式与提交说明一致。
-  - `19b141d`（16:24，卡片显示「记住 N 件事」）——**UNVERIFIED**。提交说明自认「state.json 还没
-    memoryCount，等下一次 publish」；本刀实读 `state.json` 已有 `memoryCount:1`（00:06 另一轮对话触发 publish）
-    → 数据层在了，但**卡片上是否显示「记住 1 件事」没有截图/布局证据**。缺：卡片视觉证据。
+  - `19b141d`（16:24，卡片显示「记住 N 件事」）——**PASS**（00:46 真机取证，四项逐字对齐）。
+    负一屏卡片 dump 原文与 `widget/state.json` 逐字一致：`空闲`↔`status:"idle"`、
+    `记住 1 件事`↔`memoryCount:1`、`内容更新于 00:06`↔`updatedAt:1795968388544`、
+    正文↔`summary` 全文。证据 `docs/evidence/card-visual-20261130/dump-with-card.json` +
+    `evidence.md` §1。**注**：那是机读布局不是截图（截图那次滚动位置不同），按 ACCEPTANCE-GATES §5 机读 > 截图。
   - `99a0564`（16:21，卡片文案「更新于」→「内容更新于」）——**UNVERIFIED**。只有代码 diff；缺：部署后
     卡片文案截图（或这次构建/部署记录）。文案属用户可见，不以 diff 代替验收。
   - `72d3cc0`（16:13，八条判断方式写进设备 AGENTS.md；同 commit 裹进卡片指标改动）——**有证据（台账+实跑）**。
