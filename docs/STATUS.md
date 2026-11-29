@@ -7,6 +7,113 @@
 > 本文件只回答「验过没有、怎么验的、发现了什么」。新增验收记录请写在这里，并在
 > `AGENTS.md` §7 的摘要里更新一句——两处同一 commit 改。
 
+- **补账审计：`400eff2..HEAD` 的证据对账（2026-11-30 00:24，审计记录；不是对提交的重新验收）**。
+  起因：真值源最新记录停在 `2026-11-29 10:38`；写本记录前 `node scripts/status-freshness.mjs` 报
+  `drift=13.6h  (STATUS 2026-11-29 10:38 → HEAD 2026-11-30 00:14) / exit=1`（派单时 HEAD 还是
+  `46c28e9` 20:18，drift 9.7h；补账期间另一条线持续收尾，HEAD 从 `46c28e9` 前进到 `e3f8024` 00:21）。
+  鸿线没写 STATUS 的原因之一写在 `7a0c0a1` 提交说明：「`docs/STATUS.md` 未写（发布目录，等朱拍板）」；
+  它们自己在 `.hong/today.md` 记过程。本条只做**证据对账**：逐条写「怎么验 / 证据在哪」，核不实的标
+  UNVERIFIED 并写缺什么；**不把「有代码 / 部署成功 / 提交说明自述」写成 PASS**。
+  分桶（每条只落一个桶）：**派单 15 个（`400eff2..46c28e9`）＝ 有证据 11 / UNVERIFIED 4 / 查不到 0（=15）**；
+  **写记录时 `400eff2..HEAD` 21 个（= 派单 15 + 补账期间新增 6）＝ 有证据 17 / UNVERIFIED 4 / 查不到 0（=21）**。
+  证据强度：**实跑** = 本刀只读跑出输出（命令输出见下）；**台账** = `.hong/today.md` / `.hong/evidence/` /
+  提交说明里有命令与输出；**自述** = 只有提交说明记录、本刀未复跑（逐条标出）。
+
+  **补账期间新增（不在派单 15 内，写记录时 HEAD 已包含）：**
+  - `3aa7d7c`（2026-11-30 00:14，chore：端到端验收产物补提交，重做被并发 amend+reset 抹掉的 `6072a98`）——
+    **有证据（证据目录+文件）**。收编：`scripts/e2e-acceptance.mjs`（三段 20 项闸）、`scripts/status-freshness.mjs`
+    + `docs/TRUTH-SYNC.md`（前一刀产物）、`docs/CAPABILITY-GAP-20261129.md`、
+    `docs/evidence/contact-pick-20261130-0006*`（三处同源：picker 布局 / 工具输出 / 回复 + 截图 + 会话摘录）、
+    `docs/OS-INTEGRATION.md` §9:130 `contact.pick` FAIL→**PASS**、§10.4 六项→七项、`scripts/test.sh` 的
+    `device`（端到端闸）/`ohosTest`（Hypium）改名。联系人判据见 `docs/evidence/contact-pick-20261130-0006.log`
+    （170 行，含 `已选择 1 位联系人：张三` + audit `ok:true`）。边界：e2e 闸「红证已验证」是提交说明自述，
+    本刀未复跑（需设备）；`contact.pick` 的 PASS 只对「构建源码内容 = `3c95763`」成立，之后未重装
+    （见 `docs/OS-INTEGRATION.md` §9:130 口径）。
+  - `3c95763`（00:13，卡片点击闭环补最后一段可判据 + 收口来源五桶）——**有证据（实跑+证据目录）**。
+    `.hong/evidence/card-click-20261130/`（README + evidence.md + 2 张截图）；本刀实读设备
+    `dsh-home/widget/card-metrics.jsonl` 末尾有 `{"event":"open","source":"widget"}`（ts 1795968528651 =
+    00:08:48）；提交说明记 arkts 86 文件、`deploy` `OLD_PID=57404 → NEW_PID=57577`、正反例（icon/quickask）。
+    边界：卡在**负一屏**、触摸为机器注入；`scripts/card-metrics.sh` 改动未纳入该 commit。
+
+  **写记录期间 HEAD 又前移 4 个（docs/evidence 收尾，无代码改动；每条只记「改了什么 / 怎么核」，不冒充功能验收）：**
+  - `2751307`（00:18，docs：卡片点击证据补持久锚）——**有证据（文件 diff + 提交说明复算）**。
+    `.hong/evidence/card-click-20261130/evidence.md` + `.hong/today.md`；把会轮转的 hilog 换成设备台账
+    `card-metrics.jsonl` 两行（`icon` 00:09:22 / `quickask` 00:09:25）+ HAP `updateTime` 锚；本刀实读同一台账末尾有
+    `widget`（00:08:48）。
+  - `8286bdc`（00:18，docs：构建锚精确化）——**有证据（文件 diff）**。`docs/OS-INTEGRATION.md` +
+    `docs/evidence/contact-pick-20261130-0006.log`；锚 = HAP 1.1.0(1010000) + `updateTime` 00:02:32 ⇔ 源码 `3c95763`；
+    可复跑 `git log -S "delivered to page"`（唯一命中 `3c95763`）与
+    `git show 46c28e9:entry/src/main/ets/entryability/EntryAbility.ets | grep -c openSource`（0）。
+  - `1e1cb53`（00:19，chore：仓库内真设备序列号清零）——**有证据（实跑）**。6 个文件
+    （`.hong/{LIFE,next,today}.md` + `.hong/evidence/*` + `docs/evidence/contact-pick-*.log`）27+3 处 → `<serial>`；
+    本刀复算 `git ls-files | xargs grep -l '<serial>' | wc -l` = 0（真序列号不落库）。
+  - `e3f8024`（00:21，docs：验收锚去掉易过期措辞）——**有证据（文件 diff）**。只改
+    `docs/evidence/contact-pick-20261130-0006.log` 1 行：判「有没有重装」只看 HAP `updateTime`，不看 HEAD。
+
+  **派单 15 个（`400eff2..46c28e9`，新→旧）：**
+  - `46c28e9`（20:18，技能市场：分享 SKILL.md 自动装 skills）——**UNVERIFIED**。已核：单测
+    `entry/src/test/SkillPayload.test.ets`（提交说明 9/9）；设备 `dsh-home/skills/.import.log` 三态
+    `weekly-report installed / kept / unchanged`（12:14–12:15Z，本刀实读）；第 4 个技能
+    `dsh-home/skills/weekly-report/SKILL.md` 仍在设备（本刀实读）。**缺**：按 §10.4「有条件的承兑视为拒绝」，
+    提交说明自认「需人工真分享一次做最终确认」，等价 want 不算真分享 → 技能市场闭环不记 PASS。
+  - `498a14d`（19:29，deploy.sh 装完自动重启 + 对比 PID）——**有证据（台账+实跑）**。
+    `scripts/deploy.sh:140-202` 重启段；提交说明两次实测 `OLD→NEW`（11588→11770、12489→12654）；
+    `.hong/today.md` 00:00 条目同一脚本跑出 `57404→57577`。复跑：`bash scripts/deploy.sh <serial>`。
+  - `6f3731d`（19:26，内置技能版本化）——**有证据（台账+实跑）**。提交说明三步真机实测（基线全写 → 改 V2
+    只覆盖 daily-brief → 还原后 `grep -c V2 = 0`）；设备 `dsh-home/skills/.skills-version` 仍存在
+    （`device-check=1/daily-brief=1/clipboard-help=1`，本刀实读）。未复跑版本 bump 全流程（自述）。
+  - `f0a87c8`（19:20，技能正文工具名改设备实际的 `sys_*`）——**有证据（台账+实跑）**。提交说明有会话硬证据
+    （`sys_calendar_list` count=2、`sys_clipboard_read` 被审批拒、`ontology` 返回 pinned）；本刀实读设备
+    3 个内置 `SKILL.md`，正文含 `sys_calendar_list` ×2 / `sys_clipboard_read` ×3，没有裸名 `calendar.list`。
+  - `8a1988d`（19:08，技能 1→3：daily-brief / clipboard-help）——**有证据（实跑）**。
+    本刀 `hdc -t <serial> shell find .../dsh-home/skills -maxdepth 2 -name SKILL.md` → 4 个
+    （3 个内置 + 用户技能 `weekly-report`）；提交说明记 frontmatter 三重校验、arkts 83 文件（自述）。
+  - `e7a1b5d`（18:53，卡片猜「你可能想问什么」→ 点卡进输入框）——**有证据（台账+证据目录）**。
+    `.hong/evidence/card-click-20261130/evidence.md`（00:08）记：点卡后 hilog `Ability opened source=widget`
+    + `QuickAskInbox: delivered to page, len=10`，截图输入框预填「帮我看看剪贴板里这段」（= 卡片猜测句，
+    10 字与 `len=10` 对账）；两行 hilog 的观测代码由 `3c95763` 收口进历史，截图里的预填来自已提交的
+    `WidgetCard.ets` 猜测逻辑。边界：卡在**负一屏**、触摸为机器注入。
+  - `3437e4a`（18:06，技能系统 + device-check + 校验器）——**有证据（实跑）**。本刀把设备 4 个技能拉回本地跑
+    `node scripts/hong-skill-check.mjs --all <dir>` → `全部合法（4 个）`；设备 `skills/device-check/SKILL.md` 在位。
+  - `88ef4b9`（16:53，卡片显示「今天 N 个日程」）——**UNVERIFIED**。缺：有日程时的卡片截图或
+    `state.json` 的 `calendarLabel`。本刀实读 `state.json` 无该字段；跨日后 `DEVICE-STATE` 是
+    「今天的日程：无」，代码路径「没有就整行不显示」→ 这条数据既不能证有、也不能证无。
+  - `a3ff046`（16:51，DEVICE-STATE 加「今天的日程」行）——**有证据（实跑+自述）**。提交说明记当时输出
+    「今天的日程：2 个，最近：交 HAP（15:00）」；本刀实读设备 `workspace/DEVICE-STATE.md` 有该行
+    （现在「无」，跨日正常）。
+  - `de7d83a`（16:46，DEVICE-STATE：时间 + 剪贴板快照）——**有证据（实跑）**。本刀实读设备
+    `workspace/DEVICE-STATE.md`：标题 + `时间：2026-11-30 00:02` + `剪贴板：张三` + 日程行，格式与提交说明一致。
+  - `19b141d`（16:24，卡片显示「记住 N 件事」）——**UNVERIFIED**。提交说明自认「state.json 还没
+    memoryCount，等下一次 publish」；本刀实读 `state.json` 已有 `memoryCount:1`（00:06 另一轮对话触发 publish）
+    → 数据层在了，但**卡片上是否显示「记住 1 件事」没有截图/布局证据**。缺：卡片视觉证据。
+  - `99a0564`（16:21，卡片文案「更新于」→「内容更新于」）——**UNVERIFIED**。只有代码 diff；缺：部署后
+    卡片文案截图（或这次构建/部署记录）。文案属用户可见，不以 diff 代替验收。
+  - `72d3cc0`（16:13，八条判断方式写进设备 AGENTS.md；同 commit 裹进卡片指标改动）——**有证据（台账+实跑）**。
+    `.hong/today.md` 16:02 条目有 `bash scripts/card-metrics.sh <serial>` 的真机读数与正/反例，16:13 条目记
+    「`git add -A` 把卡片指标裹进本条」（提交说明没提）；本刀实读设备 `workspace/AGENTS.md`（4309 字节）
+    八条全在（`grep -nE '生成便宜|引导不是量纲|…'` 命中 8 行）。提交说明的 2475→3967B 为当时自述，未复跑。
+  - `94b5b12`（15:36，鸿的一生：身份/记忆/备份/反思/观测）——**有证据（实跑+文件）**。本刀实跑
+    `node scripts/hong-health.mjs` → `身份 ✅ 4309 字节 / 记忆 ✅ 1 条 fact / 备份 ✅ 20261130-000818（1032 KB）/ 健康`；
+    `node scripts/hong-backup.mjs --list` → 3 份备份；`.hong/LIFE.md` 的 30 秒验证清单在位。提交说明自认
+    「0 条 fact、一次对话都没有」——不写成能力 PASS。
+  - `7a0c0a1`（15:12，卡片点击打开 App）——**有证据（台账+证据目录）**。`.hong/today.md` 15:00 条目：
+    改前 `aa dump -l` = `#BACKGROUND`、改后 `#FOREGROUND` + hilog `Ability onForeground`，含对照组
+    （点 dock 图标）与复跑命令；`.hong/evidence/card-click-20261130/evidence.md`（00:08）再验同一 FormLink 链路。
+
+  - 本刀只读核查输出（设备 = 平板 MLR-AL00；序列号按 `AGENTS.md` §8.5 不入库，命令里写 `<serial>`）：
+    `node scripts/hong-health.mjs` → `身份 ✅ 4309 字节 / 记忆 ✅ 1 条 fact / 备份 ✅ 20261130-000818（1032 KB）`；
+    `node scripts/hong-backup.mjs --list` → `20261130-000818 5 个文件 1031.8 KB`（另有 2 份）；
+    `node scripts/hong-skill-check.mjs --all <dir>` → `全部合法（4 个）`；
+    `hdc -t <serial> shell cat .../dsh-home/skills/.import.log` → `weekly-report installed / kept / unchanged`；
+    `hdc -t <serial> shell cat .../workspace/DEVICE-STATE.md` → `时间：2026-11-30 00:02` / `剪贴板：张三` / `今天的日程：无`；
+    `hdc -t <serial> shell cat .../dsh-home/widget/state.json` → `memoryCount:1`；
+    `hdc -t <serial> shell tail -6 .../dsh-home/widget/card-metrics.jsonl` → 末行 `{"event":"open","source":"widget"}`；
+    `git rev-list --count 400eff2..HEAD` = 21（写记录时）；`git rev-list --count 400eff2..46c28e9` = 15。
+  - 本条边界与口径：只补这条审计 + 两处过期命令指向（2026-11-23 那两条加了 2026-11-30 注）；不收改其他
+    历史记录、不 commit；`AGENTS.md` §7 摘要待下一刀同 commit 补。**时间戳 = 这次审计发生的时刻**，不是伪造的
+    验收时间；内容覆盖到写记录时的 HEAD `e3f8024`（`git rev-list --count 400eff2..HEAD` = 21）。此后 HEAD 若再前进，
+    属新鲜度闸的 2h 在途窗口，补账继续追加。
+
 - **服务卡片摘要选句修正：桌面从「开场白」变「结论句」（2026-11-29 10:38，平板 MLR-AL00）**。
   问题：桌面 2×2 卡片显示「先说清楚一件事：这个设备上无法运行 …」，用户以为 App 坏了
   （修前截图 `docs/images/os/card-misleading-2026-11-29.jpeg`）。根因：`latestAssistantText()`
@@ -704,7 +811,8 @@
   `GetEncryptAddr:31 addr is invalid`——扫描地址是解析/加密过的形式，connect 要的是可解析身份地址，
   或需先做系统级星闪配对。**结论：卡点在平台连接语义，不在协议**；下一步先配对（或用
   `manager.getPairedDevices()` 的地址）再验字节通道。为此新增的测试用例默认无 `role` 参数时直接通过，
-  不拖累 `bash scripts/test.sh device`。
+  不拖累设备端测试（2026-11-30 注：Hypium 已改走 `bash scripts/test.sh ohosTest`，`device` 段现为
+  端到端验收闸，见 `docs/PROJECT-SYNC.md:88-89`）。
 
 - **「本机事实」写进 dsh-home/AGENTS.md，让模型别再拿 shell 去猜（2026-11-23 17:20–17:45，手机 CMM-AL10）**。
   上一轮把四条失败的**文案**修好了（轨迹行显示原因），但那是事后解释；这一轮治根：模型之所以去叫 `bash`、去 `~/.git-token`
@@ -825,7 +933,8 @@
   TCP 只是其中一个实现；星闪链路 `common/NearLinkSync.ets`（scan / connect+writeData / createPort+startAdvertising）
   与 UI 的「传输：WiFi 直连 / 星闪」已接上，两台设备都报 `canIUse(SystemCapability.Communication.NearLink.Core)` 为真。
   **验证方式换了**：两台设备同时操作 UI 的自动化点击不稳定（设置面板被反复关掉），所以把「协议两半是否对得上」
-  做成设备内 loopback 测试 `entry/src/ohosTest/ets/test/ProjectSync.test.ets`，进 `bash scripts/test.sh device`：
+  做成设备内 loopback 测试 `entry/src/ohosTest/ets/test/ProjectSync.test.ets`，进 `bash scripts/test.sh ohosTest`
+  （2026-11-30 注：当时写的 `device` 段现为端到端验收闸；Hypium 改走 `ohosTest`，见 `docs/PROJECT-SYNC.md:88-89`）：
   接收端监听 127.0.0.1、发送端连过去，断言 2 文件 + **4096/22 字节**（staging 写空文件也能过文件数断言，所以查字节）；
   第二条用错码，断言发送端抛错、接收端报「配对码不对」、目标目录零文件。本轮实测 **3 个用例全过**。
   星闪**字节通道尚未双机跑通**（需要两台设备同时开收发，见 `docs/PROJECT-SYNC.md` §6），只验到端口/广告/扫描这条腿。
