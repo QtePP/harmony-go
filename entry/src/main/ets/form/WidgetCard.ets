@@ -36,13 +36,24 @@ struct WidgetCard {
   @LocalStorageProp('suggestText') suggestText: string = ''
   @LocalStorageProp('accent') accent: string = '#16A34A'
 
+  /**
+   * 外层 FormLink 的参数。带上 suggestText 作为 quickAskText——
+   * 整张卡都是热区，点哪儿都等于「确认这个猜测」。
+   */
+  routeParams(): CardRouteParams {
+    if (this.suggestText.length > 0) {
+      return { from: 'widget', quickAskText: this.suggestText }
+    }
+    return CARD_ROUTE_PARAMS
+  }
+
   build() {
     FormLink({
       action: 'router',
       bundleName: 'com.qtepp.harmonygo',
       moduleName: 'entry',
       abilityName: 'EntryAbility',
-      params: CARD_ROUTE_PARAMS
+      params: this.routeParams()
     }) {
       Column() {
         Row() {
@@ -82,20 +93,14 @@ struct WidgetCard {
           .fontColor('#9CA3AF')
           .margin({ top: 2 })
         if (this.suggestText.length > 0) {
-          FormLink({
-            action: 'router',
-            bundleName: 'com.qtepp.harmonygo',
-            moduleName: 'entry',
-            abilityName: 'EntryAbility',
-            params: { from: 'widget', quickAskText: this.suggestText } as CardRouteParams
-          }) {
-            Text(`「${this.suggestText}」`)
-              .fontSize(11)
-              .fontColor('#2563EB')
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .margin({ top: 4 })
-          }
+          // 2026-11-29：这一行只是显示——点击靠外层 FormLink（ArkUI 的 FormLink 嵌套会被外层吞掉，
+          // 实测内层 params 传不进去：点了只跳转、输入框是空的）。
+          Text(`「${this.suggestText}」`)
+            .fontSize(11)
+            .fontColor('#2563EB')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .margin({ top: 4 })
         }
         Text(this.updatedLabel)
           .fontSize(9)

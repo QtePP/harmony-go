@@ -274,8 +274,29 @@ export class NodeHost {
         fs.writeSync(f.fd, BUILTIN_SKILL_DEVICE_CHECK)
         fs.closeSync(f)
       }
+      // 内置技能 2：每日简报 —— 「今天有什么安排」不用再教一遍
+      this.writeBuiltinSkill(skillsRoot, 'daily-brief', BUILTIN_SKILL_DAILY_BRIEF)
+      // 内置技能 3：剪贴板助手 —— 「看看这个」直接能处理
+      this.writeBuiltinSkill(skillsRoot, 'clipboard-help', BUILTIN_SKILL_CLIPBOARD_HELP)
     } catch (error) {
       // 技能写入失败不阻塞启动
+    }
+  }
+
+  /**
+   * 写一个内置技能：<skillsRoot>/<name>/SKILL.md。
+   * 已存在就不覆盖——用户改过的版本保留（技能装不坏，除非用户自己删）。
+   */
+  private writeBuiltinSkill(skillsRoot: string, name: string, content: string): void {
+    const dir = `${skillsRoot}/${name}`
+    if (!fs.accessSync(dir)) {
+      fs.mkdirSync(dir)
+    }
+    const file = `${dir}/SKILL.md`
+    if (!fs.accessSync(file)) {
+      const f = fs.openSync(file, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
+      fs.writeSync(f.fd, content)
+      fs.closeSync(f)
     }
   }
 
@@ -549,4 +570,70 @@ whenToUse: 用户问设备状态、今天日程、剪贴板内容，或第一次
 - 我记住了你什么（0 条就说「还没记住什么」）
 
 **不要**罗列工具名，不要解释机制，用户只想知道「现在什么情况」。
+`
+
+
+/**
+ * 内置技能：每日简报。
+ * 为什么内置：端侧三样东西（日程/剪贴板/记忆）都在 App 手里，不给步骤模型会各读一半。
+ */
+const BUILTIN_SKILL_DAILY_BRIEF: string = `---
+name: daily-brief
+description: 把今天的日程、剪贴板内容和鸿记住的事合成一份三行简报。用户问「今天」「简报」「有什么安排」时使用。
+whenToUse: 用户问「今天」「简报」「有什么安排」。
+---
+
+# 每日简报
+
+按顺序读三样东西，最后合成三行回答。
+
+## 步骤
+
+1. **日程**：先读工作区的 DEVICE-STATE.md（App 启动时写入，含今日日程数与下一条日程）。要明细再调 calendar.list。
+2. **剪贴板**：读 DEVICE-STATE.md 里的剪贴板快照。要最新的就调 clipboard.read。回答时注明这份内容是「启动那一刻」的还是「刚刚的」。
+3. **鸿记住的事**：调 ontology 的 list 动作，优先取 pinned 的，最多 3 条。
+
+## 回答格式
+
+固定三行，不加标题，不罗列工具名：
+
+- 第一行：今天几件事，加上最近那件的时间
+- 第二行：剪贴板里是什么，空着就写「剪贴板空着」
+- 第三行：一件和今天有关、你记得的事
+
+三样都没有内容可写时，直说「今天没有特别的安排」。**不要编**。
+`
+
+
+/**
+ * 内置技能：剪贴板助手。
+ * 为什么内置：用户复制完东西只会说「看看这个」，意图必须由技能自己补全。
+ */
+const BUILTIN_SKILL_CLIPBOARD_HELP: string = `---
+name: clipboard-help
+description: 处理剪贴板里的内容，做总结、翻译、改写或检查。用户说「看看这个」「处理一下」「这个怎么改」且剪贴板非空时使用。
+whenToUse: 用户说「看看这个」「处理一下」，且剪贴板内容非空。
+---
+
+# 剪贴板助手
+
+先拿到内容，再判断用户要做哪一件，然后只做那一件。
+
+## 步骤
+
+1. **读**：调 clipboard.read 拿当前剪贴板文本。空的话直接告诉用户「剪贴板是空的，先复制点什么」，不要追问。
+2. **判断意图**：从用户的话里取动作，是总结、翻译、改写还是检查。含糊时按最可能的那个做，做完说一句「我按总结来处理」。
+3. **做**：结果只出现在对话里。**不要**自动写回剪贴板，**不要**发出去；用户想写回会自己说。
+4. **收尾**：结果控制在用户一眼看完的长度；长内容先给结论，再问要不要展开。
+
+## 四种动作
+
+- **总结**：三行以内，保留原意，不加原文没有的事实。
+- **翻译**：整段翻完不省略；专有名词保留原文并加括号。
+- **改写**：信息量不变，只换表达；先给改写版，再说一句改了什么。
+- **检查**：先列问题（错字、事实、逻辑），每条一行；没问题就说「没发现明显问题」。
+
+## 边界
+
+剪贴板可能含隐私（密码、验证码、别人的消息）。**不要**把内容写进记忆，**不要**发到任何地方，回答完就结束。
 `
