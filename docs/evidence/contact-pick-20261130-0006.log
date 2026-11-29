@@ -8,22 +8,49 @@
 
 | 项 | 值 | 取法 |
 |---|---|---|
-| git HEAD | `46c28e9`（+ 工作区未提交改动，见下） | `git rev-parse --short HEAD` |
+| git HEAD | 验收时 `46c28e9`；**构建 worktree 内容 = `3c95763`**（见下「精确映射」）。现在 HEAD = `3aa7d7c` | `git rev-parse --short HEAD` / `git log` |
 | 设备上 HAP | `versionName 1.1.0` / `versionCode 1010000` / debug 签名 | `bm dump -n com.qtepp.harmonygo` |
 | HAP 更新时间 | `updateTime 1795968152535` = **2026-11-30 00:02:32 +08**（`installTime` 仍是 11-28 18:26:20，即覆盖安装） | 同上 |
-| 运行时 | node `v24.2.0`、profile `ohos`、`tools(39)`、`pid 57577` | `dsh-home/bridge-status.json`、`bridge.log` |
+| 运行时 | node `v24.2.0`、profile `ohos`、`tools(39)`、验收时 `pid 57577`（验收后 App 已退出，`pidof` 现为空，不影响本行） | `dsh-home/bridge-status.json`、`bridge.log` |
 | App 启动 | `2026-11-29T16:02:49Z`（= 00:02:49 +08，deploy 后自动重启） | `dsh-home/bridge.log` |
 
 > 为什么写这么细：`CAPABILITY-GAP-20261129.md` 漂移 6 指出 §9 原来没有构建版本、无法对账。
-> 本轮跑的 HAP 是 **00:02:32 覆盖安装的那一份**（`git HEAD 46c28e9` + 工作区未提交改动：
-> `.hong/*`、`docs/STATUS.md`、`docs/ACCEPTANCE-RUNBOOK.md`、`WidgetState.ets`、`EntryAbility.ets`、
-> `QuickAskInbox.ets`、`scripts/card-metrics.sh` 等，均为卡片/技能线产物）；`sys_contact_pick` 代码不在改动范围内。
-> **`git rev-parse --short HEAD` 单独不够**，必须配 HAP `versionCode` + `updateTime` 才能复现同一二进制。
+> 本轮跑的 HAP 是 **00:02:32 覆盖安装的那一份**，其编译 worktree 内容 = `3c95763`
+> （= `46c28e9` + 卡片线 3 个 `entry/**` 未提交改动：`EntryAbility.ets` 五桶 / `WidgetState.ets` 注释 / `QuickAskInbox.ets` hilog 行；
+> 构建时未入库，00:13 才成为提交 `3c95763`）。`sys_contact_pick` 代码不在这些改动范围内。
+> **`git rev-parse --short HEAD` 单独不够**，必须配 HAP `versionCode` + `updateTime` 才能复现同一二进制（见下「精确映射」）。
 
-**验收后 HEAD 前进（2026-11-30 00:13，不影响本行证据）**：并行线（卡片）提交 `3c95763`，之后
-`git rev-parse --short HEAD` 不再等于 `46c28e9`——这是**正常**的。设备**没重装**：`updateTime` 仍是 `1795968152535`
-（00:02:32）、App `pid 57577`、`bridge.log` 里 boot 记录仍只有 `2026-11-29T16:02:49Z` 一条。所以对账请用
-「`versionCode` + `updateTime`」这一对，`git HEAD` 只说明源码基线、不是二进制锚。
+**验收后 HEAD 前进（2026-11-30 00:13/00:14，不影响本行证据）**：并行线（卡片）提交 `3c95763`，随后 e2e 线提交 `3aa7d7c`（父即 `3c95763`）。
+所以 `git rev-parse --short HEAD` 已不等于 `46c28e9`——这是**正常**的。设备**没重装**：`updateTime` 仍是 `1795968152535`（00:02:32）。
+对账请用「`versionCode` + `updateTime`」这一对，`git HEAD` 只说明源码基线、不是二进制锚。
+
+**精确映射：二进制 ⇔ 源码 = `3c95763`（不是笼统的「46c28e9+dirty」）**。设备上那份 HAP 编译时，worktree 里还有卡片线的
+3 个 `entry/**` 未提交改动（`EntryAbility` 打开来源五桶 / `WidgetState` 注释 / `QuickAskInbox` 新增 hilog 行），
+构建后它们成为 `3c95763`。两条独立证据：
+
+```bash
+$ git log -S "delivered to page" --oneline -- entry/src/main/ets/model/QuickAskInbox.ets
+3c95763 fix(hong): 卡片点击闭环补上最后一段可判据（预填 hop 进 hilog）+ 收口来源分桶
+$ git show 46c28e9:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "openSource"
+0                      # 46c28e9 只有 widget/other 两桶
+$ git show 3c95763:entry/src/main/ets/entryability/EntryAbility.ets | grep -c "openSource"
+2                      # 调用行 + 定义行；3c95763 才有 openSource() 五桶（widget/quickask/shortcut/share/icon）
+```
+
+设备侧佐证（不依赖 hilog 缓冲区，可随时复跑）——`dsh-home/widget/card-metrics.jsonl` 里
+`icon` / `quickask` 这两个桶只可能由 `openSource()` 写入，`46c28e9` 的代码写不出来：
+
+```bash
+# 按 ts 精确取（别用 tail -N：台账在 00:15:50 又追加过一行 icon，tail 的输出会变）
+$ hdc shell "grep -E '\"ts\":17959685(28|62|65)' …/dsh-home/widget/card-metrics.jsonl"
+{"ts":1795968528651,"event":"open","source":"widget"}    # 00:08:48 真卡片点
+{"ts":1795968562779,"event":"open","source":"icon"}      # 00:09:22 反例：aa start -a EntryAbility
+{"ts":1795968565070,"event":"open","source":"quickask"}  # 00:09:25 反例：--ps quickAskText
+```
+
+结论：**二进制锚 = `updateTime 1795968152535` ⇔ 源码内容 = `3c95763`**；之后 HEAD 走到 `3aa7d7c` 也未重装。
+（补充：验收之后 App 进程已退出，`pidof com.qtepp.harmonygo` 现在为空——这是 00:1x 之后的事，不影响本行证据，也不影响「未重装」判定：
+包管理器记录的 `updateTime` 与进程生死无关。）
 
 ## 1. 判据（照 GAP §3.1，两条同时在场才算 PASS）
 
@@ -149,9 +176,13 @@ HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/
 ### 2026-11-30 · §9:130 `contact.pick` FAIL → PASS（零代码改动，纯验收）
 
 - **设备**：`6MFGK26527000022`（MLR-AL00 tablet / HarmonyOS 7.0.0.111 / API 26）
-- **构建**：git `46c28e9` + 工作区未提交改动（卡片/技能线）；HAP `1.1.0(1010000)`，
+- **构建**：**源码内容 = `3c95763`**（= 验收时 HEAD `46c28e9` + 卡片线 3 个 `entry/**` 未提交改动：`EntryAbility.ets` 五桶 /
+  `WidgetState.ets` 注释 / `QuickAskInbox.ets` hilog 行；构建时未入库，00:13 才提交）；HAP `1.1.0(1010000)`，
   `updateTime 1795968152535` = **2026-11-30 00:02:32 +08**（覆盖安装），运行时 node `v24.2.0` / `tools(39)`。
-  **别再用「HAP 1.1.0 + 本轮改动」这种对不上账的写法**——versionCode + updateTime 才是同一二进制的锚。
+  之后 HEAD → `3aa7d7c`，**未重装**（`updateTime` 不变）。
+  **别再用「HAP 1.1.0 + 本轮改动」这种对不上账的写法**——versionCode + updateTime 才是同一二进制的锚；
+  「设备跑的是不是 `3c95763`」的设备侧佐证是 `card-metrics.jsonl` 里 00:09 的 `source:"icon"` / `source:"quickask"`
+  （这两个桶只存在于 `3c95763` 的 `openSource()`，`46c28e9` 只有 widget/other）。
 - **判据（两条同时在场）**：① `uitest dumpLayout` 工具行展开原文 `已选择 1 位联系人：张三`
   + `{"picked":1,"contacts":[{"name":"张三","phone":"13800138000"}]}`，模型回复「张三的电话是 13800138000…」；
   ② 审计第 28 行 `{"at":"2026-11-29T16:06:27.054Z","tool":"sys_contact_pick","method":"contact.pick","params":{},"ok":true,"ms":65839}`。
