@@ -251,6 +251,46 @@ export class WidgetState {
     }
   }
 
+  /**
+   * 猜用户接下来会问什么（2026-11-29 陈景翀：「FormKit 卡片要主动猜测我要发什么 给出一个可能的选项」）。
+   *
+   * 只用端侧拿得到的三样东西：今天的日程、剪贴板、鸿记住的条数。
+   * 优先级按「用户此刻最可能想做的事」排，不是按数据新旧：
+   *   1. 有日程 → 用户大概率想看安排（最有时效性）
+   *   2. 剪贴板有内容 → 大概率想处理它（刚复制的东西就是意图）
+   *   3. 什么都没发生 → 问它是谁/能干什么（新用户最常见）
+   *
+   * 返回空串表示不猜——卡片就不会显示按钮，而不是显示一个瞎猜的。
+   */
+  static guessQuestion(context: common.Context, memoryCount: number): string {
+    try {
+      const path = `${context.filesDir}/workspace/DEVICE-STATE.md`
+      if (fs.accessSync(path)) {
+        const text = fs.readTextSync(path)
+        const eventLine = text.split('\n').find((l: string) => l.startsWith('- 今天的日程：'))
+        if (eventLine !== undefined) {
+          const body = eventLine.substring('- 今天的日程：'.length).trim()
+          if (body !== '无' && body.length > 0 && !body.startsWith('（读不到')) {
+            return '今天剩下的安排是什么？'
+          }
+        }
+        const clipLine = text.split('\n').find((l: string) => l.startsWith('- 剪贴板：'))
+        if (clipLine !== undefined) {
+          const body = clipLine.substring('- 剪贴板：'.length).trim()
+          if (body !== '（空）' && body.length > 0) {
+            return '帮我看看剪贴板里这段'
+          }
+        }
+      }
+      if (memoryCount > 0) {
+        return '你记得我什么？'
+      }
+      return '你能做什么？'
+    } catch (error) {
+      return ''
+    }
+  }
+
   /** Binding data for one snapshot; keys land in the card's LocalStorage. */
   static bindingData(snapshot: WidgetSnapshot, context: common.Context): formBindingData.FormBindingData {
     // 2026-11-29 16:22：`updatedAt` 只在**内容变化**时更新（同内容推送会被 publish 去重），
@@ -262,12 +302,15 @@ export class WidgetState {
     const memoryLabel = snapshot.memoryCount > 0 ? `记住 ${snapshot.memoryCount} 件事` : '还没记住什么'
     // 「今天 N 个日程」——端侧独有：卡片上直接看到今天要做什么
     const calendarLabel = WidgetState.readTodayEventsLabel(context)
+    // 主动猜测：卡片上那个能点的问题（点一下直接进输入框，不是只跳到 App）
+    const suggestText = WidgetState.guessQuestion(context, snapshot.memoryCount)
     return formBindingData.createFormBindingData({
       status: snapshot.status,
       statusLabel: widgetStatusLabel(snapshot.status),
       summary: snapshot.summary,
       memoryLabel: memoryLabel,
       calendarLabel: calendarLabel,
+      suggestText: suggestText,
       updatedLabel: updated,
       accent: snapshot.status === 'approval' ? '#D97706' : (snapshot.status === 'running' ? '#2563EB' : '#16A34A')
     })

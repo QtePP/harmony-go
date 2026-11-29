@@ -19,6 +19,8 @@
  */
 interface CardRouteParams {
   from: string
+  /** 2026-11-29：卡片上那个「你可能想问」的问题，点一下直接进输入框。 */
+  quickAskText?: string
 }
 
 const CARD_ROUTE_PARAMS: CardRouteParams = { from: 'widget' }
@@ -31,6 +33,7 @@ struct WidgetCard {
   @LocalStorageProp('updatedLabel') updatedLabel: string = ''
   @LocalStorageProp('memoryLabel') memoryLabel: string = '还没记住什么'
   @LocalStorageProp('calendarLabel') calendarLabel: string = ''
+  @LocalStorageProp('suggestText') suggestText: string = ''
   @LocalStorageProp('accent') accent: string = '#16A34A'
 
   build() {
@@ -78,6 +81,22 @@ struct WidgetCard {
           .fontSize(10)
           .fontColor('#9CA3AF')
           .margin({ top: 2 })
+        if (this.suggestText.length > 0) {
+          FormLink({
+            action: 'router',
+            bundleName: 'com.qtepp.harmonygo',
+            moduleName: 'entry',
+            abilityName: 'EntryAbility',
+            params: { from: 'widget', quickAskText: this.suggestText } as CardRouteParams
+          }) {
+            Text(`「${this.suggestText}」`)
+              .fontSize(11)
+              .fontColor('#2563EB')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .margin({ top: 4 })
+          }
+        }
         Text(this.updatedLabel)
           .fontSize(9)
           .fontColor('#9CA3AF')
