@@ -49,6 +49,12 @@ import { maskSecrets } from './SecretMask'
  *   - open rate per refresh = open(widget) / push — upper-bound denominator
  *     (real impressions are not available: `onChangeFormVisibility` is
  *     system-app-only per the SDK docs).
+ * 2026-11-30: the same two ratios are also computed over a **last-7-days**
+ * window (product metric is the card's *weekly* open rate; the all-time number
+ * mixes weeks of test taps and only grows). Same ledger, same cutoff
+ * (`now - 7 * 86400_000`), same wording as `scripts/card-metrics.sh`. A ledger
+ * younger than 7 days makes window == all-time — that means "wired, not yet
+ * distinguishable by real data", never a PASS.
  * No summary, path or session id goes in; only timestamps, status and counts.
  */
 
@@ -72,6 +78,28 @@ interface WidgetMetricEvent {
   source?: string
 }
 
+/** One open-source bucket; diagnostics only. */
+export interface WidgetSourceCount {
+  source: string
+  count: number
+}
+
+/** Read-only totals behind the two card metrics; diagnostics only, never written. */
+export interface WidgetMetricsSummary {
+  rows: number
+  opens: number
+  opensFromWidget: number
+  pushes: number
+  sources: WidgetSourceCount[]
+  /** Last-7-days window (2026-11-30): same ledger, only `ts >= cutoff`. */
+  windowDays: number
+  windowCutoff: number
+  windowRows: number
+  windowOpens: number
+  windowOpensFromWidget: number
+  windowPushes: number
+}
+
 /** Status text shown on the card. */
 export function widgetStatusLabel(status: string): string {
   if (status === 'running') {
@@ -86,6 +114,9 @@ export function widgetStatusLabel(status: string): string {
 const SUMMARY_LIMIT = 40
 const SUMMARY_INPUT_LIMIT = 2000
 const PLACEHOLDER = '还没有结果，打开 HarmonyGo 问一句'
+/** Card-metrics "weekly" window — same value and cutoff formula as scripts/card-metrics.sh. */
+const METRICS_WINDOW_DAYS = 7
+const METRICS_WINDOW_MS = METRICS_WINDOW_DAYS * 86400 * 1000
 
 export class WidgetState {
   /** `<filesDir>/dsh-home/widget` — same tree the rest of the app uses. */
@@ -437,6 +468,120 @@ export class WidgetState {
    */
   static recordOpen(context: common.Context, source: string): void {
     WidgetState.appendMetric(context, { ts: Date.now(), event: 'open', source: source })
+  }
+
+  /**
+   * Read-only totals behind the two card metrics. Nothing here writes.
+   *
+   * `scripts/card-metrics.sh` computes the same two ratios from the same
+   * ledger; if the diagnostics page and the script disagree, one of them
+   * drifted — the user must never see two truths.
+   */
+  static metricsSummary(context: common.Context): WidgetMetricsSummary {
+    const cutoff = Date.now() - METRICS_WINDOW_MS
+    const out: WidgetMetricsSummary = {
+      rows: 0,
+      opens: 0,
+      opensFromWidget: 0,
+      pushes: 0,
+      sources: [],
+      windowDays: METRICS_WINDOW_DAYS,
+      windowCutoff: cutoff,
+      windowRows: 0,
+      windowOpens: 0,
+      windowOpensFromWidget: 0,
+      windowPushes: 0
+    }
+    let text = ''
+    try {
+      if (!fs.accessSync(WidgetState.metricsPath(context))) {
+        return out
+      }
+      text = fs.readTextSync(WidgetState.metricsPath(context))
+    } catch (error) {
+      return out
+    }
+    const counts = new Map<string, number>()
+    for (const line of text.split('\n')) {
+      const trimmed = line.trim()
+      if (trimmed.length === 0) {
+        continue
+      }
+      let parsed: WidgetMetricEvent | null = null
+      try {
+        parsed = JSON.parse(trimmed) as WidgetMetricEvent
+      } catch (error) {
+        continue // a half-written line being appended is not an event
+      }
+      if (parsed === null) {
+        continue
+      }
+      out.rows++
+      // 近 7 天：同一行只判一次 ts，全量与窗口由同一判据派生（和脚本逐行同口径）。
+      const inWindow = parsed.ts >= cutoff
+      if (inWindow) {
+        out.windowRows++
+      }
+      if (parsed.event === 'push') {
+        out.pushes++
+        if (inWindow) {
+          out.windowPushes++
+        }
+      } else if (parsed.event === 'open') {
+        out.opens++
+        if (inWindow) {
+          out.windowOpens++
+        }
+        const source = typeof parsed.source === 'string' && parsed.source.length > 0 ? parsed.source : 'unknown'
+        if (source === 'widget') {
+          out.opensFromWidget++
+          if (inWindow) {
+            out.windowOpensFromWidget++
+          }
+        }
+        counts.set(source, (counts.get(source) ?? 0) + 1)
+      }
+    }
+    counts.forEach((count: number, source: string) => {
+      out.sources.push({ source: source, count: count })
+    })
+    // Same order as the script: count desc, then name asc.
+    out.sources.sort((a: WidgetSourceCount, b: WidgetSourceCount) =>
+      a.count !== b.count ? b.count - a.count : (a.source < b.source ? -1 : 1))
+    return out
+  }
+
+  /**
+   * The lines `bash scripts/card-metrics.sh <serial>` prints, word for word,
+   * so 设置 → 诊断 and the CLI can be reconciled line by line.
+   */
+  static metricsLines(context: common.Context): string[] {
+    const summary = WidgetState.metricsSummary(context)
+    const pad = (n: number): string => String(n).padStart(3, ' ')
+    const bySource = summary.sources.length === 0
+      ? '（无）'
+      : summary.sources.map((it: WidgetSourceCount) => `${it.source} ${it.count}`).join(' / ')
+    return [
+      `台账行数 ${summary.rows}`,
+      `  全部 App 打开          ${pad(summary.opens)}   其中从卡片 ${summary.opensFromWidget}，非卡片 ${summary.opens - summary.opensFromWidget}`,
+      `  按来源： ${bySource}`,
+      `  内容变化送达桌卡次数  ${pad(summary.pushes)}   ← 分母是上界：真曝光拿不到`,
+      `  1) 卡片打开占比        ${WidgetState.percentLabel(summary.opensFromWidget, summary.opens).padStart(6)}   （可信，用这个汇报）`,
+      `  2) 每次刷新打开率      ${WidgetState.percentLabel(summary.opensFromWidget, summary.pushes).padStart(6)}   （只作趋势参考，别拿它判卡片有效性）`,
+      // 近 7 天窗口（2026-11-30）：产品指标是「卡片周打开率」。同一台账、同一阈值
+      // (`now - 7 * 86400_000`)、与 scripts/card-metrics.sh 逐字同文案；台账不足 7 天时
+      // 两数必然等于全量——那是「口径已接、窗口未被真数据区分」，不是 PASS。
+      `  3) 近7天卡片打开占比    ${WidgetState.percentLabel(summary.windowOpensFromWidget, summary.windowOpens).padStart(6)}   （窗口打开 ${summary.windowOpens}/${summary.opens}，排除 ${summary.opens - summary.windowOpens}）`,
+      `  4) 近7天每次刷新打开率  ${WidgetState.percentLabel(summary.windowOpensFromWidget, summary.windowPushes).padStart(6)}   （窗口推送 ${summary.windowPushes}/${summary.pushes}，排除 ${summary.pushes - summary.windowPushes}）`
+    ]
+  }
+
+  /** `f"{num/den:.0%}"` equivalent for the diagnostics text. */
+  private static percentLabel(num: number, den: number): string {
+    if (den === 0) {
+      return 'n/a'
+    }
+    return `${Math.round((num * 100) / den)}%`
   }
 
   /** One line per event; best effort, a lost line must never break a push. */

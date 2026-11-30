@@ -12,6 +12,10 @@
 #   2. 每次刷新打开率 = 从卡片打开 / 内容变化送达桌卡的次数 —— **分母是上界**
 #      （真曝光拿不到：onChangeFormVisibility 文档限定系统应用 + formVisibleNotify）
 #
+# 2026-11-30 起再给一套「近 7 天」窗口（产品指标是「卡片周打开率」，全量混着测试期点击）：
+#   同一份台账、同一判据，只按 ts 过滤 `now - 7 * 86400_000`；页面 metricsLines() 同阈值同文案。
+#   台账不足 7 天时窗口 == 全量，那是「口径已接、窗口未被真数据区分」，不是 PASS。
+#
 # 数据来自真机沙箱目录，只读，不写设备。
 
 set -uo pipefail
@@ -51,9 +55,11 @@ if ! "$HDC" -t "$DEVICE" shell "[ -f $LEDGER ] && echo yes" 2>/dev/null | grep -
 fi
 
 "$HDC" -t "$DEVICE" shell cat "$LEDGER" 2>/dev/null | tr -d '\r' | python3 -c '
-import json, sys
+import json, sys, time
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else ""
+WINDOW_DAYS = 7
+CUTOFF = int(time.time() * 1000) - WINDOW_DAYS * 86400 * 1000
 rows = []
 for line in sys.stdin:
     line = line.strip()
@@ -68,6 +74,13 @@ opens = [r for r in rows if r.get("event") == "open"]
 widget = [r for r in opens if r.get("source") == "widget"]
 pushes = [r for r in rows if r.get("event") == "push"]
 
+# 近 7 天窗口（2026-11-30）：同一份台账、同一判据，只按 ts 过滤。
+# 页面 metricsLines() 用同一个 `now - 7 * 86400_000` 阈值，两边必须逐行相等。
+win_rows = [r for r in rows if isinstance(r.get("ts"), (int, float)) and r["ts"] >= CUTOFF]
+win_opens = [r for r in win_rows if r.get("event") == "open"]
+win_widget = [r for r in win_opens if r.get("source") == "widget"]
+win_pushes = [r for r in win_rows if r.get("event") == "push"]
+
 # 来源分桶（2026-11-29 起）：widget / quickask / shortcut / share / icon。
 # 旧台账里的 `other` 保留为它自己的桶，不并进 icon——那是不同口径的证据。
 sources = {}
@@ -81,6 +94,8 @@ def pct(num, den):
 
 share = pct(len(widget), len(opens))
 per_refresh = pct(len(widget), len(pushes))
+win_share = pct(len(win_widget), len(win_opens))
+win_per_refresh = pct(len(win_widget), len(win_pushes))
 
 payload = {
     "rows": len(rows),
@@ -91,6 +106,15 @@ payload = {
     "pushes": len(pushes),
     "card_open_share": share,
     "open_rate_per_refresh_upper_bound": per_refresh,
+    # 近 7 天窗口（新字段；上面旧字段一律不动）
+    "window_days": WINDOW_DAYS,
+    "window_cutoff_ts": CUTOFF,
+    "window_rows": len(win_rows),
+    "window_opens": len(win_opens),
+    "window_opens_from_widget": len(win_widget),
+    "window_pushes": len(win_pushes),
+    "window_card_open_share": win_share,
+    "window_open_rate_per_refresh_upper_bound": win_per_refresh,
 }
 if MODE == "--json":
     print(json.dumps(payload, ensure_ascii=False))
@@ -101,4 +125,6 @@ else:
     print(f"  内容变化送达桌卡次数   {len(pushes):>3}   ← 分母是**上界**：真曝光拿不到")
     print(f"\n  1) 卡片打开占比        {share:>6}   （可信，用这个汇报）")
     print(f"  2) 每次刷新打开率      {per_refresh:>6}   （只作趋势参考，别拿它判卡片有效性）")
+    print(f"  3) 近7天卡片打开占比    {win_share:>6}   （窗口打开 {len(win_opens)}/{len(opens)}，排除 {len(opens) - len(win_opens)}）")
+    print(f"  4) 近7天每次刷新打开率  {win_per_refresh:>6}   （窗口推送 {len(win_pushes)}/{len(pushes)}，排除 {len(pushes) - len(win_pushes)}）")
 ' "$MODE"

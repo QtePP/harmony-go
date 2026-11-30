@@ -3021,6 +3021,13 @@ struct Index {
     // answer it here instead of leaving it to be discovered by a timeout.
     lines.push(`git network: ${this.proxyLine}`)
     lines.push(`crash: ${this.host.crashInfo()}`)
+    // Card metrics belong here, not only in a script: the user should be able
+    // to see whether the card brings opens without running `card-metrics.sh`.
+    // Same ledger, same lines as the script (WidgetState.metricsLines).
+    lines.push('--- card metrics ---')
+    for (const line of WidgetState.metricsLines(this.context)) {
+      lines.push(line)
+    }
     const report = this.host.bridgeReport(this.context)
     // Keep the model probe line for the picker too: the list can only show
     // providers that answered, so the reason a provider is missing has to come
