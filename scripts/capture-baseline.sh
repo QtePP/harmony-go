@@ -11,6 +11,7 @@
 #   bash scripts/capture-baseline.sh baseline           # 采集一批基线（人认过之后才算基线）
 #   bash scripts/capture-baseline.sh current            # 采集当前截图（用于和基线比）
 #   bash scripts/capture-baseline.sh baseline --allow-empty   # 允许空跑（调试用）
+#   bash scripts/capture-baseline.sh import <图片> <界面名>  # 离线攒：导入本地截图当基线
 #   bash scripts/capture-baseline.sh list               # 看现有基线/当前截图
 #
 # 退出码：
@@ -50,6 +51,25 @@ usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 case "$MODE" in
   baseline) OUT_DIR="$BASE_DIR" ;;
   current)  OUT_DIR="$CUR_DIR" ;;
+  import)
+    # 2026-12-01 20:15 加：离线预案要**可执行**，不能只是一段文字。
+    # 设备拿不到时，手动截图 → 一条命令导入 → 仍需人眼认。
+    SRC="${2:-}"; NAME="${3:-}"
+    [ -n "$SRC" ] && [ -n "$NAME" ] || { echo "用法：capture-baseline.sh import <图片> <界面名>" >&2; exit 2; }
+    [ -f "$SRC" ] || { echo "✗ 找不到文件：$SRC" >&2; exit 2; }
+    mkdir -p "$BASE_DIR"
+    # 用 sips 校验它真的是图片（macOS 自带，零依赖）
+    if ! sips -g pixelWidth "$SRC" >/dev/null 2>&1; then
+      echo "✗ 不是可识别的图片：$SRC" >&2; exit 2
+    fi
+    DEST="$BASE_DIR/${NAME%.png}.png"
+    if ! cp "$SRC" "$DEST"; then echo "✗ 导入失败：$SRC → $DEST" >&2; exit 3; fi
+    [ -s "$DEST" ] || { echo "✗ 导入后文件为空：$DEST" >&2; exit 3; }
+    echo "✓ 已导入基线：${DEST}（$(wc -c < "$DEST" | tr -d ' ') 字节）"
+    echo
+    echo "必做：打开这张图看一遍——它是不是你要的那个界面、有没有当场就是 bug。"
+    echo "      基线错了，后面每次判决都会「正确地」给出错误答案。"
+    exit 0 ;;
   list)
     echo "基线（${BASE_DIR}）："
     ls -l "$BASE_DIR"/*.png 2>/dev/null | awk '{print "  "$5" 字节  "$9}' || echo "  （空）"
@@ -124,7 +144,7 @@ if [ ! -s "$OUT" ]; then
   exit 3
 fi
 
-echo "✓ 已保存：$OUT（$(wc -c < "$OUT" | tr -d ' ') 字节）"
+echo "✓ 已保存：${OUT}（$(wc -c < "$OUT" | tr -d ' ') 字节）"
 echo
 echo "下一步（必须做）："
 echo "  1. 打开这张图看一遍——它是不是你要的那个界面、有没有当场就是 bug"
