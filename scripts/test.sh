@@ -54,6 +54,12 @@ say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m  ✓\033[0m %s\n' "$*"; PASSED_SUITES+=("$*"); }
 bad()  { printf '\033[1;31m  ✗\033[0m %s\n' "$*"; FAILED_SUITES+=("$*"); }
 skip() { printf '\033[1;33m  –\033[0m %s\n' "$*"; SKIPPED_SUITES+=("$*"); }
+# 2026-12-01 19:51 加：note() 记「跑过了但不是档通过」的信息（如判决器自检）。
+# 为什么需要：summary 原来只统计 ok/bad/skip，于是 visual 的「✓ 自检 4/4」在最终汇总里
+# 和「通过 0，跳过 1」混在一起——自检通过 ≠ 比对通过，但读者看不到前者发生过。
+# 判据：一个永远 skip 的档，至少要让「它的判据还活着」这件事在 summary 里留痕。
+note() { printf '\033[1;36m  ·\033[0m %s\n' "$*"; NOTES+=("$*"); }
+NOTES=()
 
 summary() {
   echo
@@ -71,6 +77,9 @@ summary() {
   fi
   if [ ${#SKIPPED_SUITES[@]} -gt 0 ]; then
     for s in "${SKIPPED_SUITES[@]}"; do echo "  – $s"; done
+  fi
+  if [ ${#NOTES[@]} -gt 0 ]; then
+    for s in "${NOTES[@]}"; do echo "  · $s"; done
   fi
   echo "──────────────────────────────────────────"
   [ ${#FAILED_SUITES[@]} -eq 0 ] || exit 1
@@ -420,7 +429,7 @@ suite_visual() {
     bad "visual-diff 自检失败（判决器本身不红）"
     return
   fi
-  printf '  ✓ visual-diff 自检 4/4（判决器活着）\n'
+  note "visual-diff 自检 4/4（判决器活着，但比对可能因无基线而 skip）"
 
   local base_dir=".build/visual-baseline" cur_dir=".build/visual-current"
   if [ ! -d "$base_dir" ] || [ -z "$(ls -A "$base_dir" 2>/dev/null)" ]; then
