@@ -1,0 +1,116 @@
+# BASE-SIGNALS.md — 时空连续行为特征：端侧能观测什么、能落成什么、缺哪一步
+
+> 2026-12-02T04:20+08:00 · 鸿 · 中台底座线（会话 `session-231b2bc4`）
+> 设备 `hdc list targets` = `[Empty]`，**没有任何真机动作**；本文是设计稿 + 代码证据，不是实现。
+> 起因：`.hong/next.md` 底座调研 §③.4「**时空连续行为特征 = 0**：ontology 只有文本写入器，
+> 没有任何从日历/剪贴板/使用行为/位置写 fact 的代码」——陈景翀架构的上半句「端侧一份隐私数据 +
+> 时空连续行为特征」还缺后半句。
+
+---
+
+## 0. 结论先说（这一节才是要拍板的）
+
+1. **端侧已经能拿到四类信号**（日历 / 剪贴板 / 打开应用 / 触发器规则，§1 有 file:line），
+   但 **ontology 现有 23 个谓词里没有一个能装「时空连续行为特征」**——`vocab.js` 的 23 个谓词全是
+   **静态画像**（`name` / `language` / `city` / `relation` / … / `note`），没有 `routine`（作息）、
+   `habit`（频次）、`schedule`（时段）、`location`（轨迹）这类槽位。
+2. 所以「行为特征」不是写个观察器就行，先要定**放哪**：
+   - **方案 A：扩谓词**（如 `routine` / `activity`）→ 进 fact 图，可注入、可检索；
+     代价：改 `vocab.js` 会牵动 pinned 决策、prompt 注入、迁移、受限视图白名单、`describe` 输出。
+   - **方案 B：另建事件流** `<dsh-home>/behavior/events.jsonl`（一次观测一行、只存派生值/封闭枚举）→
+     **不进 fact 图、不进 prompt**；受限视图只消费**聚合特征**（如「近 7 天 9–11 点最常做的事」）。
+     代价：多一个存储与查询面，但噪声不会污染画像。
+3. **推荐 B 起步、A 等真数据**：行为是高频、易噪声的；先在事件流里量，哪类行为稳定出现再考虑升成谓词。
+   **但这是数据模型的选择，必须陈景翀拍板**（§7 三条）。
+4. 两条路都缺同一个东西：**`observe` 入口**——ontology 现在只有 `remember`/`propose` 两个文本写入器，
+   没有「端侧观测 → 候选 fact」的动作（§5）。
+
+---
+
+## 1. 端侧今天能观测到什么（代码证据）
+
+| 信号 | 来源（file:line） | 现在产出什么 | 能不能当「行为特征」原料 |
+|---|---|---|---|
+| 日历事件（读） | `@ohos/dsh-tool-system/index.js:304` `sys_calendar_list` | 事件数组；`NodeHost.ets:395` 把「今天 N 个，最近：标题」写进 `DEVICE-STATE.md` | ✅ 数量/时段可以；**标题不行**（R4，且已由 CardRedact 脱敏上卡） |
+| 剪贴板（读） | `dsh-tool-system/index.js:355`（读前要审批，`:365` `requireApproval`） | 当前文本；快照只记录「有没有」 | ⚠️ 只能取**类型/长度/是否地址**这类派生；正文不可存 |
+| 打开应用（白名单） | `dsh-tool-system/index.js:411` `sys_open_app`；白名单在 `HostBridge.ets:43` | 模型按需调用 | ❌ 现在是**模型主动调**，没有「用户自己打开了什么」的观测 |
+| 触发器规则 | `@ohos/dsh-trigger-engine/index.js:341/:364` `sys_triggers` | 剪贴板 3s / 日历规则（真机 PASS，见 `capabilities.md`） | ✅ 事件驱动，**天然是「被动观测」的现成入口** |
+| 设备快照 | `NodeHost.ets:395-400` → `DEVICE-STATE.md` | 时间 / 剪贴板存不存在 / 今日日程数 | ✅ 启动时采样一次的低成本来源 |
+
+**关键缺口（不是权限，是结构）**：上面五个都是「模型按需调用的工具」，**没有一个是中台常驻的被动观察器**；
+ontology 里也没有任何从这些信号写候选的代码（底座调研 §③.4 已核）。
+
+---
+
+## 2. 信号 → 现有谓词的映射（能落多少、多少落不下）
+
+| 观测 | 能落的现有谓词 | 落不下的部分 | 判断 |
+|---|---|---|---|
+| 今天有/没有日程 | — | 数量、时段、忙闲 | 属「特征」不属「画像」 |
+| 日程时段分布（周一到周五 9 点忙） | — | — | **无谓词可装** → A 或 B |
+| 剪贴板里出现城市名 | `city`（弱证据，`proposed`） | 正文原文 | 单次不足以下结论，需 ≥3 次同值 |
+| 剪贴板/回答语言 | `language`（弱） | — | 弱证据也要 `proposed` |
+| 反复打开的 app | `likes`（很弱） | — | 频次阈值 + 至少 7 天，否则是噪声 |
+| 联系人出现 | `relation`（带 qualifier） | 姓名 | **只在用户主动说时**才写；不主动从通讯录推 |
+| 作息（几点睡/起） | — | — | **无谓词可装** → A 或 B |
+
+**结论**：只有 `city` / `language` 这类**封闭值**能较安全地落进现有谓词，且都必须 `proposed` + 低置信度；
+其余六项属「时空连续特征」，现有 vocab 装不下——这就是 §0 的拍板点。
+
+---
+
+## 3. 方案 B 的最小形状（推荐，离线可实现、可单测）
+
+存储：`<dsh-home>/behavior/events.jsonl`（append-only，一行一个观测）
+
+```json
+{"v":1,"ts":"2026-12-02T00:00:00.000Z","kind":"calendar_day_count","value":3,"ref":"calendar:2026-12-02","source":"system"}
+```
+
+- `kind` **代码白名单**（不可由模型/数据扩展），首批只收能脱敏的：
+  `calendar_day_count`（今日日程数）、`calendar_busy_hour`（忙时段，0–23）、
+  `clipboard_kind`（`text|url|address|empty`，封闭枚举）、`device_unlock_hour`（解锁时段，0–23）。
+- **不存原文**：日程标题、剪贴板文本、联系人姓名一律不进（与 `RESTRICTED-VIEW.md` R4 一致）。
+- 去重/冷却：同 `kind` 同小时最多一条；无变化不写（避免把「采样次数」当成「行为」）。
+- 受限视图：只暴露**聚合派生**（如 `busyHourCount`），且加字段要改 `RESTRICTED-VIEW.md` §3 白名单（需拍板）。
+- 不进 prompt：行为事件不是画像，不注入（避免把噪声喂给模型）。
+
+## 4. 方案 A（扩谓词）的代价清单（若选 A）
+
+- 改 `lib/vocab.js`：每个新谓词要 `about` / `synonyms` / `examples` / `kind` / `cardinality` / `pinned`，并加单测；
+- 连带：`injection.js` 的 pinned 选择、`index.js` 的 pre-step 注入、`render.js` 的 summary、`migrate_profile` 映射、
+  `RESTRICTED-VIEW.md` 白名单（默认拒绝）、`describe` 输出与文档 `docs/ONTOLOGY.md` 谓词表；
+- 建议：一次最多加 2 个（如 `routine`、`activity`），先 dry-run 观察一周再定 `pinned`。
+
+## 5. 两条路都缺的代码（实现清单，不是设计）
+
+1. **`observe` 入口**（ontology 新动作或新工具）：`observe({ kind, value, ref })`
+   → 内部走 `propose`：`status:"proposed"`、`sourceKind:"system"`、`sourceRef:"observation:<kind>:<ts>"`；
+   `propose` 已支持 `sourceKind`/`sourceRef`（`lib/store.js:584`，`remember` 的输入在 `:485`）。
+2. **被动触发从哪来**（需拍板）：
+   - 用现有 `sys_triggers` 规则（事件驱动，最省电，且真机 PASS 过）；
+   - 还是 App 启动/回前台时采样一次（`DEVICE-STATE.md` 已经是这个模式）。
+   **明确排除**：常驻监听剪贴板（`docs/OS-INTEGRATION.md:112`「任何后台常驻监听剪贴板（耗电 + 隐私红线）」）。
+3. **去重与冷却**：同 kind 同小时一条；无变化不写。
+4. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
+
+## 6. 验收（怎么算「做了」，缺一档不算）
+
+- **离线**：`observe` 的映射是纯函数 → 单测输入 = 工具返回的真实形状（日历数组 / 剪贴板快照 / DEVICE-STATE 行），
+  断言产出 `status:"proposed"`、`sourceKind:"system"`、`ref` 可复跑；**测试的 shape 必须等于生产的 shape**
+  （教训：`view-store.test.mjs` 抓到过「名字当 id」）。
+- **真机（等设备）**：`ontology action=list` 的 `pending` 增加且 `source_kind=system`；
+  `设置→它知道什么` 能看到、能逐条接受/忽略；**任何情况下都不自动 confirmed**。
+- **反例**：同一观测重复 3 次 → 只有 1 条候选；`behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
+
+## 7. 待陈景翀拍板（3 条，边界由他划）
+
+1. **行为特征放 A（扩 vocab 进 fact 图）还是 B（独立事件流，不进 prompt）？** 我建议 B 起步。
+2. **被动触发用哪条**：现有触发器（事件驱动）还是 App 启动/回前台采样一次？不允许常驻监听。
+3. **第一个观测 kind 选谁？** 建议 `calendar_day_count`：只出计数、已脱敏、数据现成、可立刻验证「候选能长出来」。
+
+## 8. 变更历史
+
+- `2026-12-02T04:20+08:00` v0 初稿。依据：`vocab.js` 23 谓词、`dsh-tool-system/index.js` 工具行号、
+  `dsh-trigger-engine/index.js:364`、`NodeHost.ets:395-400`、`docs/OS-INTEGRATION.md:112`、底座调研 §③.4。
+  设备 `[Empty]`，无真机动作；§5 的 `observe` 入口与观察器**未实现**。
