@@ -411,6 +411,17 @@ suite_ui() {
 # 没有基线时**不假装绿**：skip 并打印怎么攒基线。
 suite_visual() {
   say "视觉判决（像素 diff，会红）"
+
+  # 判决器自检（2026-12-01 18:42 加）：**先证明判决还红，再去比基线**。
+  # 理由：没基线时这一档只 skip —— 而一个永远 skip 的档，在 summary 里看起来像「没问题」。
+  # 自检不依赖设备/基线，纯造图，所以它**永远能跑**。
+  # 这和 `entry-parity --selftest` 是同一个思路：判据本身要能被验证。
+  if ! python3 scripts/visual-diff.py --selftest >/dev/null 2>&1; then
+    bad "visual-diff 自检失败（判决器本身不红）"
+    return
+  fi
+  printf '  ✓ visual-diff 自检 4/4（判决器活着）\n'
+
   local base_dir=".build/visual-baseline" cur_dir=".build/visual-current"
   if [ ! -d "$base_dir" ] || [ -z "$(ls -A "$base_dir" 2>/dev/null)" ]; then
     skip "visual（还没有基线：先在 .build/visual-baseline/ 放你认过的截图）"
