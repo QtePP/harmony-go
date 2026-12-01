@@ -23,7 +23,8 @@
 3. **推荐 B 起步、A 等真数据**：行为是高频、易噪声的；先在事件流里量，哪类行为稳定出现再考虑升成谓词。
    **但这是数据模型的选择，必须陈景翀拍板**（§7 三条）。
 4. 两条路都缺同一个东西：**`observe` 入口**——ontology 现在只有 `remember`/`propose` 两个文本写入器，
-   没有「端侧观测 → 候选 fact」的动作（§5）。
+   没有「端侧观测 → 候选 fact」的动作（§5）。**观测契约已先行落地**（`lib/observe.js`，10 条单测，2026-12-02 06:12）：
+   白名单 kind、有界值、必填 `ref`、恒定 `proposed+system`——**它不替 A/B 做选择**，两条路都要用它。
 
 ---
 
@@ -84,21 +85,33 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 5. 两条路都缺的代码（实现清单，不是设计）
 
-1. **`observe` 入口**（ontology 新动作或新工具）：`observe({ kind, value, ref })`
+1. **观测契约——已实现（2026-12-02 06:10）**：`lib/observe.js` 的 `normalizeObservation()`
+   把「一次端侧观测」收敛成固定形状 `{v:1, kind, value, ref, source:"system", status:"proposed"}`；
+   `kind` 白名单冻结在代码里（4 个：`calendar_day_count` / `calendar_busy_hour` / `clipboard_kind` / `device_unlock_hour`），
+   `value` 只接受有界整数或封闭枚举，**`ref` 缺失即作废**（没证据坐标不算观测），多余字段一律丢弃
+   （传 `title`/`body`/`contact` 也不会留在输出里）。`rejectionOf()` 给出丢弃原因码（日志/面板用）。
+   **存储与 fact 映射仍未实现**——那一步等 §7 的 A/B 拍板。
+2. **`observe` 入口**（ontology 新动作或新工具，未实现）：`observe({ kind, value, ref })`
    → 内部走 `propose`：`status:"proposed"`、`sourceKind:"system"`、`sourceRef:"observation:<kind>:<ts>"`；
    `propose` 已支持 `sourceKind`/`sourceRef`（`lib/store.js:584`，`remember` 的输入在 `:485`）。
-2. **被动触发从哪来**（需拍板）：
+3. **被动触发从哪来**（需拍板）：
    - 用现有 `sys_triggers` 规则（事件驱动，最省电，且真机 PASS 过）；
    - 还是 App 启动/回前台时采样一次（`DEVICE-STATE.md` 已经是这个模式）。
    **明确排除**：常驻监听剪贴板（`docs/OS-INTEGRATION.md:112`「任何后台常驻监听剪贴板（耗电 + 隐私红线）」）。
-3. **去重与冷却**：同 kind 同小时一条；无变化不写。
-4. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
+4. **去重与冷却**：同 kind 同小时一条；无变化不写。
+5. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
 
 ## 6. 验收（怎么算「做了」，缺一档不算）
 
-- **离线**：`observe` 的映射是纯函数 → 单测输入 = 工具返回的真实形状（日历数组 / 剪贴板快照 / DEVICE-STATE 行），
-  断言产出 `status:"proposed"`、`sourceKind:"system"`、`ref` 可复跑；**测试的 shape 必须等于生产的 shape**
-  （教训：`view-store.test.mjs` 抓到过「名字当 id」）。
+- **离线（观测契约已过，2026-12-02 06:10）**：
+  ```bash
+  cd /Users/apple/dshharmony/host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
+  node --test test/observe.test.mjs      # 10/10
+  node --test test/*.test.mjs            # 全包 86/86
+  ```
+  断言：`status:"proposed"` + `source:"system"`；`kind` 不在白名单 → null；`value` 越界/非整数/非枚举 → null；
+  `ref` 缺失或 >120 字 → null；传入的 `title`/`body`/`contact` **不出现在输出**（一个 `JSON.stringify` 就能验）。
+  后续（存储映射）仍要求：**测试的 shape 必须等于生产的 shape**（教训：`view-store.test.mjs` 抓到过「名字当 id」）。
 - **真机（等设备）**：`ontology action=list` 的 `pending` 增加且 `source_kind=system`；
   `设置→它知道什么` 能看到、能逐条接受/忽略；**任何情况下都不自动 confirmed**。
 - **反例**：同一观测重复 3 次 → 只有 1 条候选；`behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
@@ -111,6 +124,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-02T06:12+08:00` **观测契约落地**：新增 `lib/observe.js`（`normalizeObservation()` / `rejectionOf()`，
+  `kind` 白名单 4 个、值只有有界整数/封闭枚举、`ref` 必填、恒 `proposed+system`）+ `test/observe.test.mjs`（10 条）；
+  §5 第 1 条标记已实现，§6 补离线验收命令与输出（全包 86/86）。**存储与 fact 映射仍未实现**（等 §7 A/B 拍板）。
+  设备 `[Empty]`，无真机动作。
 - `2026-12-02T04:20+08:00` v0 初稿。依据：`vocab.js` 23 谓词、`dsh-tool-system/index.js` 工具行号、
   `dsh-trigger-engine/index.js:364`、`NodeHost.ets:395-400`、`docs/OS-INTEGRATION.md:112`、底座调研 §③.4。
   设备 `[Empty]`，无真机动作；§5 的 `observe` 入口与观察器**未实现**。
