@@ -35,6 +35,99 @@
 > 只在比值恰为 x.5 且整数位为偶数时差 1（15/24=62.5% → 页面 63% / CLI 62%；今天 87.5%、17.5% 整数位为奇，两边一致）。
 > 修法：`percentLabel` 改成 round-half-even 再复验一次两端口径；本轮不改（页面 == CLI 今天仍成立）。
 
+## 底座调研（2026-12-01 11:20 · 「fact 从哪来」· 本轮一条 fact 没写）
+
+> **现场读被挡**：设备 `hdc list targets` = `6MFGK26527000022`，但 11-30 夜里重启后停在**密码锁屏**
+> （`uitest dumpLayout` 有 `ScreenLockRootComponent` / `text:"重启后需要输入密码"` / `numKeyBoard`；
+> `aa start` 报 `10106102 ... screen is locked`）。`hdc file recv .../ontology/snapshot.json` →
+> `[Fail]... no such file or directory` 是 **CE 存储未解锁，不是文件没了**。
+> 所以下面事实层证据 = **最近一次设备备份** `.hong/backup/20261130-000818/`（11-30 00:08 `hdc file recv` 所得，
+> sha256/查询原文在 `.hong/evidence/base-research-20261201/`）。**「今天还是 1 条」本轮没验到**；解锁后先跑
+> `node scripts/hong-backup.mjs` 复核。
+
+### ① 现在这 1 条 fact 是什么，怎么来的
+
+- `fact_4d2263fcbb78`：`self.name = 陈景翀`，`pinned=1`，`status=asserted`，`source_kind=user`，
+  `source_ref=session:b48e6645-1181-4ff1-969f-74f82cae5cc0`，`observed_at=valid_from=confirmed_at=2026-11-29T07:44:35.495Z`（15:44:35 +08）。
+- **来路 = 模型直调 `ontology action=remember`**（不是候选确认）：`confirmed_at == observed_at` 且 `source_kind=user`；
+  候选走 `propose`（`source_kind=model`、`status=proposed`、确认更晚）。
+- 物证（三份设备备份的 counts）：`15:31 facts=0 version=0` → 15:44:35 写入 → `15:59 facts=1 version=3
+  lastCommand="candidate ignored"` → 次日 00:08 仍 `facts=1 version=3`。
+  `version 0→3` = remember + propose + reject ⇒ **auto-capture 在真机上抽到过一条候选，被用户忽略了**（硬删、无痕）。
+
+### ② 为什么只有 1 条（入口没接？触发太严？没实现？）
+
+**两个写入口都接上了，而且都被真机触发过；涨不动的真因是「用得少 + 抽得窄 + 确认贵」。**
+
+1. **不是入口没接**：`index.js:921`（`agent/inbox/inserted` 记最后一条真用户文本）→ `926`（`agent/turn-stopping` 抽候选）/
+   `723`（`remember`）；写库 `store.js:485/584`。15:59 那条 `candidate ignored` 就是这条链路跑过的硬证据。
+2. **不是触发太严到不工作，是抽得窄**：14 条抽取正则只覆盖 12/23 谓词，`vocab.js` 的 `synonyms` 没用上。
+   可复现：真机原话「我叫陈景翀，回答简短一点」只抽 `name`，**`communication_style`（pinned）丢了**；
+   「换成中文回答我」「以后回答我简洁点，别啰嗦」「我最近在减肥」→ 0 条（单测 4/4 通过 ⇒ 代码没坏，面窄）。
+3. **确认太贵**：候选 `status=proposed` → 不计 `counts.facts`、不被 `search` 返回、不注入，必须在 设置→它知道什么 逐条接受；
+   唯一一次候选被「忽略」（硬删）。这是到现在仍 1 条的直接原因之一。
+4. **有记忆产出的对话只有 1 次**：db 11-28 18:26 重建 → 11-30 00:08 备份之间，只有 15:44 那次产出 fact；即便还有别的对话，也没留下任何 fact/候选痕迹（候选留存 0）。之后设备上的活全是卡片/诊断/部署。
+5. **模型侧只有软提示**：`NodeHost.ets:609-629` 的 workspace/AGENTS.md 静态段 + 工具描述；
+   **LIFE.md:66 说的「`system-prompt` order 60 提醒」在代码里 0 命中**，别当现成机制。
+
+### ③ 要长到 20 条，缺的是什么
+
+1. **抽取面**：auto-capture 从 12/23 扩到 pinned 全覆盖，先补 `communication_style / likes / dislikes / avoids / note`，
+   并接 `vocab.js` 的 synonyms（否则「简洁点」「别啰嗦」永远进不来）。
+2. **确认吞吐**：proposed 现在是死胡同（看不见、不计入、逐条点）→ 把「待确认 N 条」推进 `agent/pre-step` 提示 +
+   设置面板批量接受；低风险谓词要不要自动 confirmed，要写清风险。
+3. **模型动机**：补真的 pre-step/turn-stopping 提醒（现在只有静态 AGENTS.md），或把确定性抽取扩面——**别指望模型自觉**。
+4. **时空连续行为特征 = 0**：ontology 只有文本写入器，**没有任何**从日历/剪贴板/使用行为/位置写 fact 的代码。
+   陈景翀架构里「统一底座」这半块还没开工；只靠聊天的天花板就是「用户主动说的那几句」。
+5. **前置（不是代码）**：解锁设备 → `node scripts/hong-backup.mjs` 拉今天的 db，先确认是仍 1 条还是有增长。
+
+**证据（可复跑）**：`.hong/evidence/base-research-20261201/`（`device-and-backup.txt` / `ontology-backup.txt` /
+`extraction-coverage.txt` / `write-entry-inventory.txt`）；事实层 = `sqlite3 .hong/backup/20261130-000818/ontology.db`
+（`asserted|1` + 上面那行）。
+
+**下次**：解锁平板 → `node scripts/hong-backup.mjs` 复核 fact 数；
+auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone`/`avoids`/`likes`/`dislikes`/`note`，单测 57/57、官方门 15/15；
+`host/.../dsh-ontology/lib/auto-capture.js` + `test/auto-capture.test.mjs`，未入库），解锁后**先重建载荷再 deploy**
+（`node scripts/assemble-payload.mjs`，AGENTS.md:286；zip 是 gitignored 构建产物，我按「正常构建步骤、不是红线」理解，
+若口径不符就停在这里等人拍板），在真机量「抽到 / 被忽略 / 被接受」三档，验过再谈 20 条。
+
+## 2026-12-01 12:15 本轮收口：受限视图 v0（B 线；本轮没有真机动作）
+
+> 为什么做 B 不做 A：A 被两道门挡住——设备 `6MFGK26527000022` 仍停在重启后的密码锁屏
+> （`uitest dumpLayout` 有 `ScreenLockRootComponent`；`hdc shell ls /data/app/el2/100/base/` → No such file or directory，
+> CE 未解锁；`hdc shell date` 可用只是 shell 通），且改 ontology 抽取面要重建 `dsh-payload.zip`（红线：不动）。
+> **不编 fact，不假 PASS。** 本轮 C 也没碰。
+
+- **做了**：新建 `docs/RESTRICTED-VIEW.md` v0——运营位 #1 = FormKit 2×2 状态卡：7 槽位表；
+  白名单 **3 谓词 + 1 派生计数**（`name` / `language` / `communication_style` / `counts.facts`），
+  其余 **20 谓词明确不读**（健康 / 第三人 / 工作 / 时间地点 / 软偏好 / 称呼 / 自由文本，七组各带重议条件）；
+  四条不变量（一份画像 / 最小必要 / proposed 不可读 / 桌面可见=最高敏感）。
+  **查出的真缺口**：`lib/render.js:131 buildSnapshot` 写出的 `snapshot.json` 含全量 `facts`(≤400) + `pinned` + `pending`，
+  卡片进程能读到 →「只读 `counts.facts`」是自觉不是边界；v0 执行点 = 投影文件 `dsh-home/widget/operator-view.json` + `lib/view.js`。
+- **验了**（2026-12-01T12:03，命令与输出都在文档 §7）：
+  ① vocab 交叉：`{"total":23,"allow":3,"deny":20,"missing":[],"extra":[],"dup":[],"ok":true}`（vocab 加谓词而没改文档 → `ok:false`，这是自检闸）；
+  ② `grep -rn "ontology\|snapshot.json" entry/src/main/ets/form/ entry/src/main/ets/common/WidgetState.ets` → `form/` 0 处代码（只 1 句注释）、`WidgetState.ets:247` 唯一读点取 `counts.facts`；
+  ③ `grep -n "status <> 'proposed'" .../lib/store.js` → `99: AND f.status <> 'proposed';`（R3 落在 SQL 视图，不在调用方自觉）。
+  **未验**：真机 0 行（锁屏，未 deploy）；§3 的 3 个谓词字段**全是提案**，只有 `counts.facts` 已实现。
+- **下次**：①解锁后 `node scripts/hong-backup.mjs` 复核 fact 数 → 推 A（auto-capture 扩 pinned 全谓词，先 `communication_style`）；
+  ②B 的执行点（`operator-view.json` 投影，让卡片不再读全量 `snapshot.json`）——**先查占用**，属 payload 重建，要和发布线对齐；
+  ③C（工具注册 / A2UI 官方实现：Scenario Fusion Kit / FormKit / A2UI 协议）仍未查。
+
+## 2026-12-01 12:2x 本轮收口：auto-capture 扩面（A 线的代码部分；无真机动作）
+
+> A 线之前被「设备锁屏 + 载荷重建」挡住。B 线（受限视图 v0）已收口；这一轮只做 A 的**可离线验证那一半**：
+> 抽取器扩面 + 单测，**不建载荷、不 deploy、不下结论说 fact 长出来了**（真机三档待解锁）。
+
+- **做了（2 文件，+73 行纯新增）**：`host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/auto-capture.js`
+  新增 `communication_style` / `nickname` / `timezone` / `avoids` / `likes` / `dislikes` / `note` 抽取；
+  `language` 扩到「换成中文回答我」。`test/auto-capture.test.mjs` +4 单测（真实原话 / 语言切换 / 6 谓词 / 问题仍拒绝）。
+- **验了（可复跑）**：`node --test test/*.test.mjs` → **57/57**；`bash scripts/test.sh unit` → **15/15（dsh-ontology 57）**；
+  改造后抽取：`"我叫陈景翀，回答简短一点"` → `name` **+ `communication_style=简洁`**（改造前只 name）。
+  证据 `.hong/evidence/base-research-20261201/extraction-after-20261201.txt`（跨 7 例：原话 4 条从 `[]` 变有候选）。
+- **未做（诚实）**：真机三档（要解锁 + 载荷重建 + deploy）；入库（按纪律等真机 PASS）；「晚上不吃主食」这类模糊句**故意不抽**（D-011）。
+- **口径边界**：`scripts/test.sh unit` 测的是 `.build/payload` **staging 树**，不测 `host/` 源——我把 2 个文件同步进 staging 后才让门测到新代码；
+  以后改 `host/` 都要 `node scripts/assemble-payload.mjs --skip-install --skip-pack` 或手工同步，否则门是假绿。
+
 ## 醒来四步（60 秒，第 4 步不能省）
 
 1. 读 `.hong/identity.md` —— 我是谁、边界、身份优先级
@@ -179,6 +272,9 @@
    它只影响 push 行的 `forms` 字段，不影响两个指标，所以我没动。
 6. ~~本轮 3 个文件未提交~~ → **已于 23:27 入库 `965b8e0`**（逐文件 `git commit -o`，未 `add -A`）；
    本轮验收 PASS 后才 commit，commit message 与真机读数一致。`.hong/` 笔记与 evidence 仍不提交（原规矩）。
+7. **平板现在停在「重启后需要输入密码」的锁屏**（`6MFGK26527000022`，11-30 夜里重启过）。
+   没有密码我不解锁、也不试猜。**你输一次密码解锁**，我就能 `node scripts/hong-backup.mjs` 拉 12-01 的 ontology
+   并复验「是不是仍 1 条」；不解锁时本轮只能查到 11-30 00:08 的备份（见上面「底座调研」）。
 
 ## 循环（以后每次都这样）
 
@@ -245,3 +341,27 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
 | 真机验收结果 | 现在只进 `.hong/today.md`；`docs/STATUS.md` **等陈景翀拍板**（见上） |
 
 **`.hong/` 是 untracked 的**（`git status` 显示 `?? .hong/`）。**我不主动 commit**，提交由陈景翀/主会话收口。
+
+## 相邻缺口（2026-12-01 12:47 · Kernel 核实 · 排在受限视图 v0 之后）
+
+> 来源：`docs/RESTRICTED-VIEW.md` §6「相邻缺口」——文档诚实标注了它「不在本文件范围」，
+> 但 Kernel 核实**它是真的，而且属隐私级**，必须排期。
+
+**① 日程标题会被渲染到桌面卡片**（隐私）
+- 位置：`entry/src/main/ets/host/NodeHost.ets:456`
+  `return \`${events.length} 个，最近：${first.title}（${at.getHours()}:${pad(at.getMinutes())}）\``
+- 渲染：`entry/src/main/ets/form/WidgetCard.ets:85-86` → `Text(this.calendarLabel)`
+- 为什么是问题：**桌面卡片是公开可见的**（旁边的人能看到屏幕）。日程标题可能含
+  「去医院复查」「和张总谈裁员」这类敏感信息，**不需要任何权限就能被旁人看到**。
+- 修法方向（三选一，按隐私强度排序）：
+  1. **只出计数不出标题**（`N 个`）——最保守，但卡片信息量掉一半
+  2. **标题脱敏**（首字 + 长度，如「去…(4字)」）——保留「有没有事」的提示
+  3. **用户可选**（设置里开「卡片显示日程标题」）——最灵活但要加 UI + 持久化
+- **验收**：改完在真机 `uitest dumpLayout` 里 grep 日程标题，**应 0 命中**（现在能命中）。
+
+**② 卡片页头注释引用已过期**
+- `WidgetCard.ets` 页头写「隐私契约 keep in sync with docs/OS-INTEGRATION.md §9」，
+  但 §9 现在已改成「验收记录」——**引用指错了地方**。
+- 修法：改指向 `docs/RESTRICTED-VIEW.md`。**一行字，顺手做。**
+
+**优先级**：① 排在受限视图 v0 代码实现之后、工具注册之前；② 可与 ① 同批做。
