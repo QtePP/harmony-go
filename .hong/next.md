@@ -519,3 +519,26 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   2. 同步 staging：`node scripts/assemble-payload.mjs --skip-install --skip-pack` → `bash scripts/test.sh arkts` → deploy → 
      `uitest dumpLayout`（卡片上只应有白名单字段；grep 非白名单谓词 0 命中）。
   3. 设备回来先跑 `node scripts/hong-backup.mjs` 复核 fact 数；Mate 90 旧库不能直接 deploy（v2→v3 会重建库）。
+
+## 2026-12-01 23:05 本轮收口：受限视图「读取端」接线（两端已通；真机未验）
+
+> 前置核查：23:00 `hdc list targets` = `[无设备]`；`git status` = 干净，`WidgetState.ets` 已被日程隐私线收口
+> （`3cebccf feat(hong): 日程标题脱敏 CardRedact`）——上一轮让路的原因解除，读取端可以动。
+
+- **做了**（2 文件）：
+  ① `entry/src/main/ets/common/WidgetState.ets` 的 `readMemoryCount()`（`:245-264`）：从读 `snapshot.json` 的 `counts.facts`
+     改为读 `dsh-home/ontology/operator-view.json` 的**扁平** `parsed.memoryCount`；
+     **失败关闭**：文件缺失/形状不对/解析失败 → 0，**不回落到 `snapshot.json`**（回落等于把边界重新打开）。
+  ② `docs/RESTRICTED-VIEW.md`：状态行改为「两端已接线」、§6 读取端段重写、§8 C 判据、§10 变更历史。
+- **验了**：
+  ① `grep -c "operator-view" entry/src/main/ets/common/WidgetState.ets` → **2**（注释 + 路径；上一轮为 0）；
+  ② `bash scripts/test.sh arkts` → `✓ arkts（87 个文件）` / `全部通过（通过 1）`；
+  ③ （沿用）`node --test test/*.test.mjs` → 71/71（写端投影形状）。
+  **未验**：真机 0 行（`[Empty]`）；`operator-view.json` 要等设备上跑起来才有落盘样本，**现在不能说「受限视图已生效」**。
+- **下次（设备回来自第一步起）**：
+  1. `node scripts/hong-backup.mjs` 拉 db 复核 fact 数；顺带 `hdc shell cat .../ontology/operator-view.json`
+     看投影是否真的落盘（形状应为 `{memoryCount,...}`，不含 `facts/pinned/pending`）。
+  2. staging 同步 → `node scripts/assemble-payload.mjs --skip-install --skip-pack`；`bash scripts/test.sh arkts`；
+     `bash scripts/deploy.sh <serial>`；`uitest dumpLayout` 里 grep 非白名单字段应 0 命中。
+  3. 反例：把 `operator-view.json` 的 `memoryCount` 改 999 → 卡片数字跟变（证明真读它）→ 改回。
+  4. Mate 90（`9CY0226920012881`）旧库 v2 不能直接 deploy（v2→v3 重建库会清 3 条 demo fact），要动先问陈景翀。
