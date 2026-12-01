@@ -1,0 +1,20 @@
+## 10) 「system-prompt order 60 提醒」是否存在（LIFE.md:66 声称有）
+$ grep -rn "system-prompt" host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/
+(0 命中)
+$ grep -rn "什么时候该 remember" entry/ host/ (排除 node_modules)
+(0 命中——只有 .hong/LIFE.md:66 提到)
+
+## 11) 写入口清单（file:line）
+554:			name: "ontology",
+571:		name: "ontology",
+703:				if (action === "propose") {
+723:				if (action === "remember") {
+921:		ctx.on("agent/inbox/inserted", ({ agent, message }) => {
+926:		ctx.on("agent/turn-stopping", async ({ agent }) => {
+948:	ctx.on("agent/pre-step", async ({ agent, turn, step, signal }, next) => {
+485:export function remember(store, input) {
+584:export function propose(store, input) {
+622:export function confirmProposed(store, factId) {
+669:export function rejectProposed(store, factId) {
+743:export function forget(store, input) {
+1099:export function importBundle(store, bundle, options = {}) {

@@ -1,0 +1,14 @@
+# card-metrics CLI @ 2026-11-30 23:22:20
+
+台账行数 144
+  全部 App 打开          120   其中从卡片 21，非卡片 99
+  按来源： icon 55 / other 37 / widget 21 / quickask 5 / share 2
+  内容变化送达桌卡次数    24   ← 分母是**上界**：真曝光拿不到
+
+  1) 卡片打开占比           18%   （可信，用这个汇报）
+  2) 每次刷新打开率         88%   （只作趋势参考，别拿它判卡片有效性）
+  3) 近7天卡片打开占比       18%   （窗口打开 120/120，排除 0）
+  4) 近7天每次刷新打开率     88%   （窗口推送 24/24，排除 0）
+
+# --json
+{"rows": 144, "opens": 120, "opens_from_widget": 21, "opens_other": 99, "open_sources": {"icon": 55, "other": 37, "widget": 21, "quickask": 5, "share": 2}, "pushes": 24, "card_open_share": "18%", "open_rate_per_refresh_upper_bound": "88%", "window_days": 7, "window_cutoff_ts": 1795447340441, "window_rows": 144, "window_opens": 120, "window_opens_from_widget": 21, "window_pushes": 24, "window_card_open_share": "18%", "window_open_rate_per_refresh_upper_bound": "88%"}

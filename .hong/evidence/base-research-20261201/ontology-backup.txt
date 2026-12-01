@@ -1,0 +1,65 @@
+## 4) 最新设备备份里的本体（SQLite，设备产出）
+$ sqlite3 ontology.db "SELECT status,count(*) FROM fact GROUP BY status;"
+asserted|1
+$ sqlite3 ontology.db "SELECT count(*) FROM fact;"
+1
+$ sqlite3 -header -line ontology.db "SELECT * FROM fact;"
+           id = fact_4d2263fcbb78
+      subject = self
+    predicate = name
+       object = 陈景翀
+  object_kind = text
+    qualifier = 
+   confidence = 1.0
+       source = user
+  source_kind = user
+   source_ref = session:b48e6645-1181-4ff1-969f-74f82cae5cc0
+       status = asserted
+ confirmed_at = 2026-11-29T07:44:35.495Z
+  observed_at = 2026-11-29T07:44:35.495Z
+   valid_from = 2026-11-29T07:44:35.495Z
+     valid_to = 
+  recorded_at = 2026-11-29T07:44:35.495Z
+superseded_by = 
+superseded_at = 
+   retired_at = 
+       pinned = 1
+
+$ sqlite3 ontology.db "SELECT * FROM meta;"
+  key = version
+value = 3
+
+  key = schema_version
+value = 3
+
+$ cat snapshot.json | head -20
+{
+  "version": 3,
+  "updatedAt": "2026-11-29T16:02:48.061Z",
+  "counts": {
+    "facts": 1,
+    "entities": 1,
+    "pinned": 1,
+    "pending": 0
+  },
+  "pinned": [
+    {
+      "id": "fact_4d2263fcbb78",
+      "subject": "我",
+      "subject_id": "self",
+      "predicate": "name",
+      "object": "陈景翀",
+      "object_id": null,
+      "object_kind": "text",
+      "qualifier": "",
+      "confidence": 1,
+
+## 5) 三份备份的 counts 演化（15:31 → 15:59 → 次日 00:08）
+20261129-153135  facts=0 pending=0 version=0 updatedAt=2026-11-29T07:25:34.755Z lastCommand=null
+20261129-155955  facts=1 pending=0 version=3 updatedAt=2026-11-29T07:59:26.603Z lastCommand={"at":"2026-11-29T07:59:26.599Z","ok":true,"message":"candidate ignored"}
+20261130-000818  facts=1 pending=0 version=3 updatedAt=2026-11-29T16:02:48.061Z lastCommand=null
+
+## 6) 备份文件 sha256（可复核）
+ed043ff7b0020a443824f7bbcbbae81562d03a13a1ace3d78017fac38aea7da8  /Users/apple/dshharmony/.hong/backup/20261130-000818/ontology.db
+a9c3f724fd13a9a916c883f5fbdce5464e29da205aa58c712c8ae3ec0785ca84  /Users/apple/dshharmony/.hong/backup/20261130-000818/ontology.db-wal
+beb4421440038ae62106c145b21ee44dd016ef643213422a2b9490cb4e733714  /Users/apple/dshharmony/.hong/backup/20261130-000818/snapshot.json

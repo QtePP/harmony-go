@@ -1,0 +1,53 @@
+# auto-capture 扩面（2026-12-01 12:00–12:2x 会话 session-6a9a8ade）
+# 证据：改造前 = extraction-coverage.txt（11:18）；改造后 = 本文件
+
+## 改造后抽取（真实原话 + 常见句式）
+"我叫陈景翀，回答简短一点" => [{"subject":"self","predicate":"name","object":"陈景翀"},{"subject":"self","predicate":"communication_style","object":"简洁"}]
+"换成中文回答我" => [{"subject":"self","predicate":"language","object":"中文"}]
+"以后回答我简洁点，别啰嗦" => [{"subject":"self","predicate":"communication_style","object":"简洁"}]
+"我最近在减肥，晚上不吃主食" => []
+"我一般晚上十点睡" => []
+"我讨厌开会" => [{"subject":"self","predicate":"dislikes","object":"开会"}]
+"别推荐恐怖片" => [{"subject":"self","predicate":"avoids","object":"恐怖片"}]
+"我喜欢徒步" => [{"subject":"self","predicate":"likes","object":"徒步"}]
+"我的昵称是阿鸿" => [{"subject":"self","predicate":"nickname","object":"阿鸿"}]
+"我的时区是 Asia/Shanghai" => [{"subject":"self","predicate":"timezone","object":"Asia/Shanghai"}]
+"备注：下个月搬家" => [{"subject":"self","predicate":"note","object":"下个月搬家"}]
+
+## 新增单测（8/8 通过）
+✔ extracts explicit first-person facts and a project deadline (2.681875ms)
+✔ questions and pronouns do not become candidates (1.206291ms)
+✔ relation and employer are captured without swallowing the other person (0.092083ms)
+✔ the same fact mentioned twice yields one candidate (0.066041ms)
+✔ pinned communication_style survives the real utterance that used to lose it (0.108292ms)
+✔ language switch phrases are captured (0.067666ms)
+✔ likes / dislikes / avoids / nickname / timezone / note are captured (0.102875ms)
+✔ the new patterns still refuse questions and pronouns (0.058042ms)
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+
+## 全包单测
+ℹ tests 57
+ℹ pass 57
+ℹ fail 0
+
+## 官方门：bash scripts/test.sh unit
+[1;32m  ✓[0m dsh-ontology (53 通过)
+[1;32m全部通过[0m（通过 15）
+
+## 官方门（把 2 个文件同步进 staging 后重跑，测到的才是新代码）
+$ cp host/.../dsh-ontology/lib/auto-capture.js .build/payload/.../dsh-ontology/lib/auto-capture.js
+$ cp host/.../dsh-ontology/test/auto-capture.test.mjs .build/payload/.../dsh-ontology/test/auto-capture.test.mjs
+$ bash scripts/test.sh unit
+  ✓ dsh-ontology (57 通过)
+  全部通过（通过 15）
+# 注：不同步 staging 时该门显示 dsh-ontology (53 通过) —— 那是旧的 staging 树（旧 4 个 auto-capture 单测），
+#     不是本机源；`test.sh unit` 的 PAYLOAD=$ROOT/.build/payload/profile-ohos/.../@ohos（见 scripts/test.sh:41,122）。
+
+## 改动范围
+$ git diff --stat host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/
+ .../lib/auto-capture.js        | 38 ++++++++++++++++++++++++
+ .../test/auto-capture.test.mjs | 35 ++++++++++++++++++++++++++++++
+ 2 files changed, 73 insertions(+)
+# 未 commit：按「真机验收 PASS 后才 commit」纪律，等解锁后 deploy + 真机三档验过再入库。

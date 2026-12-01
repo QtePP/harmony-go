@@ -1,0 +1,25 @@
+# 底座调研证据 — 2026-12-01 11:17:34 CST
+
+## 1) 设备在线（hdc）
+$ hdc list targets
+6MFGK26527000022
+
+## 2) 设备锁屏（重启后需密码）→ 现场读 ontology 被挡
+$ hdc -t <serial> shell "uitest dumpLayout ...; grep ScreenLockRootComponent / 密码提示"
+No Error
+No Error
+ScreenLockRootComponent
+numKeyBoard
+重启后需要输入密码
+
+$ hdc -t <serial> file recv <files>/dsh-home/ontology/snapshot.json  (期望读到现场 1 条 fact 的 snapshot)
+[Fail]Error opening file: no such file or directory, path:/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/snapshot.json
+
+## 3) 最近一次设备备份（2026-11-30 00:08，hdc file recv 所得）
+total 96
+drwxr-xr-x@  6 apple  staff    192 Nov 30 00:08 .
+drwxr-xr-x@ 10 apple  staff    320 Nov 30 23:31 ..
+drwxr-xr-x@  7 apple  staff    224 Nov 29 15:31 20261129-153135
+drwxr-xr-x@  7 apple  staff    224 Nov 29 15:59 20261129-155955
+drwxr-xr-x@  7 apple  staff    224 Nov 30 00:08 20261130-000818
+-rw-r--r--@  1 apple  staff  49152 Nov 29 15:31 ontology.db

@@ -1,0 +1,27 @@
+## 7) auto-capture 抽取覆盖（真机那句原话 + 常见句式）
+$ node --input-type=module -e "import {extractCandidates} ..."
+"我叫陈景翀，回答简短一点" => [{"subject":"self","predicate":"name","object":"陈景翀"}]
+"换成中文回答我" => []
+"以后回答我简洁点，别啰嗦" => []
+"我最近在减肥，晚上不吃主食" => []
+"我一般晚上十点睡" => []
+"我讨厌开会" => []
+"我妈妈叫王芳" => [{"subject":"self","predicate":"relation","object":"王芳","qualifier":"妈妈"}]
+"我在字节跳动工作" => [{"subject":"self","predicate":"employer","object":"字节跳动"}]
+"我对花生过敏" => [{"subject":"self","predicate":"allergy","object":"花生"}]
+"我住在上海" => [{"subject":"self","predicate":"city","object":"上海"}]
+"我的生日是 1990-03-15" => [{"subject":"self","predicate":"birthday","object":"1990-03-15"}]
+
+## 8) 单测（auto-capture 仍 4/4 通过——不是代码坏了）
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91.808666
+
+## 9) 谓词表 23 个 / 其中 9 个 pinned（vocab.js）
+predicates(23): name, nickname, pronoun, language, timezone, birthday, city, occupation, employer, allergy, diet, avoids, likes, dislikes, communication_style, relation, works_on, member_of, goal, deadline, met_on, promised, note
+pinned: name, nickname, pronoun, language, timezone, allergy, diet, avoids, communication_style

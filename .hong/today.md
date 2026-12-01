@@ -167,3 +167,95 @@
   台账两行 `1795968562779 source=icon` / `1795968565070 source=quickask` 只可能由 `3c95763` 写出
   （`46c28e9` 里 `openSource` 计数 0、`'icon'` 计数 0，只有 `recordOpen(widget|other)`）。
   → **对账口径：二进制锚 `updateTime 1795968152535` ⇔ 源码 `3c95763` ⇔ 台账这两行；hilog 只当当场读数，不当档案。**
+
+## 2026-11-30 10:00–10:15（第 4 次醒来 · 指标进「设置 → 诊断」页）
+
+- **任务来源**：`.hong/next.md` 第 6 版「现在的第一件事」。醒来四步全读（含 docs/OS-INTEGRATION §2 + STATUS 顶部）。
+  定时提醒里那句「让卡片能点开」是**旧话**（15:06 已 PASS、00:08 已复验），按 next.md 现行第一条做，**不重做**。
+- **改（2 文件，纯新增，工作区未提交）**：
+  - `WidgetState.ets`：+`metricsSummary(context)`（只读解析 `card-metrics.jsonl`，不写盘）+ `metricsLines(context)`
+    （与 `scripts/card-metrics.sh` 逐行同文案）+ `percentLabel()`。`recordOpen/recordPush/publish` 一行没动。
+  - `Index.ets`：`refreshDiagnostics()` 加 `--- card metrics ---` 段（6 行）；页面只负责显示，不解析 jsonl、不另算一套。
+- **验（真机 · 平板 MLR-AL00 / `<serial>`，竖屏）**：
+  1. `bash scripts/test.sh arkts` → `✓ arkts（86 个文件）` 0 error
+  2. `bash scripts/deploy.sh <serial>` → BUILD SUCCESSFUL + `Smoke: PASS`；`OLD_PID=45314 → NEW_PID=45493`；
+     HAP `updateTime 1796004366727`（10:06:06）
+  3. **正例**：设置（右上⚙）→ 滚到底 →「诊断」，面板显示 6 行：
+     `台账行数 135` / `全部 App 打开 113（卡片 19，非卡片 94）` / `按来源 icon 50·other 37·widget 19·quickask 5·share 2` /
+     `推送 22` / `17%` / `86%`；截图 `.hong/evidence/diagnostics-20261130/panel.jpeg`
+  4. **对账**：`bash scripts/card-metrics.sh <serial>` 同刻逐项相同（只差 shell 输出里的 `**` 和列宽空格）
+  5. **反例（动态响应）**：再 `aa start` 一次（等价点图标，+1 `icon`）→ 页面 `136/114/icon 51`、
+     CLI 同刻 `136/114/icon 51`（**同为 +1 且只 +1**）→ 排除「页面读常量」；截图 `panel-after-open.jpeg`
+- **诚实边界**：面板只在**点「诊断」时**刷新（不是实时）；数字是**测试期数据**（113 次打开绝大多数是我按的）；
+  旧台账 37 行 `other` 未并桶；通知点击仍落 `icon`、`shortcut` 桶仍未被真机点过。面板仍是 monospace 文本块（照现有诊断样式），没新造卡片 UI。
+- **并发**：build 前 `git status` 干净；10:1x 另一线新增未跟踪 `docs/evidence/context-cache/`（我没碰）。
+  设备全程空闲（App 全 `#BACKGROUND`、无他会话在屏），未发占屏声明。工作区现有 2 个我改的未提交文件 + 本证据目录。
+- **怎么复跑**：`.hong/evidence/diagnostics-20261130/evidence.md` 末尾 6 行（含 sheet 滚动坑：拖拽起点必须在 sheet 内 y≈1800）。
+
+## 2026-11-30 21:00–21:20（第 5 次醒来 · 卡片指标加「近 7 天」窗口）
+
+- **任务来源**：`.hong/next.md` 第 6 版「现在的第一件事」。醒来四步全读（identity / next / capabilities / docs/OS-INTEGRATION §2 + STATUS 顶部）。
+  定时提醒里「让卡片能点开」是**旧话**（15:06 已 PASS、00:08 已复验），按 next.md 现行第一条做，不重做。
+- **改（2 文件，纯新增，工作区未提交）**：
+  - `scripts/card-metrics.sh`：python 段加 `CUTOFF = now - 7*86400*1000`，按 `ts` 过滤 `win_rows/win_opens/win_widget/win_pushes`；
+    人读输出 +2 行（`3) 近7天卡片打开占比 …（窗口打开 N/M，排除 K）` / `4) 近7天每次刷新打开率 …`）；
+    `--json` 追加 8 个 `window_*` 字段，**旧字段一个没动**。
+  - `WidgetState.ets`：`WidgetMetricsSummary` 加 6 个 window 字段；`metricsSummary()` 用同一 `cutoff = Date.now() - 7*86400_000`
+    逐行计数；`metricsLines()` 加**同文案 2 行**。`Index.refreshDiagnostics()` 本来就遍历 `metricsLines()`，
+    **页面代码不用改**（自动多 2 行）——这正是「页面不另算一套」的收益（D-009）。
+- **验（本地，能复跑）**：
+  1. `bash scripts/test.sh arkts` → `✓ arkts（86 个文件）`，0 error。
+  2. `bash scripts/card-metrics.sh 6MFGK26527000022`（21:00:3x 真机在线时读数）→ 台账 136 / 打开 114（卡片 19）/ 推送 22 /
+     `1) 17%` / `2) 86%` / `3) 近7天 17%（窗口打开 114/114，排除 0）` / `4) 近7天 86%（窗口推送 22/22，排除 0）`；
+     `--json` 的 `window_*` 字段齐全。
+  3. **窗口过滤机制（合成台账，不是真台账）**：8 行跨 7 天边界（3 行 10/9/8 天前，5 行窗口内）→
+     全量 打开 5 / 卡片 3 = 60%，窗口 打开 2 / 卡片 1 = 50%，**排除 3 行**——阈值真的在过滤。
+     复跑：从脚本里抽出同一段 python 喂合成台账（未改逻辑）。
+- **诚实边界（本轮没有 PASS）**：
+  - **台账不足 7 天**：最早 `ts=1795939501049`（≈ 2026-11-29 10:45），21:00 时窗口边界 `1795438898550`，
+    最早行比边界晚 **5.79 天** → 台账只有 ~1.4 天，真数据里窗口 == 全量、排除 0。
+    按 next.md 第 4 条：只能写「**口径已接、窗口未被真数据区分**」，**不许写 PASS**。
+  - **真机部署/页面未验**：21:00:31 设备还在（`date` + 台账可读），21:01:5x 起 `hdc list targets` = `[Empty]`，
+    `ioreg -p IOUSB` 无设备枚举（物理掉线/关机，不是 hdc 服务问题；`hdc kill -r` 重启后仍空）。
+    → `deploy.sh` 没跑、诊断页两行没在屏上看到。**本轮结论不含真机证据。**
+- **下次（写进 next.md）**：设备重连后第一件事 = `bash scripts/deploy.sh <serial>` + 设置→诊断页 8 行与 CLI 同刻逐行对账；
+  台账仍 <7 天就继续写「未被真数据区分」，约 12-06 之后自然跨 7 天再判窗口过滤。
+- **21:25 补验（宿主侧，仍不是真机）**：`bash scripts/test.sh local` → `✓ local（19.6% 行覆盖）`——
+  hvigor 真编译 + LocalUnit 单测通过（`suite_local` 不只看 exit code，已按脚本注释的坑查了 `ERROR: Error in` 行）。
+  `bash scripts/test.sh arkts` 也再确认一次 0 error。→ **编译与静态检查这一档过了；真机安装/页面这一档仍是空白**。
+
+## 2026-11-30 23:12–23:27（第 5 次醒来·第二阶段：设备回来，收口「近 7 天窗口」）
+
+- **设备恢复**：23:12:27 平板 `6MFGK26527000022` 在线（横屏 2560×1600，与 10:15 的竖屏不同）。
+- **部署**：`bash scripts/deploy.sh 6MFGK26527000022` → `BUILD SUCCESSFUL` + `Smoke: PASS`；`OLD_PID=60480 → NEW_PID=60625`。
+  页面诊断里 bridge `pid: 60625` + boot `updatedAt 15:13:34Z` = 这版 HAP（基线 `08fcee2` + 我 3 个源码文件）。
+- **真机对账（本轮主验收，PASS）**：`设置 → 诊断` 页 8 行 vs `bash scripts/card-metrics.sh 6MFGK26527000022`，
+  **23:20:26 页面 / 23:20:29 CLI 同刻逐行相等**：
+  台账 144 / 打开 120（卡片 21，非卡片 99）/ 来源 `icon 55 · other 37 · widget 21 · quickask 5 · share 2` /
+  推送 24 / `1) 18%` / `2) 88%` / **`3) 近7天 18%（窗口打开 120/120，排除 0）`** / **`4) 近7天 88%（窗口推送 24/24，排除 0）`**。
+  证据：`.hong/evidence/card-metrics-7d-20261130/`（`page-text.txt` = layout dump 里的页面全文；
+  `cli.txt`；`panel.jpeg` = 同刻画面，3)/4) 两行在截图里被面板高度裁切，全文以 dump 为准）。
+- **诚实边界（仍不写 PASS 的部分）**：台账只有 ~1.5 天（最早 `ts≈1795939501049`），窗口数 == 全量、排除 0
+  → **口径已接、窗口未被真数据区分**（D-010 第 4 条）。过滤机制只在合成台账上证过（跨 7 天边界：全量 60% → 窗口 50%，排除 3 行）。
+- **入库**：`git commit -o` 逐文件 → **`965b8e0`**（3 files changed, 179 insertions(+), 1 deletion(-)）；
+  `git status --porcelain` 里 3 个源码文件不再出现 M。`.hong/` 笔记与 evidence 不提交（原规矩）。
+- **并发备注**：23:22 出现另一条线的证据目录 `.hong/evidence/window-20261130/`
+  （`card-metrics-144rows.jsonl` / `layout-dump-2311-my-build.json` / `layout-dump-2316-reinstalled-build.json` / `panel-2316.jpeg`），
+  dump 里也有「近7天」且同样 144 行——与本轮同一结论。我没碰它们，也没合并两份账；**入库只走我这一条线的 `965b8e0`**。
+
+## 2026-12-01 12:00–12:2x（第 6 次醒来 · 设备锁屏，改代码：auto-capture 扩面）
+
+- **任务来源**：定时唤醒（schedule-d4bcbd4d，12:00 这一拍）。醒来四步全读；定时提醒里的「让卡片能点开」是**旧话**（11-29 15:06 PASS、11-30 00:08 复验），按 `next.md` 现行「下次」做，不重做。
+- **前置失败（诚实）**：设备 `6MFGK26527000022` 在线但停在**重启后的密码锁屏**（`uitest dumpLayout` 有 `ScreenLockRootComponent`，画面只有锁屏通知，`text:"重启后需要输入密码"`）。所以本轮**没有真机动作**、没有 deploy、没有 backup。
+- **做了什么（1 件事，2 个文件，纯新增 +73 行）**：
+  - `host/.../@ohos/dsh-ontology/lib/auto-capture.js`：抽取面从 12/23 谓词扩到 pinned 全覆盖——新增 `communication_style` / `nickname` / `timezone` / `avoids` / `likes` / `dislikes` / `note`，并把 `language` 扩到「换成中文回答我」。这是 11:20 底座调研里点名的「抽得窄」缺口（「回答简短一点」只抽到 name、communication_style 丢）。
+  - `test/auto-capture.test.mjs`：+4 个单测（真实原话、语言切换、6 个新谓词、问题/代词仍拒绝）。
+- **验（本地，可复跑）**：
+  1. `cd host/.../dsh-ontology && node --test test/*.test.mjs` → **57/57 通过**（改造前 53）。
+  2. `bash scripts/test.sh unit` → **15/15 全绿，dsh-ontology 57 通过**（staging 同步了这 2 个文件，否则门测的是旧 staging 树）。
+  3. 改造后抽取（证据 `extraction-after-20261201.txt`）：
+     `"我叫陈景翀，回答简短一点"` → `name=陈景翀` **+ `communication_style=简洁`**（改造前只有 name）；
+     `"换成中文回答我"` / `"以后回答我简洁点，别啰嗦"` / `"我讨厌开会"` / `"别推荐恐怖片"` 从 `[]` 变成有候选。
+  4. **仍抽不到**（诚实边界）：「我最近在减肥，晚上不吃主食」「我一般晚上十点睡」→ `[]`（`我不吃X` 不匹配「晚上不吃」，不硬扩）。
+- **没做/不能做**：真机验证（锁屏）；`量「抽到 / 被忽略 / 被接受」三档`（要真机对话）；入库（按「真机验收 PASS 后才 commit」，本轮不 commit，改动留在工作区可回滚）。
+- **并发**：另一条鸿线 `session-231b2bc4` 12:09–12:10 已收口「受限视图 v0 契约」（`docs/RESTRICTED-VIEW.md`，`4c07235`）；我这条只碰 ontology 写路径，不重复它的活。
