@@ -347,7 +347,7 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
 > 来源：`docs/RESTRICTED-VIEW.md` §6「相邻缺口」——文档诚实标注了它「不在本文件范围」，
 > 但 Kernel 核实**它是真的，而且属隐私级**，必须排期。
 
-**① 日程标题会被渲染到桌面卡片**（隐私）
+**① 日程标题会被渲染到桌面卡片**（隐私）—— **2026-12-01 21:05 已实现（选项 1：只给计数）**，见文件末「21:05 本轮收口」；**真机未验**
 - 位置：`entry/src/main/ets/host/NodeHost.ets:456`
   `return \`${events.length} 个，最近：${first.title}（${at.getHours()}:${pad(at.getMinutes())}）\``
 - 渲染：`entry/src/main/ets/form/WidgetCard.ets:85-86` → `Text(this.calendarLabel)`
@@ -359,9 +359,134 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
   3. **用户可选**（设置里开「卡片显示日程标题」）——最灵活但要加 UI + 持久化
 - **验收**：改完在真机 `uitest dumpLayout` 里 grep 日程标题，**应 0 命中**（现在能命中）。
 
-**② 卡片页头注释引用已过期**
+**② 卡片页头注释引用已过期** —— **2026-12-01 21:05 已修**（实际在 `WidgetState.ets` 页头，已改指 `docs/RESTRICTED-VIEW.md`）
 - `WidgetCard.ets` 页头写「隐私契约 keep in sync with docs/OS-INTEGRATION.md §9」，
   但 §9 现在已改成「验收记录」——**引用指错了地方**。
 - 修法：改指向 `docs/RESTRICTED-VIEW.md`。**一行字，顺手做。**
 
 **优先级**：① 排在受限视图 v0 代码实现之后、工具注册之前；② 可与 ① 同批做。
+
+## 2026-12-01 20:05 本轮收口：C 线调研（工具注册 / A2UI / Scenario Fusion Kit）· 没有真机动作
+
+> 为什么做 C 不做 A/B：A 的真机三档必须有设备（20:00 `hdc list targets` = `[Empty]`，平板 6MFGK26527000022 不在线）；
+> B 的执行点（`operator-view.json` / `lib/view.js`）属载荷重建且要和发布线对齐。C 是纯离线、可完整验收的一件，本轮收口。
+
+- **做了**：新建 `docs/TOOL-REG-AND-A2UI.md` v0——本地 SDK 反查（`.d.ts` 原文）＋公开资料，回答「官方有没有现成的」：
+  ① **工具注册没有 OS 级现成件**：`AgentFrameworkKit` 是 App 内嵌华为智能体入口（`agentId` + dialog 事件）、
+  `IntentsKit` 是 App 把意图共享给系统、`A2A` 是 agent 之间互调；中台给运营位注册工具是应用内部机制，
+  复用 dsh `defineTool`/`ctx.tools.register`（`@ohos/dsh-ontology/index.js:25/570`），不造第二套。
+  ② **A2UI 不自造**：本地 SDK 0 真实命中（华为无官方实现）；协议是 Google 的（v1.0，2026-11-11，`createSurface`/`updateComponents`/`updateDataModel`），
+  第三方 AGenUI 覆盖 iOS/Android/HarmonyOS 但只实现 v0.9；建议用协议 JSON 做「中台→运营位」契约，第一版渲染 = FormKit 卡片 + 本仓 HTML 组件库。
+  ③ **`Scenario Fusion Kit` 无关**：导出 `FunctionalButton`/`FunctionalInput`/`fileUriService`/`atomicService` = 元服务入口 + 输入建议 + 文件 URI。
+- **验了**（2026-12-01T18:0x 实测，命令与输出抄在文档 §5）：
+  ① `ls .../hms/ets/kits | grep -iE "fusion|intents|agent"` → 3 命中（`@kit.AgentFrameworkKit.d.ts` / `@kit.IntentsKit.d.ts` / `@kit.ScenarioFusionKit.d.ts`）；
+  ② `grep -E "^import|^export"` 两个 kit → Scenario Fusion Kit 6 个导出、IntentsKit 2 个导出（原文见 §1 表）；
+  ③ `grep -ril a2ui .../hms/ets .../openharmony/ets --include="*.d.ts" --include="*.d.ets" | grep -vE "build-tools|device-define" | wc -l` → **0**（华为无官方 A2UI）；
+  ④ `grep -n "export function createA2AServer"` → `460:`；`grep -n "agentId: string\|isAgentSupport"` → `40/277`。
+  **未验**：真机 0 行（设备不在线）；§3 建议是设计意图，代码未实现。
+- **下次**：① 设备回来先跑 A 的真机三档（`node scripts/hong-backup.mjs` → 抽到/被忽略/被接受）；**Mate 90（9CY0226920012881）不能直接 deploy**
+  （v2 旧库、snapshot facts=3、`fact` 无 `status` 列，v2→v3 硬断点会重建库），要动先问陈景翀；
+  ② B 的代码执行点（`lib/view.js` `operatorView()` + 单测，`WidgetState.ets:247` 改读投影）→ 离线可做；
+  ③ 待陈景翀拍板：是否引入 AGenUI、A2UI 跟 v1.0 还是 v0.9、第一个注册的工具选谁。
+
+## 2026-12-01 21:05 本轮收口：受限视图投影函数落地（A/B 的离线那一半）· 没有真机动作
+
+> 设备状态：21:00 `hdc list targets` = `[Empty]`（按新 prompt 的自动探测，不写死序列号）。
+> 设备不在线 → 按「设备断开时」清单做 #2（写 lib/view.js 的单测/实现）＋ #3（等设备清单）。
+
+- **做了**（3 文件）：
+  ① 新增 `host/.../dsh-ontology/lib/view.js`——`operatorView(operatorId, source)`：白名单写在代码里（`OPERATORS['formkit.card']`，冻结不可配置）；
+  只产出 `memoryCount` + `name` / `language` / `communication_style`；proposed / retired / superseded 一律丢弃（不靠调用方自觉）；
+  `name` 截 8 字、`language` 只认 `中文`/`English`、`communication_style` 只出 `简洁`/`详细`。
+  ② 新增 `test/view.test.mjs` 12 条（含「23 谓词全喂进去，输出只有白名单键、无 facts/pinned/pending/deleted」）。
+  ③ `docs/RESTRICTED-VIEW.md` 同步：状态行 / §3 实现状态 / §6 已实现与剩余接线 / §7.4 新命令 / §10 变更历史。
+- **验了**（离线单测，Node v25.9.0）：
+  `node --test test/view.test.mjs` → `ℹ tests 12 / pass 12 / fail 0`；
+  `node --test test/*.test.mjs`（全包）→ `ℹ tests 69 / pass 69 / fail 0`（原 57 + 新 12）。
+  **未验**：真机 0 行（无设备）；`WidgetState.ets` 仍读 `snapshot.json`，卡片行为**未变**（不许写成「受限视图已生效」）。
+- **下次（设备回来后的第一步，按序）**：
+  1. 先探设备：`SN=$(... hdc list targets ...)`；有设备先跑 `node scripts/hong-backup.mjs` 复核 fact 数（A 线前置）。
+  2. **接线剩余两步**（离线也能先做）：`index.js writeSnapshot()` 用 `operatorView('formkit.card', {counts, facts})` 写
+     `dsh-home/widget/operator-view.json`；`WidgetState.ets:245-261` 改读该文件的 `memoryCount`。
+  3. 改 `host/` 后要同步 staging 再跑门（否则假绿）：`node scripts/assemble-payload.mjs --skip-install --skip-pack`；
+     然后 `bash scripts/test.sh arkts` → `bash scripts/deploy.sh <serial>` → `uitest dumpLayout` grep 非白名单字段应 0 命中。
+  4. **Mate 90（9CY0226920012881）不能直接 deploy**：v2 旧库、snapshot facts=3、`fact` 无 `status` 列，v2→v3 硬断点会重建库，要动先问陈景翀。
+  5. 待陈景翀拍板：AGenUI 是否引入 / A2UI 跟 v1.0 还是 v0.9 / 第一个注册的工具选谁。
+
+## 2026-12-01 21:03 本轮认领（session 69d26054）
+
+- **在跑**：相邻缺口 ① 日程标题上桌面卡片（隐私）。写 `entry/src/main/ets/common/WidgetState.ets`（`readTodayEventsLabel` + 页头隐私契约注释）+ 新纯函数模块 + `entry/src/test/LocalUnit.test.ets` 用例。
+- **不碰**：`lib/view.js` / `view.test.mjs`（B 线 `af1effe` 已收口，卡片未接线属载荷重建线）、`NodeHost.ets`（日程原文保留给 App 内回答，只裁卡片路径）、`docs/`（发布目录）。
+- **设备**：21:00 `hdc list targets` = `[Empty]`，本轮无真机动作；真机验收（`uitest dumpLayout` grep 标题 0 命中）待解锁后补。
+- 6 小时内这条线只由本会话改；其它会话要接先在本段追加「我接手」再动。
+
+## 2026-12-01 21:05 本轮收口：日程标题不上桌面卡片（相邻缺口 ① + ②）· 没有真机动作
+
+> 为什么做这条：21:00 醒来设备 `[Empty]` 离线；B 线（受限视图投影）另一条鸿线 21:00:42–21:01:45 已收口 `af1effe`
+> （「卡片未接线，真机未验」），按「同一机制 6 小时内一条线」我不碰它。相邻缺口 ① 是 `RESTRICTED-VIEW.md` §6 点名、
+> Kernel 核实「属隐私级」的下一件，且**离线可验**（纯函数 + 单测），所以本轮只做它。
+
+- **做了（1 件事 + 顺手 ②，4 文件）**：
+  ① 新增 `entry/src/main/ets/common/CardRedact.ets`（纯函数 `calendarCardLabel`：日程行只给派生计数，
+  `无`/空/第三态 → `''`，**未知形状失败关闭**）；② `WidgetState.readTodayEventsLabel` 改用它并补注释
+  （卡片唯一读点；`DEVICE-STATE.md` 原文保留给 App 内回答）；③ `WidgetState` 页头隐私契约引用
+  `docs/OS-INTEGRATION.md §9` → `docs/RESTRICTED-VIEW.md`（相邻缺口 ②，那节现在是验收记录）；④ `LocalUnit.test.ets` +5 用例。
+- **验了（可复跑，证据 `.hong/evidence/calendar-privacy-20261201/evidence.md`）**：
+  `bash scripts/test.sh arkts` → ✓ 86 文件；`bash scripts/test.sh local` → ✓（`CardRedact` 11/11 行覆盖、函数调用 7 次
+  = 用例真的执行了，不是只看 exit code）；**红证**：改回 fail-open → 4 断言失败，改回后恢复 ✓。
+- **未验（诚实）**：真机 `uitest dumpLayout` grep 日程标题 0 命中——设备离线，**未跑**。
+  也**未入库**（纪律：真机 PASS 后才 commit）→ 3 个 `M` + 1 个 `??` 留在工作区可回滚。
+- **下次**：解锁后顺序——① `node scripts/hong-backup.mjs` 复核 fact 数（A 线真机三档前置）；
+  ② `bash scripts/deploy.sh 6MFGK26527000022` 装本轮卡片隐私改动 → `uitest dumpLayout` grep 标题应为 **0 命中**，
+  正例（有日程日子卡片仍显示 `今天 N 个`）+ 反例（造一条含标题的日程，卡面不出现标题）→ 才算 PASS 可 commit；
+  ③ 再推 B 的「卡片接线」(`operator-view.json` 投影，属载荷重建，需和发布线对齐)。
+- **待陈景翀拍板**：卡面要不要保留「几点」/要不要脱敏标题（`去…(4字)`）/要不要用户开关（选项 3 要 UI + 持久化）；
+  `docs/RESTRICTED-VIEW.md` 是否补记「日历行受限视图已实现」（`docs/` 是发布目录，我不写）。
+
+## 受限视图接线的精确坐标（2026-12-01 21:30 · Kernel 只读核出，给下一班）
+
+> 上一班在 `.hong/next.md` 写了「接线剩余两步」，但没给**具体行号与现有代码**。
+> Kernel 只读核了一遍，坐标如下——**下一班照这个改，不用再找**。
+
+**① 写入端：`host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/index.js:168`**
+
+现在（`function writeSnapshot()`）：
+```js
+const overview = storeApi.overview(store);
+const facts = storeApi.liveFacts(store, 400);      // ← 这就是「全量画像」
+const deleted = storeApi.deletedFacts(store, 10);
+const pending = storeApi.pendingFacts(store, 50);
+const snapshot = buildSnapshot(facts, overview, lastCommand, undefined, deleted, pending);
+writeAtomic(join(dataDir, "snapshot.json"), JSON.stringify(snapshot, null, 2));
+```
+**在这里加一行**（`operatorView` 已在 `lib/view.js` 导出）：
+```js
+writeAtomic(
+  join(dataDir, "widget/operator-view.json"),
+  JSON.stringify(operatorView('formkit.card', { counts: overview.counts, facts }), null, 2)
+);
+```
+注意：`dataDir` 下没有 `widget/` 子目录——**要先 `mkdir` 或改写到 `dsh-home/` 根**（下一班定，两种都行，但要在文档里写清选了哪个）。
+
+**② 读取端：`entry/src/main/ets/common/WidgetState.ets:247`**
+
+现在是：
+```js
+const path = `${context.filesDir}/dsh-home/ontology/snapshot.json`
+```
+**改成**：
+```js
+const path = `${context.filesDir}/dsh-home/widget/operator-view.json`
+```
+**并且**：它现在读 `parsed.counts.facts`——`operatorView` 的返回形如 `{ counts: { facts }, fields: {...} }`（见 `lib/view.js`），**结构要对齐**。下一班改完先用单元测试锁住这个形状，再接卡片。
+
+**③ 验收（设备回来后）**
+```bash
+# 改完 host/ 要同步 staging 否则假绿（上一般已记录）
+node scripts/assemble-payload.mjs --skip-install --skip-push
+bash scripts/test.sh arkts
+bash scripts/deploy.sh <serial>
+uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓词应 0 命中
+```
+
+**为什么 Kernel 只核不给改**：这是鸿的线，按「一个机制 6 小时内只允许一条线在改」的规矩，改由鸿底座班做。**Kernel 只提供坐标与验收命令。**
