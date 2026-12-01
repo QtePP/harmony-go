@@ -2,8 +2,8 @@
 
 > 版本 v0（初稿）· 2026-12-01T12:10+08:00 · 会话 `session-231b2bc4`（鸿 · 中台底座线）
 > 范围：**运营位 #1 = FormKit 2×2 状态卡**（桌面 / 负一屏）。
-> 状态：**投影函数已实现**（`lib/view.js` 的 `operatorView()`，单测 12/12，2026-12-01 21:05）；
-> **卡片仍未改读投影**（`WidgetState.ets:247` 还读全量 `snapshot.json`）。§6 写清「已实现 / 缺口」。
+> 状态：**投影函数 + 写入端已实现**（`lib/view.js`，`index.js writeSnapshot()` 写 `operator-view.json`；单测 14/14，2026-12-01 22:05）；
+> **读取端未接线**（`WidgetState.ets:247` 还读 `snapshot.json` 的 `counts.facts`——该文件正被日程隐私线改，未提交，本轮让路）。§6 写清「已实现 / 缺口」。
 > 本轮**没有真机动作**：2026-12-01T21:00 `hdc list targets` = `[Empty]`，未 deploy、未安装、未改设备。
 > 权威：字段白名单以本文件为准；**与代码不一致时以代码为准**，并立刻把本文件改成代码的样子（§9）。
 
@@ -118,17 +118,25 @@
   `memoryCount` + §3 三个谓词；白名单写在代码里（`OPERATORS['formkit.card']`，冻结、不可配置）；
   proposed / retired / superseded 一律丢弃；`name` 截到 8 字、`language` 只认 `中文`/`English`、
   `communication_style` 只出 `简洁`/`详细`。单测 12 条，其中一条把 23 个谓词全喂进去，断言输出**只有白名单键**。
+- **写入端已接线（2026-12-01 22:05）**：`index.js writeSnapshot()` 在写 `snapshot.json` 之后，
+  写 `<dsh-home>/ontology/operator-view.json`（`dataDir = join(harnessHome(),"ontology")`，`index.js:412`），
+  内容是 `operatorViewJson('formkit.card', { facts, counts: overview.counts })`；
+  序列化函数放 `lib/view.js` 是为了让写端形状能被离线单测锁住（14 条）。
 
-### 缺口（v0 剩余，等设备/等接线）
+### 缺口（v0 剩余，等接线 / 等设备）
 
 - `snapshot.json` 是全量画像：`facts`（≤400）/ `pinned` / `pending` / `deleted`（`lib/render.js:131`）。
   卡片进程**有能力**读全部——今天「只读计数」靠自觉。
-- **v0 执行点**：为运营位生成**投影文件** `dsh-home/widget/operator-view.json`，只含 §3 白名单字段
-  （`memoryCount` + 可选 `name` / `language` / `communicationStyle`）；卡片只读它，
-  **不再读 `snapshot.json`**。默认拒绝：白名单在代码里（像 `vocab.js` 一样不可配置）。
-- 实现入口：`lib/view.js` 新 `operatorView(operatorId)`——**2026-12-01 21:05 已实现**（见上）；
-  还差两步接线：① `index.js writeSnapshot()` 顺带写 `operator-view.json`（用 `operatorView` 产出）；
-  ② `WidgetState.ets:245-261` 改读 `operator-view.json` 的 `memoryCount`（而不是 `snapshot.json`）。
+- **v0 执行点**：运营位只读投影 `<dsh-home>/ontology/operator-view.json`，只含 §3 白名单字段
+  （`memoryCount` + 可选 `name` / `language` / `communicationStyle`），**不再读 `snapshot.json`**。
+  默认拒绝：白名单在代码里（像 `vocab.js` 一样不可配置）。
+  > 路径口径：`dsh-home/ontology/operator-view.json`（与 `snapshot.json` 同目录），**不是** `dsh-home/widget/`——
+  > Kernel `9d10585` 已核正过这个错。
+- **读取端未接线**：`WidgetState.ets:245-261` 仍读 `snapshot.json` 的 `counts.facts`；
+  应改为读 `operator-view.json` 的**扁平** `parsed.memoryCount`（`operatorView` 返回 `{memoryCount,name?,language?,communicationStyle?}`，
+  不是带 `counts` 的嵌套结构）。
+  **2026-12-01 22:05 未动它**：另一条线（日程标题隐私，相邻缺口 ①）正在改 `WidgetState.ets`（未提交），
+  按「一个机制 6 小时内只允许一条线在改」让路；等它收口后再改读取端。
 
 ### 相邻缺口（不在本文件范围，记录以免漏）
 
@@ -185,14 +193,14 @@ grep -n "status <> 'proposed'" host/profile-ohos/profiles/ohos/node_modules/@oho
 
 ```bash
 cd /Users/apple/dshharmony/host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
-node --test test/view.test.mjs            # 12/12
-node --test test/*.test.mjs               # 全包 69/69（原 57 + 新 12）
+node --test test/view.test.mjs            # 14/14
+node --test test/*.test.mjs               # 全包 71/71（原 57 + 新 14）
 ```
 
-**实测输出**：`ℹ tests 12 / ℹ pass 12 / ℹ fail 0`；全包 `ℹ tests 69 / ℹ pass 69 / ℹ fail 0`（Node v25.9.0）。
-其中最关键的一条：把 `vocab.js` 的 **23 个谓词全部喂进** `operatorView`，断言输出键集合
-**只有** `memoryCount` / `name`（本例 `language`/`communication_style` 因取值不在封闭枚举被丢弃），
-且 `facts` / `pinned` / `pending` / `deleted` **不在输出里**，即「非白名单字段不会被产出」。
+**实测输出**：`ℹ tests 14 / ℹ pass 14 / ℹ fail 0`；全包 `ℹ tests 71 / ℹ pass 71 / ℹ fail 0`（Node v25.9.0）。
+其中最关键的两条：① 把 `vocab.js` 的 **23 个谓词全部喂进** `operatorView`，断言输出键集合
+**只有** `memoryCount` / `name`（本例 `language`/`communication_style` 因取值不在封闭枚举被丢弃）；
+② 对 `operatorViewJson()` 的**实际字节**做断言，`"facts"` / `"pinned"` / `"pending"` / `"deleted"` / `"counts"` 一个都不出现在文件里。
 注意：这是**单测**，不是真机——`WidgetState.ets` 还没改读投影，卡片行为不变（§8 未做）。
 
 ---
@@ -202,9 +210,11 @@ node --test test/*.test.mjs               # 全包 69/69（原 57 + 新 12）
 - **A 离线**：§7.1 / 7.2 / 7.3 全过（现在已过）。
 - **B 活着**：解锁后 `node scripts/hong-backup.mjs` 拉 db → 确认 `facts` 里有 §3 白名单字段
   （今天预期只有 `self.name` 一条；§3 的 `language` / `communication_style` 等真事实出现前，卡片行为不变）。
-- **C 行为**：桌面卡片 `memoryLabel` 的数字 == 同刻 `sqlite3 .hong/backup/<最新>/ontology.db
-  "SELECT COUNT(*) FROM v_live_fact"`（卡片读 `snapshot.json` 的 `counts.facts`，这个数就是同一个 SQL 算出来的
-  ——所以这条真正在验「`snapshot.json` 与 db 同步」，不是验格式化）。差 1 = FAIL。
+- **C 行为**：读取端接线**之后**，桌面卡片 `memoryLabel` 的数字 == 同刻 `dsh-home/ontology/operator-view.json`
+  的 `memoryCount`（不是 `snapshot.json` 的 `counts.facts`——读取端必须已经从旧路径切走），
+  且 `operator-view.json` 里不含 `facts`/`pinned`/`pending`；差 1 = FAIL。
+  反例：`operator-view.json` 里 `memoryCount` 改成 999 → 卡片数字跟着变（证明卡片真的读它）；改回。
+  （读端未接线时这条不成立，只能标「未验」。）
   反例：候选 `proposed` 不进计数（在 设置→它知道什么 里忽略一条候选，卡片数字不变；`v_live_fact` 已排除 proposed）。
 - **前置**：设备锁屏时只能写「未验」，不许 PASS（本文件状态即如此）。
 
@@ -221,6 +231,9 @@ node --test test/*.test.mjs               # 全包 69/69（原 57 + 新 12）
 
 ## 10. 变更历史
 
+- `2026-12-01T22:05+08:00` 写入端接线：`index.js writeSnapshot()` 写 `<dsh-home>/ontology/operator-view.json`；
+  新增 `lib/view.js operatorViewJson()`（序列化形状被单测锁住，14 条）；§6 路径更正为 `dsh-home/ontology/`
+  （Kernel `9d10585` 核正）、§7.4 / §8 同步。读取端未动（日程隐私线正在改 `WidgetState.ets`）。
 - `2026-12-01T21:05+08:00` 投影函数落地：新增 `lib/view.js`（`operatorView()`，白名单在代码里）+ `test/view.test.mjs`（12 条）；
   §3/§6/§7.4 同步更新。真机 0 行（`hdc list targets` = `[Empty]`），卡片仍未改读投影。
 - `2026-12-01T12:10+08:00` v0 初稿。依据：`vocab.js` 23 谓词 / `lib/render.js:131 buildSnapshot` /
