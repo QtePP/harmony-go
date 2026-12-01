@@ -2,8 +2,9 @@
 
 > 版本 v0（初稿）· 2026-12-01T12:10+08:00 · 会话 `session-231b2bc4`（鸿 · 中台底座线）
 > 范围：**运营位 #1 = FormKit 2×2 状态卡**（桌面 / 负一屏）。
-> 状态：**契约先行，代码未实现**。§6 写清「已实现 / 缺口」。
-> 本轮**没有真机动作**：设备 `6MFGK26527000022` 停在重启后的密码锁屏（el2 不可读），未 deploy、未安装、未改设备。
+> 状态：**投影函数已实现**（`lib/view.js` 的 `operatorView()`，单测 12/12，2026-12-01 21:05）；
+> **卡片仍未改读投影**（`WidgetState.ets:247` 还读全量 `snapshot.json`）。§6 写清「已实现 / 缺口」。
+> 本轮**没有真机动作**：2026-12-01T21:00 `hdc list targets` = `[Empty]`，未 deploy、未安装、未改设备。
 > 权威：字段白名单以本文件为准；**与代码不一致时以代码为准**，并立刻把本文件改成代码的样子（§9）。
 
 ---
@@ -67,9 +68,9 @@
 | 字段 | 读到的形态（不是原文） | 落在哪个槽位 | 为什么这个场景需要它 | 实现状态 |
 |---|---|---|---|---|
 | `counts.facts`（**派生计数，不是事实**） | 整数 | `memoryLabel` → `记住 N 件事` | 卡片要回答「鸿记得几件事」；计数不含任何内容，旁人看到也无信息 | **已实现**（2026-11-29 16:25 真机 PASS） |
-| `self.name` | text ≤8 字 | `summary` 的空态 | 空态文案要称呼用户（「陈景翀，还没有结果」），否则新用户不知道这是谁的助手；这也是设备上**唯一一条真事实**（`fact_4d2263fcbb78`） | 未实现（提案） |
-| `self.language` | 封闭枚举：`中文` / `English` | 全卡文案语言 | 用户偏好英文时卡片不该还是中文；卡片只有这一处能体现「它是我的」 | 未实现（提案） |
-| `self.communication_style` | **不显示原文**，只映射成句式参数（`简洁` → 建议句 ≤12 字） | `suggestText` 的句式 | 「你可能想问」要像他会说的话，否则像系统播报 | 未实现（提案） |
+| `self.name` | text ≤8 字 | `summary` 的空态 | 空态文案要称呼用户（「陈景翀，还没有结果」），否则新用户不知道这是谁的助手；这也是设备上**唯一一条真事实**（`fact_4d2263fcbb78`） | 已实现投影（`lib/view.js`，单测 12/12；**卡片未接**） |
+| `self.language` | 封闭枚举：`中文` / `English` | 全卡文案语言 | 用户偏好英文时卡片不该还是中文；卡片只有这一处能体现「它是我的」 | 已实现投影（`lib/view.js`；**卡片未接**） |
+| `self.communication_style` | **不显示原文**，只映射成句式参数（`简洁` → 建议句 ≤12 字） | `suggestText` 的句式 | 「你可能想问」要像他会说的话，否则像系统播报 | 已实现投影（`lib/view.js`，只出 `简洁`/`详细`；**卡片未接**） |
 
 **「pinned ≠ 可读」**：`vocab.js` 里 9 个 pinned 谓词只说明「必须注入模型 prompt」（`injection.js`），
 不说明「运营位可以读」。本运营位只读其中 3 个，另外 6 个（`nickname` / `pronoun` / `timezone` /
@@ -113,16 +114,21 @@
 - 事实读取**只有一处**：`WidgetState.readMemoryCount()` 读 `dsh-home/ontology/snapshot.json`，
   只取 `counts.facts`（`WidgetState.ets:245-261`）。
 - 卡片本体 `WidgetCard.ets` 只消费 binding data 的 7 个字符串槽位，不碰任何文件。
+- **投影函数已实现（2026-12-01 21:05）**：`lib/view.js` 的 `operatorView(operatorId, source)` 只产出
+  `memoryCount` + §3 三个谓词；白名单写在代码里（`OPERATORS['formkit.card']`，冻结、不可配置）；
+  proposed / retired / superseded 一律丢弃；`name` 截到 8 字、`language` 只认 `中文`/`English`、
+  `communication_style` 只出 `简洁`/`详细`。单测 12 条，其中一条把 23 个谓词全喂进去，断言输出**只有白名单键**。
 
-### 缺口（v0 要做的事，本轮只写契约不做代码）
+### 缺口（v0 剩余，等设备/等接线）
 
 - `snapshot.json` 是全量画像：`facts`（≤400）/ `pinned` / `pending` / `deleted`（`lib/render.js:131`）。
   卡片进程**有能力**读全部——今天「只读计数」靠自觉。
 - **v0 执行点**：为运营位生成**投影文件** `dsh-home/widget/operator-view.json`，只含 §3 白名单字段
   （`memoryCount` + 可选 `name` / `language` / `communicationStyle`）；卡片只读它，
   **不再读 `snapshot.json`**。默认拒绝：白名单在代码里（像 `vocab.js` 一样不可配置）。
-- 实现入口（将来，勿超范围）：`lib/view.js` 新 `operatorView(operatorId)`；`buildSnapshot` 的消费方从卡片
-  换成 App 内面板自己那份，运营位只拿投影。
+- 实现入口：`lib/view.js` 新 `operatorView(operatorId)`——**2026-12-01 21:05 已实现**（见上）；
+  还差两步接线：① `index.js writeSnapshot()` 顺带写 `operator-view.json`（用 `operatorView` 产出）；
+  ② `WidgetState.ets:245-261` 改读 `operator-view.json` 的 `memoryCount`（而不是 `snapshot.json`）。
 
 ### 相邻缺口（不在本文件范围，记录以免漏）
 
@@ -175,6 +181,20 @@ grep -n "status <> 'proposed'" host/profile-ohos/profiles/ohos/node_modules/@oho
 > 说明：这三条证明的是**代码现状**，不是「白名单已生效」——§3 里 3 个谓词字段都还是提案，
 > 缺口是 §6 的 `operator-view.json`。别把这三条读成 PASS。
 
+### 7.4 投影函数的单测（2026-12-01 21:05 新增，离线可跑）
+
+```bash
+cd /Users/apple/dshharmony/host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
+node --test test/view.test.mjs            # 12/12
+node --test test/*.test.mjs               # 全包 69/69（原 57 + 新 12）
+```
+
+**实测输出**：`ℹ tests 12 / ℹ pass 12 / ℹ fail 0`；全包 `ℹ tests 69 / ℹ pass 69 / ℹ fail 0`（Node v25.9.0）。
+其中最关键的一条：把 `vocab.js` 的 **23 个谓词全部喂进** `operatorView`，断言输出键集合
+**只有** `memoryCount` / `name`（本例 `language`/`communication_style` 因取值不在封闭枚举被丢弃），
+且 `facts` / `pinned` / `pending` / `deleted` **不在输出里**，即「非白名单字段不会被产出」。
+注意：这是**单测**，不是真机——`WidgetState.ets` 还没改读投影，卡片行为不变（§8 未做）。
+
 ---
 
 ## 8. 真机验收（本轮未做，解锁后补，三档缺一不可）
@@ -201,6 +221,8 @@ grep -n "status <> 'proposed'" host/profile-ohos/profiles/ohos/node_modules/@oho
 
 ## 10. 变更历史
 
+- `2026-12-01T21:05+08:00` 投影函数落地：新增 `lib/view.js`（`operatorView()`，白名单在代码里）+ `test/view.test.mjs`（12 条）；
+  §3/§6/§7.4 同步更新。真机 0 行（`hdc list targets` = `[Empty]`），卡片仍未改读投影。
 - `2026-12-01T12:10+08:00` v0 初稿。依据：`vocab.js` 23 谓词 / `lib/render.js:131 buildSnapshot` /
   `lib/store.js:95-99 v_live_fact` / `WidgetState.ets:245-261` / `WidgetCard.ets` 7 槽位。
   设备锁屏，未做真机动作；§3 中 `name` / `language` / `communication_style` 为实现提案。
