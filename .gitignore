@@ -50,3 +50,6 @@ docs/tla/states/
 /docs/tla/results/
 .hong/backup/
 .hong/backup/ontology.db
+
+# 构建/截图中间产物（2026-12-01 加：visual-diff 的基线/当前截图都在这）
+.build/
