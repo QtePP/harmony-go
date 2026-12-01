@@ -259,3 +259,32 @@
   4. **仍抽不到**（诚实边界）：「我最近在减肥，晚上不吃主食」「我一般晚上十点睡」→ `[]`（`我不吃X` 不匹配「晚上不吃」，不硬扩）。
 - **没做/不能做**：真机验证（锁屏）；`量「抽到 / 被忽略 / 被接受」三档`（要真机对话）；入库（按「真机验收 PASS 后才 commit」，本轮不 commit，改动留在工作区可回滚）。
 - **并发**：另一条鸿线 `session-231b2bc4` 12:09–12:10 已收口「受限视图 v0 契约」（`docs/RESTRICTED-VIEW.md`，`4c07235`）；我这条只碰 ontology 写路径，不重复它的活。
+
+## 2026-12-01 21:00–21:06（第 7 次醒来 · 设备离线，做隐私缺口 ①：日程标题不上桌面卡片）
+
+- **任务来源**：定时唤醒（schedule-d4bcbd4d 21:00 这一拍）。提醒里的「让卡片能点开」是**旧话**
+  （11-29 15:06 PASS、11-30 00:08 复验），按 `next.md` 现行路线做，不重做。
+- **占屏/占用**：醒来 `hdc list targets` = `[Empty]`（平板 6MFGK26527000022 不在线）→ 本轮**无真机动作**。
+  21:00:42 发现另一条鸿线正在写 `lib/view.js` + `view.test.mjs`（B 线受限视图投影），21:01:45 它以 `af1effe` 收口
+  （「卡片未接线，真机未验」）——**我没碰它**。21:03 我把本轮认领写进 `next.md` 的追加段，才动 `WidgetState.ets`。
+- **做了什么（1 件事 · 相邻缺口 ① 隐私 + 顺手 ②）**：
+  1. 新增 `entry/src/main/ets/common/CardRedact.ets`：纯函数 `calendarCardLabel` —— 日程行只给**派生计数**
+     （`3 个，最近：去医院复查（14:30）` → `今天 3 个`）；`无`/空/第三态 → `''`；**未知形状 → `''`（失败关闭）**。
+  2. `WidgetState.readTodayEventsLabel` 改用它（卡片唯一读点）；同时把页头隐私契约引用
+     `docs/OS-INTEGRATION.md §9`（已过期，§9 现在是验收记录）改指 `docs/RESTRICTED-VIEW.md`，并补一条 bullet（相邻缺口 ② 顺手修）。
+  3. `entry/src/test/LocalUnit.test.ets` +5 用例（标题不进卡片 / 空 / 第三态 / 未知形状失败关闭 / 多位数计数）。
+- **为什么裁在读取点、不改 NodeHost**：`DEVICE-STATE.md` 里日程原文要留给 App 内回答「今天有什么事」；
+  只有**桌面卡片**这一路是「旁人可见」的场景。裁在 `readTodayEventsLabel` = 边界在代码里，不在自觉里（同 `docs/RESTRICTED-VIEW.md` R4）。
+- **验（本地，可复跑；证据 `.hong/evidence/calendar-privacy-20261201/evidence.md`）**：
+  1. `bash scripts/test.sh arkts` → **✓ arkts（86 个文件）**
+  2. `bash scripts/test.sh local` → **✓ local（19.7% 行覆盖）**；另读 `coverageReport.json` 证明用例真的跑了：
+     `CardRedact` **11/11 行覆盖（100%）**，`calendarCardLabel` **调用 7 次**（= 5 个用例的调用次数之和）。
+  3. **红证（反例）**：把函数临时改回改造前 fail-open（`return \`今天 ${trimmed}\``）→ `test.sh local` 报
+     **4 个断言失败**（`hides the line when the calendar is unreadable` / `fails closed on an unknown shape` /
+     `keeps multi-digit counts`）；改回后恢复 ✓。→ 证明用例能抓住这个泄漏，不是装饰。
+- **无 device 的诚实边界**：真机 `uitest dumpLayout` grep 日程标题 **0 命中**这一条**没跑**（设备离线）。
+  `NodeHost.ets` / `DEVICE-STATE.md` 未改。`docs/RESTRICTED-VIEW.md` 未改（发布目录，等人拍板）。
+- **未入库**：按既有纪律「真机验收 PASS 后才 commit」，3 改动 + 1 新文件留在工作区可回滚
+  （`git status`：`M WidgetState.ets`、`M LocalUnit.test.ets`、`?? CardRedact.ets`）。
+- **待拍板（选项 2/3）**：若要卡片保留「几点」（不加标题）或脱敏标题（`去…(4字)`），把 `calendarCardLabel` 输出改一处 + 用例即可；
+  选项 3（用户开关）要加 UI + 持久化，属产品决策。

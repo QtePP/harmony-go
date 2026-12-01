@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit'
 import { formBindingData, formProvider } from '@kit.FormKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { maskSecrets } from './SecretMask'
+import { calendarCardLabel } from './CardRedact'
 
 /**
  * WidgetState — the one small file the desktop card and the app share.
@@ -14,10 +15,14 @@ import { maskSecrets } from './SecretMask'
  * `dsh-home/widget/state.json` on every status transition, and the extension
  * reads it when a card is added or updated.
  *
- * Privacy contract (keep it in sync with docs/OS-INTEGRATION.md §9):
+ * Privacy contract (keep it in sync with docs/RESTRICTED-VIEW.md):
  *   - the summary is capped at 40 characters and passed through `maskSecrets`
  *     before it is written, so a key echoed in an answer never reaches the
  *     desktop;
+ *   - the calendar line is reduced to a derived count (`今天 N 个`) by
+ *     `CardRedact.calendarCardLabel`; the event title stays in
+ *     `DEVICE-STATE.md` for in-app answers and never reaches the card
+ *     (R4: desktop-visible = highest sensitivity);
  *   - no message body, tool input/output, file path or session id is stored —
  *     only the sanitized one-line summary;
  *   - the snapshot lives inside the app sandbox like every other local file.
@@ -274,6 +279,11 @@ export class WidgetState {
   /**
    * 读 DEVICE-STATE.md 里的「今天的日程」那一行（同步，给卡片用）。
    * 文件由 NodeHost 启动时写（异步读 cal），这里只做字符串提取——不在卡片里做异步。
+   *
+   * 2026-12-01（相邻缺口 ①·隐私）：卡片只拿**派生计数**，不拿标题。桌面/负一屏旁人可见，
+   * 日程标题（「去医院复查」）不需要任何权限就能被看到；原文保留在 DEVICE-STATE.md 里
+   * 给 App 内回答用，这里只在**读取点**裁剪。见 `CardRedact.calendarCardLabel` +
+   * `docs/RESTRICTED-VIEW.md` R4。形状不认识时返回空串（失败关闭），不回显原文。
    */
   static readTodayEventsLabel(context: common.Context): string {
     try {
@@ -287,13 +297,7 @@ export class WidgetState {
         return ''
       }
       const body = line.substring('- 今天的日程：'.length).trim()
-      if (body === '无' || body === '') {
-        return ''
-      }
-      if (WidgetState.isUnavailableLabel(body)) {
-        return ''
-      }
-      return `今天 ${body}`
+      return calendarCardLabel(body)
     } catch (error) {
       return ''
     }

@@ -103,7 +103,7 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
   其余 **20 谓词明确不读**（健康 / 第三人 / 工作 / 时间地点 / 软偏好 / 称呼 / 自由文本，七组各带重议条件）；
   四条不变量（一份画像 / 最小必要 / proposed 不可读 / 桌面可见=最高敏感）。
   **查出的真缺口**：`lib/render.js:131 buildSnapshot` 写出的 `snapshot.json` 含全量 `facts`(≤400) + `pinned` + `pending`，
-  卡片进程能读到 →「只读 `counts.facts`」是自觉不是边界；v0 执行点 = 投影文件 `dsh-home/widget/operator-view.json` + `lib/view.js`。
+  卡片进程能读到 →「只读 `counts.facts`」是自觉不是边界；v0 执行点 = 投影文件 `dsh-home/ontology/operator-view.json` + `lib/view.js`（路径由 Kernel `9d10585` 核正：与 snapshot.json 同目录，不是 `widget/`）。
 - **验了**（2026-12-01T12:03，命令与输出都在文档 §7）：
   ① vocab 交叉：`{"total":23,"allow":3,"deny":20,"missing":[],"extra":[],"dup":[],"ok":true}`（vocab 加谓词而没改文档 → `ok:false`，这是自检闸）；
   ② `grep -rn "ontology\|snapshot.json" entry/src/main/ets/form/ entry/src/main/ets/common/WidgetState.ets` → `form/` 0 处代码（只 1 句注释）、`WidgetState.ets:247` 唯一读点取 `counts.facts`；
@@ -407,7 +407,7 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
 - **下次（设备回来后的第一步，按序）**：
   1. 先探设备：`SN=$(... hdc list targets ...)`；有设备先跑 `node scripts/hong-backup.mjs` 复核 fact 数（A 线前置）。
   2. **接线剩余两步**（离线也能先做）：`index.js writeSnapshot()` 用 `operatorView('formkit.card', {counts, facts})` 写
-     `dsh-home/widget/operator-view.json`；`WidgetState.ets:245-261` 改读该文件的 `memoryCount`。
+     `dsh-home/ontology/operator-view.json`（路径更正：与 snapshot.json 同目录；Kernel `9d10585`）；`WidgetState.ets:245-261` 改读该文件的 `memoryCount`。
   3. 改 `host/` 后要同步 staging 再跑门（否则假绿）：`node scripts/assemble-payload.mjs --skip-install --skip-pack`；
      然后 `bash scripts/test.sh arkts` → `bash scripts/deploy.sh <serial>` → `uitest dumpLayout` grep 非白名单字段应 0 命中。
   4. **Mate 90（9CY0226920012881）不能直接 deploy**：v2 旧库、snapshot facts=3、`fact` 无 `status` 列，v2→v3 硬断点会重建库，要动先问陈景翀。
@@ -492,3 +492,30 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 ```
 
 **为什么 Kernel 只核不给改**：这是鸿的线，按「一个机制 6 小时内只允许一条线在改」的规矩，改由鸿底座班做。**Kernel 只提供坐标与验收命令。**
+
+## 2026-12-01 22:05 本轮收口：受限视图「写入端」接线（照 Kernel 坐标；只动 index.js，不碰 WidgetState.ets）
+
+> 设备状态：22:00 自动探测 = `[无设备]`。
+> **占用检查**：`git status` 显示 `entry/src/main/ets/common/WidgetState.ets` 与 `entry/src/test/LocalUnit.test.ets` 有**别的线未提交的改动**
+> （日程标题隐私 `CardRedact.calendarCardLabel`），所以读取端**本轮不动**，只做写入端。
+
+- **做了**（4 文件）：
+  ① `index.js writeSnapshot()`：写 `snapshot.json` 之后，加写 `<dsh-home>/ontology/operator-view.json`，
+     内容 `operatorViewJson('formkit.card', { facts, counts: overview.counts })`（`dataDir = join(harnessHome(),"ontology")`，`index.js:412`）。
+  ② `lib/view.js` 新增 `operatorViewJson()`——把「写进文件的字节」也纳入离线单测（卡片端要能 `JSON.parse` 出扁平 `memoryCount`）。
+  ③ `test/view.test.mjs` +2 条（14 条）：解析后的键集合恰为 `{memoryCount,name,language,communicationStyle}`；23 谓词全喂时
+     文件字节里 `"facts"/"pinned"/"pending"/"deleted"/"counts"` 一个都不出现。
+  ④ `docs/RESTRICTED-VIEW.md`：路径更正为 `dsh-home/ontology/`（Kernel `9d10585`）、状态行/§6/§7.4/§8/§10 同步；
+     `.hong/next.md` 里两处旧的 `widget/operator-view.json` 也一并改成 `ontology/`。
+- **验了**（离线）：
+  `node --test test/view.test.mjs` → `ℹ tests 14 / pass 14 / fail 0`；
+  `node --test test/*.test.mjs` 全包 → `ℹ tests 71 / pass 71 / fail 0`；
+  `node --check index.js` → `index.js syntax OK`（写端无法离线跑集成：index.js 依赖 cordis 上下文，等真机/部署验）。
+  **未验**：真机 0 行；读取端未接线，卡片行为**未变**（`memoryLabel` 仍来自 `snapshot.json` 的 `counts.facts`）。
+- **下次**：
+  1. **先看 WidgetState.ets 是否已提交**（日程隐私线收口）→ 再改读取端：`WidgetState.ets:245-261`
+     读 `dsh-home/ontology/operator-view.json` 的**扁平** `parsed.memoryCount`（不是 `counts.facts`），
+     顺带把 `name/language/communicationStyle` 留给下一步（卡片槽位）。
+  2. 同步 staging：`node scripts/assemble-payload.mjs --skip-install --skip-pack` → `bash scripts/test.sh arkts` → deploy → 
+     `uitest dumpLayout`（卡片上只应有白名单字段；grep 非白名单谓词 0 命中）。
+  3. 设备回来先跑 `node scripts/hong-backup.mjs` 复核 fact 数；Mate 90 旧库不能直接 deploy（v2→v3 会重建库）。

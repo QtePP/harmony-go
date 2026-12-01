@@ -1,5 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { hasSecret, maskSecrets, secretCount } from '../main/ets/common/SecretMask';
+import { calendarCardLabel } from '../main/ets/common/CardRedact';
 import { fontIdOf, fontScaleOf, scaled } from '../main/ets/common/Typography';
 import { activeTodo, completedCount, isTodoTool, todosFromJson, todoSummary } from '../main/ets/model/TodoModel';
 import { goalFromJson, goalSettled, goalStatusLabel, isGoalTool } from '../main/ets/model/GoalModel';
@@ -559,6 +560,37 @@ export default function localUnitTest() {
 
     it('returns nothing for an absent list', 0, () => {
       expect(flattenChoices(undefined).length).assertEqual(0);
+    });
+  });
+
+  /**
+   * 2026-12-01（相邻缺口 ①·隐私）：桌面卡片旁人可见，日程标题不得上卡片。
+   * Full title stays in DEVICE-STATE.md for in-app answers; the card gets a
+   * derived count only (docs/RESTRICTED-VIEW.md R4). Unknown shapes fail closed.
+   */
+  describe('calendarCardLabel', () => {
+    it('keeps the count and drops the event title', 0, () => {
+      const label = calendarCardLabel('3 个，最近：去医院复查（14:30）');
+      expect(label).assertEqual('今天 3 个');
+      expect(label.indexOf('医院')).assertEqual(-1);
+    });
+
+    it('hides the line when there is nothing today', 0, () => {
+      expect(calendarCardLabel('无')).assertEqual('');
+      expect(calendarCardLabel('')).assertEqual('');
+    });
+
+    it('hides the line when the calendar is unreadable', 0, () => {
+      expect(calendarCardLabel('（未授权，读不到）')).assertEqual('');
+    });
+
+    it('fails closed on an unknown shape instead of echoing raw text', 0, () => {
+      expect(calendarCardLabel('和张总谈裁员')).assertEqual('');
+      expect(calendarCardLabel('0 个')).assertEqual('');
+    });
+
+    it('keeps multi-digit counts', 0, () => {
+      expect(calendarCardLabel('12 个，最近：晨会（09:00）')).assertEqual('今天 12 个');
     });
   });
 
