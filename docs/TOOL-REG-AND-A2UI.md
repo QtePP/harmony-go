@@ -1,0 +1,124 @@
+# TOOL-REG-AND-A2UI.md — 工具注册与 A2UI：官方有什么、我们别造什么
+
+> 2026-12-01T20:05+08:00 · C 线调研（鸿 · 中台底座，会话 `session-231b2bc4`）
+> 方法：**本地 SDK 反查优先**（`.d.ts` 原文为准），公开资料只用来补协议定义；凡是推断都标「推断」。
+> 本轮**没有真机动作**：20:00 `hdc list targets` = `[Empty]`，设备不在线。
+> 范围：只回答「有没有现成的、用哪条、别造什么」。**没有一行业务代码**，支付按红线只设计不接。
+
+---
+
+## 0. 结论（三行）
+
+1. **端上「工具注册」没有 OS 级现成件。** 三个候选都不对方向：`AgentFrameworkKit` 是「App 内嵌华为智能体入口」，
+   `IntentsKit` 是「App 把意图共享给系统」，`A2A` 是「agent 之间互调」。中台给运营位注册工具是**应用内部机制**，
+   本仓已有 `defineTool` / `ctx.tools.register`——复用它，别造第二套。
+2. **A2UI 不自造。** 本地 SDK 里 **0 个真实 A2UI API**（华为无官方实现）；协议本身是 Google 的开放协议
+   （v1.0，2026-11-11 发布），第三方 AGenUI 提供覆盖 iOS/Android/HarmonyOS 的实现（v0.9）。
+   建议：**用它的 JSON 消息形状做「中台 → 运营位」的契约**，第一版渲染器仍是 FormKit 卡片 + 本仓 HTML 组件库。
+3. **`Scenario Fusion Kit` 不是我们要的东西。** 它是元服务入口按钮 + 输入建议 + 文件 URI 转换，
+   跟 A2UI、工具注册都无关——别被名字带偏。
+
+---
+
+## 1. 本地 SDK 证据（命令与输出见 §5，2026-12-01T18:0x 实测）
+
+| 候选 | 本地文件 | d.ts 导出（原文） | 它实际是什么 | 方向（谁调谁） | 对底座有用吗 |
+|---|---|---|---|---|---|
+| `Scenario Fusion Kit` | `hms/ets/kits/@kit.ScenarioFusionKit.d.ts` | `FunctionalButton` / `functionalButtonComponentManager` / `atomicService` / `fileUriService` / `FunctionalInput` / `functionalInputComponentManager` | 元服务入口按钮（拉起元服务）、输入建议、跨应用文件 URI 转换；`@since 4.1.0(11)` | App → 系统元服务/输入法能力 | ❌ 不是 A2UI，也不是工具注册 |
+| `IntentsKit` | `hms/ets/kits/@kit.IntentsKit.d.ts` | `insightIntent`（`shareIntent(context, intents, callback)`）、`InsightIntentUIExtensionAbility` | 把「意图」声明并共享给系统（系统/小艺可拉起 App 的某个 UI 能力） | App → 系统 | 🟡 最接近「能力注册」，但注册对象是**系统**，不是我们的运营位 |
+| `AgentFrameworkKit` | `hms/ets/kits/@kit.AgentFrameworkKit.d.ts` | `AgentController.isAgentSupport(context, agentId)`（:40）、`FunctionComponent{ agentId }`（:268/:277）、`ButtonType`、`FunctionOptions{queryText…}` | App 内嵌一个「华为智能体」入口组件（按钮/Dialog，监听 `agentDialogOpened/Closed`） | **系统智能体 ← App 拉起**（方向与「注册能力给系统」相反） | ❌ 不是中台底座要的东西 |
+| `A2A`（在 AgentFrameworkKit 包内） | `hms/ets/api/@hms.ai.A2A.d.ts` | `createA2AServer(agentCard, onData, want)`（:460）、`Task/Message/Artifact/Server` | 让**别的 agent** 通过 A2A 协议调用本 App（对外暴露服务端） | 外部 agent → 本 App | 🟡 是「对外暴露」路线，不是运营位渲染 |
+| **A2UI** | — | **0 命中**（排除 build-tools / device-define 后的 d.ts/d.ets 全库扫描） | 华为 SDK 无官方 A2UI 实现 | — | 用协议本身，不用 SDK |
+
+> 注意：`A2A` 不是独立 kit 文件，它在 `AgentFrameworkKit` 里 re-export（`@kit.AgentFrameworkKit.d.ts:12-13`）。
+> `Scenario Fusion Kit` 在本地 SDK 里确实存在（不是不存在），只是**不是** A2UI/工具注册。
+
+---
+
+## 2. 三个词先对齐（不然后面排期一定串）
+
+| 词 | 定义 | 谁注册 / 谁消费 | 本仓对应物 |
+|---|---|---|---|
+| **工具注册**（中台内部） | 各业务能力以「名字 + schema + 执行器」注册到一张表；运营位/A2UI 只按名调用 | 中台注册，运营位消费 | dsh 的 `defineTool` + `ctx.tools.register`（`@ohos/dsh-ontology/index.js:25/570`） |
+| **意图注册**（IntentsKit） | 把「打电话/导航/发消息」这类动作以声明式 intent 暴露给**系统/小艺** | App 注册，系统消费 | 无（未接） |
+| **A2UI** | agent 输出「要显示什么」的 JSON（建面 / 增删组件 / 填数据），客户端用**自己的原生组件**渲染 | 中台生成，运营位渲染 | 无（本仓 `HTML-COMPONENTS.md` 是渲染器之一，不是协议） |
+
+> **一句话**：工具注册回答「有哪些动作」，A2UI 回答「结果长什么样」，IntentsKit 回答「别的系统怎么唤起我」。
+> 三件事都不同，别混成一个「接入系统」的活。
+
+---
+
+## 3. 对本线的建议（按依赖序；只设计不接）
+
+1. **工具注册：先用进程内薄表，不等 OS。**
+   形状 `{ name, schema, handler }`，与 dsh 现有 `defineTool` 对齐；先只收「端侧可执行、无支付、可回执」的能力。
+   验收（将来）：注册表里每个工具都能被一个只读调用证明存在（返回 schema），不存在的名字要报错并给最近邻（照 `vocab.js` 的做法）。
+2. **A2UI 契约：抄协议形状，不抄实现。**
+   消息至少三类：`createSurface`（建面）、`updateComponents`（增删组件）、`updateDataModel`（填数据）；
+   运营位只消费 JSON，**不直接读画像**（接 `docs/RESTRICTED-VIEW.md` §6 的投影 `operator-view.json`）。
+   第一版渲染器 = 现有 FormKit 卡片（7 槽位）+ 本仓 HTML 组件库（`docs/HTML-COMPONENTS.md`，30 个组件）。
+3. **什么时候才碰系统层**（都不是底座前置）：
+   - 别的应用/小艺要调鸿 → `IntentsKit`；
+   - 要做表单/输入建议 → `Scenario Fusion Kit`；
+   - 要在鸿里放华为智能体入口 → `AgentFrameworkKit`。
+4. **明确不做**：不自己发明 UI 协议；不碰支付/钱包；不直接把 AGenUI 引进来（第三方，先评估 license/包体/联网，见 §4 待定）。
+
+---
+
+## 4. 外部资料与待定
+
+- **Scenario Fusion Kit（官方）**：「基于 ArkUI 框架组件开发，提供跨多个子系统融合的场景化组件……智能推荐输入建议，复杂表单一键填充」
+  （[华为官方简介](https://developer.huawei.com/consumer/cn/doc/doccenter-capabilities/scenario-fusion-introduction?docScope=all)）。
+  ⚠️ 该文档页有「2026-11-30 后正式下架、尽快切换最新版本」的提示——**引用时要看是版本更替还是能力下线**（本轮未核）。
+- **A2UI v1.0（Google，2026-11-11）**：「With A2UI, the agent describes what to show, and every app draws the UI with its own native components」
+  （[Google Developers Blog](https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences/)）。
+  协议规范：[a2ui.org v1.0 spec](https://a2ui.org/pr-preview/pr-4071/specification/v1.0-a2ui/)（`createSurface`、`updateComponents`、`updateDataModel`）。
+- **AGenUI（高德 + 千问，第三方）**：覆盖 iOS/Android/HarmonyOS 的 A2UI SDK，实现 **A2UI v0.9**
+  （[仓库](https://github.com/zhubowen-bot/AGenUI)、[品玩报道](https://www.pingwest.com/w/313670)）。
+  **不是华为官方**，引入前要评估 license、包体、联网与合规。
+- **待定（需陈景翀/架构拍板）**：① 是否引入 AGenUI 作为 HarmonyOS 渲染器；② 契约跟 v1.0 还是 v0.9（AGenUI 只到 v0.9）；
+  ③ 第一个注册的工具选谁（建议从「无支付、端侧可执行、有回执」的只读能力起）。
+- **待核**：`docs/KIT-ADOPTION.md` P3 把 `AgentFrameworkKit` 记成「把 App 能力注册给系统智能体（反向入口）」；
+  按本文件 §1 的 d.ts 原文，方向是 **App 拉起系统智能体**（`agentId` + dialog 事件），记法可疑——下次核实时改。
+
+---
+
+## 5. 验证命令（本轮实跑，输出即上方表格；换 SDK 版本后先跑这个）
+
+```bash
+SDK=/Applications/DevEco-Studio.app/Contents/sdk/default
+
+# 1) 三个 kit 在不在
+ls "$SDK/hms/ets/kits/" | grep -iE "fusion|intents|agent"
+#   实测输出：@kit.AgentFrameworkKit.d.ts / @kit.IntentsKit.d.ts / @kit.ScenarioFusionKit.d.ts
+
+# 2) Scenario Fusion Kit 到底导出什么
+grep -E "^import|^export" "$SDK/hms/ets/kits/@kit.ScenarioFusionKit.d.ts"
+#   实测：FunctionalButton / functionalButtonComponentManager / atomicService / fileUriService / FunctionalInput / functionalInputComponentManager
+
+# 3) IntentsKit 导出什么
+grep -E "^import|^export" "$SDK/hms/ets/kits/@kit.IntentsKit.d.ts"
+#   实测：insightIntent / InsightIntentUIExtensionAbility
+
+# 4) A2UI 在 SDK 里有没有（排除构建工具与设备定义；期望 0）
+grep -ril "a2ui" "$SDK/hms/ets" "$SDK/openharmony/ets" --include="*.d.ts" --include="*.d.ets" \
+  | grep -vE "build-tools|device-define" | wc -l
+#   实测输出：0
+
+# 5) A2A 服务端入口
+grep -n "export function createA2AServer" "$SDK/hms/ets/api/@hms.ai.A2A.d.ts"
+#   实测：460:export function createA2AServer(agentCard: common.AgentCard, onData: OnDataCallback, want?: Want): Server;
+
+# 6) AgentFrameworkKit 的方向证据（agentId + dialog 事件）
+grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramework.d.ets"
+#   实测：40 isAgentSupport(context, agentId) / 277 agentId: string
+```
+
+> 判据：**4) 输出 0 = 华为没有官方 A2UI**；这三条 kit 的导出若变了（新 SDK），本文件的 §1 表要在同一 commit 里改。
+
+---
+
+## 6. 变更历史
+
+- `2026-12-01T20:05+08:00` v0 初稿。证据来自 2026-12-01T18:0x 本地 SDK 实测 + 公开资料引文；
+  设备不在线，无真机动作；§3 的三条建议是**设计意图**，代码未实现。
