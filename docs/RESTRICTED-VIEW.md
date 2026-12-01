@@ -3,7 +3,7 @@
 > 版本 v0（初稿）· 2026-12-01T12:10+08:00 · 会话 `session-231b2bc4`（鸿 · 中台底座线）
 > 范围：**运营位 #1 = FormKit 2×2 状态卡**（桌面 / 负一屏）。
 > 状态：**两端已接线**（写入端 `index.js writeSnapshot()` → `operator-view.json`；读取端 `WidgetState.ets` 读扁平 `memoryCount`，失败关闭）；
-> 单测 14/14、`bash scripts/test.sh arkts` 通过（2026-12-01 23:05），**真机未验**（`hdc list targets` = `[Empty]`）。
+> 单测 19/19（`view.test.mjs` 14 + `view-store.test.mjs` 5）、`bash scripts/test.sh arkts` 通过（2026-12-01 23:05），**真机未验**（`hdc list targets` = `[Empty]`）。
 > §6 写清「已实现 / 缺口」。
 > 本轮**没有真机动作**：2026-12-01T23:00 `hdc list targets` = `[Empty]`，未 deploy、未安装、未改设备。
 > 权威：字段白名单以本文件为准；**与代码不一致时以代码为准**，并立刻把本文件改成代码的样子（§9）。
@@ -138,6 +138,11 @@
   失败关闭：文件缺失/形状不对/解析失败 → **0，不回落到 `snapshot.json`**（回落等于把边界重新打开一次）。
   `grep -c "operator-view" WidgetState.ets` = 2（注释 + 路径），`bash scripts/test.sh arkts` 通过（87 个文件）。
   日程隐私线先收了口（`3cebccf`），本文件没有和它撞车。
+- **端到端离线单测补上（2026-12-02 00:10）**：`test/view-store.test.mjs` 用**真实 store**（`:memory:`）→
+  `overview()/liveFacts()` → `operatorViewJson()` → `JSON.parse`，喂的是 `publicFact` 的真实形状。
+  **它抓到一个真 bug**：`publicFact.subject` 是实体**名字**（"我"），id 在 `subject_id`（"self"）；
+  旧实现按 `fact.subject === "self"` 过滤，真数据下三个白名单字段会**静默为空**（`memoryCount` 仍对，
+  因为计数走 `counts.facts`）——「绿但空」。已改为 `isSelf()`（有 `subject_id` 用 id，没有则接受 `self`/`我`）。
 
 ### 相邻缺口（不在本文件范围，记录以免漏）
 
@@ -195,7 +200,7 @@ grep -n "status <> 'proposed'" host/profile-ohos/profiles/ohos/node_modules/@oho
 ```bash
 cd /Users/apple/dshharmony/host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
 node --test test/view.test.mjs            # 14/14
-node --test test/*.test.mjs               # 全包 71/71（原 57 + 新 14）
+node --test test/*.test.mjs               # 当时全包 71/71（00:10 扩到 76/76，见 §7.5）
 ```
 
 **实测输出**：`ℹ tests 14 / ℹ pass 14 / ℹ fail 0`；全包 `ℹ tests 71 / ℹ pass 71 / ℹ fail 0`（Node v25.9.0）。
@@ -203,6 +208,24 @@ node --test test/*.test.mjs               # 全包 71/71（原 57 + 新 14）
 **只有** `memoryCount` / `name`（本例 `language`/`communication_style` 因取值不在封闭枚举被丢弃）；
 ② 对 `operatorViewJson()` 的**实际字节**做断言，`"facts"` / `"pinned"` / `"pending"` / `"deleted"` / `"counts"` 一个都不出现在文件里。
 注意：这是**单测**，不是真机——`WidgetState.ets` 还没改读投影，卡片行为不变（§8 未做）。
+
+### 7.5 端到端：真实 store → 投影（2026-12-02 00:10 新增）
+
+```bash
+cd /Users/apple/dshharmony/host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
+node --test test/view-store.test.mjs      # 5/5
+node --test test/*.test.mjs               # 全包 76/76
+```
+
+**实测输出**：`ℹ tests 5 / ℹ pass 5 / ℹ fail 0`；全包 `ℹ tests 76 / ℹ pass 76 / ℹ fail 0`（Node v25.9.0）。
+喂的是**真实 `publicFact` 形状**（`subject: "我"`、`subject_id: "self"`），不是手写对象：
+- 三个白名单字段 + `memoryCount` 有值，`relation`/`note`/`allergy` 不出现；
+- `propose` 出来的候选不进投影（`counts.pending` 仍计 2）；
+- 单值谓词被取代后投影跟着新值；
+- 别人（`subject: "妈妈"`）的事实**计入** `memoryCount` 但**不会**被当成 self 字段。
+
+**红证据（证明这条测试有牙齿）**：把 `HEAD` 版 `view.js` 拿来跑同样的 store 数据，
+旧实现产出 `{"memoryCount":2}`——`name`/`language` 静默丢失。详见提交说明。
 
 ---
 
@@ -232,6 +255,9 @@ node --test test/*.test.mjs               # 全包 71/71（原 57 + 新 14）
 
 ## 10. 变更历史
 
+- `2026-12-02T00:10+08:00` 端到端离线单测：新增 `test/view-store.test.mjs`（5 条，真实 store → `operatorViewJson`）；
+  **抓到并修掉一个真 bug**——`publicFact.subject` 是实体名「我」而非 "self"，旧过滤会让三个白名单字段静默为空
+  （`{"memoryCount":2}` vs 期望带 name/language）。修法：`isSelf()` 优先用 `subject_id`。全包 76/76。
 - `2026-12-01T23:05+08:00` 读取端接线：`WidgetState.readMemoryCount()` 改读 `operator-view.json` 的扁平 `memoryCount`，
   失败关闭不回落；`bash scripts/test.sh arkts` 通过（87 个文件）。**真机 0 行**，部署后才算验。
 - `2026-12-01T22:05+08:00` 写入端接线：`index.js writeSnapshot()` 写 `<dsh-home>/ontology/operator-view.json`；
