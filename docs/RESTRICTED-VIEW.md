@@ -1,0 +1,206 @@
+# RESTRICTED-VIEW.md — 受限视图 v0：运营位能读画像的哪些字段
+
+> 版本 v0（初稿）· 2026-12-01T12:10+08:00 · 会话 `session-231b2bc4`（鸿 · 中台底座线）
+> 范围：**运营位 #1 = FormKit 2×2 状态卡**（桌面 / 负一屏）。
+> 状态：**契约先行，代码未实现**。§6 写清「已实现 / 缺口」。
+> 本轮**没有真机动作**：设备 `6MFGK26527000022` 停在重启后的密码锁屏（el2 不可读），未 deploy、未安装、未改设备。
+> 权威：字段白名单以本文件为准；**与代码不一致时以代码为准**，并立刻把本文件改成代码的样子（§9）。
+
+---
+
+## 0. 为什么有这份文件
+
+陈景翀 2026-12-01 09:49 定的中台架构里，画像只有**一份**，运营位靠「受限视图」读它，**不复制画像**：
+
+```
+端侧一份隐私数据 + 时空连续行为特征   ← 统一底座
+    ↓ 受限视图（按场景裁剪，不复制画像）
+工具注册 + A2UI
+    ↓ 下发
+运营位（FormKit 卡片 / 负一屏 / 桌面）—— 数据只有一份，呈现由各场景自定
+```
+
+现在的真实位置：**运营位这层做完了，底座这层是空的**。
+- 卡片真机 PASS（第 1–5 件事）；它今天从 `snapshot.json` 里只读了 `counts.facts` 一个数字。
+- 但那个文件里装着**全部活事实**（≤400 条）+ pinned + 待确认候选（`lib/render.js:131` 的 `buildSnapshot`）。
+  卡片进程（FormExtensionAbility）能读到整个文件——「只用了计数」是**自觉**，不是**边界**。
+- 这份文件把「自觉」变成「契约 + 可验证」。
+
+**它解决的问题**：以后每加一个运营位，都不用重新论证「能读什么」，只查这张表。
+**它不解决的问题**：工具注册、A2UI、代理执行（那是 C 线和后面的事）。
+
+---
+
+## 1. 四条不变量
+
+| # | 不变量 | 为什么 |
+|---|---|---|
+| R1 | **一份画像**：事实只存在 `ontology.db` 一份；运营位读的是**投影**，不是副本 | 副本一多，「改了一处没改另一处」就开始了；撤销也就不可靠了 |
+| R2 | **最小必要**：字段进运营位，必须能回答「卡片上没有它，这个场景就不成立」 | 说不出理由的字段不放；「以后可能有用」不是理由 |
+| R3 | **proposed 不可读**：`status='proposed'` 的候选不是事实，任何运营位都读不到 | 候选是模型推断、用户没确认；`v_live_fact` 已排除（`lib/store.js:95-99`） |
+| R4 | **桌面可见 = 最高敏感级**：卡片在桌面/负一屏，锁屏外也可见、旁人可见 → 只放派生值 | 桌面是「过路人也能看到」的界面；健康、关系人、工作信息永远不上桌面 |
+
+> R4 是这份文件与「注入 prompt」最大的区别：pinned 事实进 prompt 是为了回答质量，
+> 进卡片是为了**展示**。展示的观众不只是用户本人。
+
+---
+
+## 2. 运营位 #1 的槽位表（现状，代码为准）
+
+| 槽位 | 现在放什么 | 数据来源 | 代码 |
+|---|---|---|---|
+| `statusLabel` | 空闲 / 在跑 / 等审批 | 运行状态（非画像） | `WidgetState.bindingData` |
+| `summary` | 最近一条结果，脱敏后 ≤40 字 | 模型输出 | `WidgetState.sanitize`（`maskSecrets` + 截断） |
+| `calendarLabel` | `今天 N 个，最近：…` / 空 / 第三态 | 系统日历 → `DEVICE-STATE.md` | `readTodayEventsLabel`（`WidgetState.ets:278`） |
+| `memoryLabel` | `记住 N 件事` / `还没记住什么` | **ontology `counts.facts`** | `readMemoryCount`（`WidgetState.ets:245`） |
+| `suggestText` | 「你可能想问」一句 | 日程 / 剪贴板存在性 / 记忆数 | `guessQuestion`（`WidgetState.ets:313`） |
+| `updatedLabel` | `内容更新于 HH:mm` | 快照时间 | `bindingData` |
+| `accent` | 绿 / 蓝 / 琥珀 | 运行状态 | `bindingData` |
+
+**本文件只管 `memoryLabel` / `suggestText` 与画像的交集**；`calendarLabel` 的日历标题属于另一个数据源，
+不在本文件范围（但见 §6 末尾「相邻缺口」）。
+
+---
+
+## 3. 允许字段（v0 白名单：3 个谓词 + 1 个派生计数）
+
+| 字段 | 读到的形态（不是原文） | 落在哪个槽位 | 为什么这个场景需要它 | 实现状态 |
+|---|---|---|---|---|
+| `counts.facts`（**派生计数，不是事实**） | 整数 | `memoryLabel` → `记住 N 件事` | 卡片要回答「鸿记得几件事」；计数不含任何内容，旁人看到也无信息 | **已实现**（2026-11-29 16:25 真机 PASS） |
+| `self.name` | text ≤8 字 | `summary` 的空态 | 空态文案要称呼用户（「陈景翀，还没有结果」），否则新用户不知道这是谁的助手；这也是设备上**唯一一条真事实**（`fact_4d2263fcbb78`） | 未实现（提案） |
+| `self.language` | 封闭枚举：`中文` / `English` | 全卡文案语言 | 用户偏好英文时卡片不该还是中文；卡片只有这一处能体现「它是我的」 | 未实现（提案） |
+| `self.communication_style` | **不显示原文**，只映射成句式参数（`简洁` → 建议句 ≤12 字） | `suggestText` 的句式 | 「你可能想问」要像他会说的话，否则像系统播报 | 未实现（提案） |
+
+**「pinned ≠ 可读」**：`vocab.js` 里 9 个 pinned 谓词只说明「必须注入模型 prompt」（`injection.js`），
+不说明「运营位可以读」。本运营位只读其中 3 个，另外 6 个（`nickname` / `pronoun` / `timezone` /
+`allergy` / `diet` / `avoids`）**明确不读**（见 §4）。
+
+---
+
+## 4. 明确不读（隐私边界：20 个谓词 = 23 − 3）
+
+| 组 | 谓词 | 为什么不读 | 什么条件下才重议 |
+|---|---|---|---|
+| 健康 / 安全 | `allergy` `diet` `avoids` | 健康数据，桌面旁人可见；状态卡不需要它 | 只给「餐饮 / 购物」运营位，且用户在该场景**当场授权**；永不进桌面 |
+| 第三人隐私 | `relation` `promised` | 家人 / 朋友 / 客户的姓名与承诺，没经过他们同意 | **任何情况都不上桌面**；只能进 App 内页面 |
+| 工作 | `occupation` `employer` `works_on` `member_of` `deadline` | 雇佣关系与项目名是工作秘密 | 工作类运营位单独立项、单独评审 |
+| 时间 / 地点 | `birthday` `city` `timezone` `met_on` | 定位类敏感；卡片时间用系统时钟，不需要 timezone 事实 | 天气 / 出行运营位另案（届时只读 `city`，不读 `met_on`） |
+| 软偏好 | `likes` `dislikes` `goal` | 卡片没有推荐位，非必要 | 推荐类运营位另案 |
+| 称呼类 | `nickname` `pronoun` | 非必要（`name` 已够）；`pronoun` 属性别敏感 | 无 |
+| 自由文本 | `note` | 不可控：可能含任何东西，无法逐条保证脱敏 | **永不**上桌面；只进 App 内搜索 / 注入 |
+
+**默认拒绝**：以后新增谓词（`vocab.js` 加一条）默认不读，要读必须改本文件 §3。
+
+---
+
+## 5. 形态约束：读到了也只能这样用
+
+1. **只给派生值**：计数、布尔、封闭枚举；不给长句原文。
+2. **长度上限**：`name` ≤8 字；`language` 只取封闭枚举；`communication_style` 只取布尔式参数，永不显示原文。
+3. **不展开实体**：entity 类谓词（`relation` / `works_on` / `member_of`）不读；读到的 text 不拼 URL / 路径。
+4. **时间只给时钟或相对量**（`内容更新于 12:03`），不给生日、行程原文。
+5. **统一脱敏**：所有来自模型侧、进入卡片的文本必须过 `maskSecrets` + `sanitize`（已实现，`WidgetState.ets:178`）。
+6. **读画像不触发推送**：卡片只在状态变化 / 内容变化时推，不因「读到画像」增加曝光次数。
+
+---
+
+## 6. 执行点：把边界放在代码里，不放在自觉里
+
+### 已实现（物理边界，不是约定）
+
+- 卡片进程**没有** ontology 客户端：`entry/src/main/ets/form/` 里 0 处代码读 ontology
+  （唯一命中是一句注释提到 `dsh-home/widget/state.json`）。
+- 事实读取**只有一处**：`WidgetState.readMemoryCount()` 读 `dsh-home/ontology/snapshot.json`，
+  只取 `counts.facts`（`WidgetState.ets:245-261`）。
+- 卡片本体 `WidgetCard.ets` 只消费 binding data 的 7 个字符串槽位，不碰任何文件。
+
+### 缺口（v0 要做的事，本轮只写契约不做代码）
+
+- `snapshot.json` 是全量画像：`facts`（≤400）/ `pinned` / `pending` / `deleted`（`lib/render.js:131`）。
+  卡片进程**有能力**读全部——今天「只读计数」靠自觉。
+- **v0 执行点**：为运营位生成**投影文件** `dsh-home/widget/operator-view.json`，只含 §3 白名单字段
+  （`memoryCount` + 可选 `name` / `language` / `communicationStyle`）；卡片只读它，
+  **不再读 `snapshot.json`**。默认拒绝：白名单在代码里（像 `vocab.js` 一样不可配置）。
+- 实现入口（将来，勿超范围）：`lib/view.js` 新 `operatorView(operatorId)`；`buildSnapshot` 的消费方从卡片
+  换成 App 内面板自己那份，运营位只拿投影。
+
+### 相邻缺口（不在本文件范围，记录以免漏）
+
+- `calendarLabel` 会把日程标题带上桌面（`NodeHost.ets:395` → `今天 N 个，最近：<标题>`）。
+  日历不是 ontology，但同样受 R4 约束，应另立一版「日历运营位受限视图」。
+- 卡片页头注释说隐私契约「keep in sync with docs/OS-INTEGRATION.md §9」——§9 现在已改成「验收记录」，
+  这条引用**已经过期**。本文件接管该契约的权威位置。
+
+---
+
+## 7. 怎么验证（现在能跑的，本轮已跑）
+
+### 7.1 白名单穷尽性：§3 的允许 + §4 的拒绝 == `vocab.js` 的 23 个谓词
+
+```bash
+cd /Users/apple/dshharmony
+node --input-type=module -e '
+import { PREDICATE_NAMES } from "./host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/vocab.js";
+const allow = ["name", "language", "communication_style"];
+const deny = ["nickname", "pronoun", "timezone", "birthday", "city", "occupation", "employer", "allergy", "diet", "avoids", "likes", "dislikes", "relation", "works_on", "member_of", "goal", "deadline", "met_on", "promised", "note"];
+const missing = PREDICATE_NAMES.filter((n) => !allow.includes(n) && !deny.includes(n));
+const extra = [...allow, ...deny].filter((n) => !PREDICATE_NAMES.includes(n));
+const dup = [...allow, ...deny].filter((n, i, a) => a.indexOf(n) !== i);
+console.log(JSON.stringify({ total: PREDICATE_NAMES.length, allow: allow.length, deny: deny.length, missing, extra, dup, ok: missing.length === 0 && extra.length === 0 && dup.length === 0 && allow.length + deny.length === PREDICATE_NAMES.length }, null, 1));
+'
+```
+
+**2026-12-01T12:03 实测输出**：`{"total":23,"allow":3,"deny":20,"missing":[],"extra":[],"dup":[],"ok":true}`
+→ vocab 加谓词而没改本文件时，这条会变成 `missing: ["新谓词"]`、`ok:false`。**这就是本文件的自检闸**。
+
+### 7.2 卡片进程不读画像原文（只读快照计数）
+
+```bash
+cd /Users/apple/dshharmony
+grep -rn "ontology\|snapshot.json" entry/src/main/ets/form/ entry/src/main/ets/common/WidgetState.ets
+```
+
+**2026-12-01T12:03 实测**：`form/` 只有一句注释命中；`WidgetState.ets` 只有 `:247` 一处
+`const path = ... dsh-home/ontology/snapshot.json`（`readMemoryCount`）。
+
+### 7.3 proposed 不可读（R3 落在 SQL 视图里，不在调用方自觉）
+
+```bash
+cd /Users/apple/dshharmony
+grep -n "status <> 'proposed'" host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/store.js
+```
+
+**2026-12-01T12:03 实测**：`99:  AND f.status <> 'proposed';`（`v_live_fact`，`store.js:95-99`）。
+
+> 说明：这三条证明的是**代码现状**，不是「白名单已生效」——§3 里 3 个谓词字段都还是提案，
+> 缺口是 §6 的 `operator-view.json`。别把这三条读成 PASS。
+
+---
+
+## 8. 真机验收（本轮未做，解锁后补，三档缺一不可）
+
+- **A 离线**：§7.1 / 7.2 / 7.3 全过（现在已过）。
+- **B 活着**：解锁后 `node scripts/hong-backup.mjs` 拉 db → 确认 `facts` 里有 §3 白名单字段
+  （今天预期只有 `self.name` 一条；§3 的 `language` / `communication_style` 等真事实出现前，卡片行为不变）。
+- **C 行为**：桌面卡片 `memoryLabel` 的数字 == 同刻 `sqlite3 .hong/backup/<最新>/ontology.db
+  "SELECT COUNT(*) FROM v_live_fact"`（卡片读 `snapshot.json` 的 `counts.facts`，这个数就是同一个 SQL 算出来的
+  ——所以这条真正在验「`snapshot.json` 与 db 同步」，不是验格式化）。差 1 = FAIL。
+  反例：候选 `proposed` 不进计数（在 设置→它知道什么 里忽略一条候选，卡片数字不变；`v_live_fact` 已排除 proposed）。
+- **前置**：设备锁屏时只能写「未验」，不许 PASS（本文件状态即如此）。
+
+---
+
+## 9. 变更流程
+
+- **加字段**：改本文件 §3（写场景理由）→ 陈景翀确认（边界由他划）→ 改代码白名单 → 跑 §7 + §8。
+- **删字段**：直接删，同步代码。
+- **文档与代码冲突**：以代码为准，**同一 commit 里改本文件**；不允许两套说法。
+- **谁改**：本线（鸿 · 中台底座）维护；其它会话要改先看 `.hong/next.md` 的「在跑 / 刚派」段。
+
+---
+
+## 10. 变更历史
+
+- `2026-12-01T12:10+08:00` v0 初稿。依据：`vocab.js` 23 谓词 / `lib/render.js:131 buildSnapshot` /
+  `lib/store.js:95-99 v_live_fact` / `WidgetState.ets:245-261` / `WidgetCard.ets` 7 槽位。
+  设备锁屏，未做真机动作；§3 中 `name` / `language` / `communication_style` 为实现提案。
