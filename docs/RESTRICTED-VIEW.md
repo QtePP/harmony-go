@@ -3,7 +3,7 @@
 > 版本 v0（初稿）· 2026-12-01T12:10+08:00 · 会话 `session-231b2bc4`（鸿 · 中台底座线）
 > 范围：**运营位 #1 = FormKit 2×2 状态卡**（桌面 / 负一屏）。
 > 状态：**两端已接线**（写入端 `index.js writeSnapshot()` → `operator-view.json`；读取端 `WidgetState.ets` 读扁平 `memoryCount`，失败关闭）；
-> 单测 19/19（`view.test.mjs` 14 + `view-store.test.mjs` 5）、`bash scripts/test.sh arkts` 通过（2026-12-01 23:05），**真机未验**（`hdc list targets` = `[Empty]`）。
+> 单测 19/19（`view.test.mjs` 14 + `view-store.test.mjs` 5）、官方门 `scripts/test.sh unit` = `dsh-ontology (76 通过)`（staging 同步后，2026-12-02 02:08）、`bash scripts/test.sh arkts` 通过；**真机未验**（`hdc list targets` = `[Empty]`）。
 > §6 写清「已实现 / 缺口」。
 > 本轮**没有真机动作**：2026-12-01T23:00 `hdc list targets` = `[Empty]`，未 deploy、未安装、未改设备。
 > 权威：字段白名单以本文件为准；**与代码不一致时以代码为准**，并立刻把本文件改成代码的样子（§9）。
@@ -227,6 +227,33 @@ node --test test/*.test.mjs               # 全包 76/76
 **红证据（证明这条测试有牙齿）**：把 `HEAD` 版 `view.js` 拿来跑同样的 store 数据，
 旧实现产出 `{"memoryCount":2}`——`name`/`language` 静默丢失。详见提交说明。
 
+### 7.6 官方门（payload staging）+ 接线路径一致性（2026-12-02 02:10 新增）
+
+改 `host/` 后**必须**先把源码同步进 payload staging，否则官方门测的是旧代码（假绿）：
+
+```bash
+cd /Users/apple/dshharmony
+node scripts/assemble-payload.mjs --skip-install --skip-pack   # 只 stage，不打包、不碰 zip
+bash scripts/test.sh unit
+```
+
+**实测输出（2026-12-02T02:08）**：`assemble-payload` 0.7s 完成（`--skip-pack, no zip`）；
+`scripts/test.sh unit` → `dsh-ontology (76 通过)`，`全部通过（通过 15）`。
+staging 里能查到新文件：`grep -c isSelf .build/payload/.../lib/view.js` = 2。
+
+**接线路径一致性（读数三查：两边是不是同一个文件）**：
+
+| 端 | 证据 | 结论 |
+|---|---|---|
+| 写端 | `index.js:417` `dataDir = join(harnessHome(), "ontology")`；`harnessHome()`（`:81-85`）= `process.env.DSH_HOME` | 落盘目录 = `$DSH_HOME/ontology` |
+| DSH_HOME 谁定 | `NodeHost.ets:181` `DSH_HOME: dshHome`；`:106` `const dshHome = \`${context.filesDir}/dsh-home\`` | `DSH_HOME` = `<filesDir>/dsh-home` |
+| 读端 | `WidgetState.ets:260` `\`${context.filesDir}/dsh-home/ontology/operator-view.json\`` | **与写端同一路径** ✅ |
+
+**同类错审计（「名字当 id 用」还有没有）**：`lib/*.js` 里的 `"self"` 字面量只出现在
+`auto-capture.js`（候选形状，写入时再由 store 解析成实体）、`metrics.js`（当作 `search` 的输入，
+`search` 内部走 `findEntity` 解析）、`store.js`（`resolveEntity` 的 kind）、`vocab.js`（实体 kind）、
+`view.js`（`isSelf`）。**没有第二处把 `publicFact.subject`（名字「我」）当 id 比较**。
+
 ---
 
 ## 8. 真机验收（本轮未做，解锁后补，三档缺一不可）
@@ -255,6 +282,9 @@ node --test test/*.test.mjs               # 全包 76/76
 
 ## 10. 变更历史
 
+- `2026-12-02T02:10+08:00` 离线验收复核：新增 §7.6（官方门 + staging 同步 + 写/读路径一致性 + 同类「名字当 id」审计）。
+  `assemble-payload --skip-install --skip-pack` → `scripts/test.sh unit` = `dsh-ontology (76 通过)` / `全部通过（通过 15）`。
+  真机仍 0 行（设备 `[Empty]`）。
 - `2026-12-02T00:10+08:00` 端到端离线单测：新增 `test/view-store.test.mjs`（5 条，真实 store → `operatorViewJson`）；
   **抓到并修掉一个真 bug**——`publicFact.subject` 是实体名「我」而非 "self"，旧过滤会让三个白名单字段静默为空
   （`{"memoryCount":2}` vs 期望带 name/language）。修法：`isSelf()` 优先用 `subject_id`。全包 76/76。
