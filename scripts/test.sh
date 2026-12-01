@@ -503,7 +503,10 @@ done
 
 for t in "${TARGETS[@]}"; do
   case "$t" in
-    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device; suite_e2e ;;
+    # 2026-12-01 19:47 加 suite_visual：它的自检是**纯造图，不依赖设备/基线**，
+    # 所以即使没有真实基线（skip 比对），也能在 all 里证明「判决器还红」。
+    # 判据：一个永远被跳过的档，在 summary 里看起来像「没问题」——所以至少让它的自检每次跑。
+    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device; suite_e2e; suite_visual ;;
     unit)   suite_unit ;;
     tla)    suite_tla ;;
     arkts)  suite_arkts ;;
