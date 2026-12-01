@@ -397,6 +397,50 @@ suite_ui() {
   fi
 }
 
+# ---------------------------------------------------------------- 视觉判决
+#
+# 2026-12-01 18:30 加（陈景翀问「step5 原生视频理解做自动化测试是不是更好」）。
+# 结论写在 docs/VISUAL-TEST.md：**视频理解只当发现器，不当判定器**——「模型说好」不可证伪。
+# 但视频发现的问题要变成判决，中间需要一个会红的桥：scripts/visual-diff.py。
+# 它就是 VISUAL-TEST.md 分工表里「颜色/对齐/间距 → 像素 diff → ✅会红」那一格。
+#
+# 目录约定（都 gitignore，不进仓库）：
+#   .build/visual-baseline/<name>.png   基线（上次验收过的截图）
+#   .build/visual-current/<name>.png    当前（本次跑出来的截图）
+# 每对同名文件跑一次 visual-diff；任意一对超阈值 → 整档 bad。
+# 没有基线时**不假装绿**：skip 并打印怎么攒基线。
+suite_visual() {
+  say "视觉判决（像素 diff，会红）"
+  local base_dir=".build/visual-baseline" cur_dir=".build/visual-current"
+  if [ ! -d "$base_dir" ] || [ -z "$(ls -A "$base_dir" 2>/dev/null)" ]; then
+    skip "visual（还没有基线：先在 .build/visual-baseline/ 放你认过的截图）"
+    return
+  fi
+  if [ ! -d "$cur_dir" ] || [ -z "$(ls -A "$cur_dir" 2>/dev/null)" ]; then
+    skip "visual（还没有当前截图：先跑截图步骤到 .build/visual-current/）"
+    return
+  fi
+  local fail=0 total=0
+  for base in "$base_dir"/*.png; do
+    [ -e "$base" ] || continue
+    local name; name=$(basename "$base")
+    local cur="$cur_dir/$name"
+    total=$((total + 1))
+    if [ ! -f "$cur" ]; then
+      printf '  ✗ %s：当前截图缺失（可能某个界面没渲染出来）\n' "$name"
+      fail=$((fail + 1))
+      continue
+    fi
+    if python3 scripts/visual-diff.py "$base" "$cur" --out ".build/visual-diff-$name"; then
+      printf '  ✓ %s\n' "$name"
+    else
+      printf '  ✗ %s（diff 图 .build/visual-diff-%s）\n' "$name" "$name"
+      fail=$((fail + 1))
+    fi
+  done
+  if [ "$fail" -eq 0 ]; then ok "visual（$total 对全在阈值内）"; else bad "visual（$fail/$total 对超阈值）"; fi
+}
+
 # ---------------------------------------------------------------- e2e gate
 #
 # 单一入口里接上端到端闸 scripts/e2e-acceptance.mjs（段 = 装得上 / 跑得通 / 能感知）。
@@ -461,6 +505,7 @@ for t in "${TARGETS[@]}"; do
       ;;
     ohosTest) suite_device ;;
     ui)     suite_ui "$UI_PLAN" ;;
+    visual) suite_visual ;;
     *)      printf 'unknown target: %s\n' "$t" >&2; exit 2 ;;
   esac
 done
