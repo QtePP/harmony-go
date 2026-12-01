@@ -462,11 +462,13 @@ writeAtomic(join(dataDir, "snapshot.json"), JSON.stringify(snapshot, null, 2));
 **在这里加一行**（`operatorView` 已在 `lib/view.js` 导出）：
 ```js
 writeAtomic(
-  join(dataDir, "widget/operator-view.json"),
-  JSON.stringify(operatorView('formkit.card', { counts: overview.counts, facts }), null, 2)
+  join(dataDir, "operator-view.json"),   // dataDir = dsh-home/ontology/（见下）
+  JSON.stringify(operatorView('formkit.card', { facts, counts: overview.counts }), null, 2)
 );
 ```
-注意：`dataDir` 下没有 `widget/` 子目录——**要先 `mkdir` 或改写到 `dsh-home/` 根**（下一班定，两种都行，但要在文档里写清选了哪个）。
+**Kernel 21:35 核正了两处（我 21:30 的第一版坐标有错）**：
+- **路径**：`dataDir = join(harnessHome(), "ontology")`（`index.js:412`），**不是 `dsh-home/` 根**。所以 `join(dataDir, "operator-view.json")` = `dsh-home/ontology/operator-view.json`。**我原先写的 `widget/` 子目录不存在，会失败。**
+- **形状**：`operatorView` 返回的是 **`{ memoryCount, name?, language?, communicationStyle? }`**（`view.js:113` 的 JSDoc 明写），**不是** `{ counts: {facts}, fields }`。所以读取端要读 `parsed.memoryCount`，不是 `parsed.counts.facts`。
 
 **② 读取端：`entry/src/main/ets/common/WidgetState.ets:247`**
 
@@ -476,9 +478,9 @@ const path = `${context.filesDir}/dsh-home/ontology/snapshot.json`
 ```
 **改成**：
 ```js
-const path = `${context.filesDir}/dsh-home/widget/operator-view.json`
+const path = `${context.filesDir}/dsh-home/ontology/operator-view.json`
 ```
-**并且**：它现在读 `parsed.counts.facts`——`operatorView` 的返回形如 `{ counts: { facts }, fields: {...} }`（见 `lib/view.js`），**结构要对齐**。下一班改完先用单元测试锁住这个形状，再接卡片。
+**并且**：它现在读 `parsed.counts.facts` → **改成 `parsed.memoryCount`**（`operatorView` 返回的是扁平对象 `{ memoryCount, name?, language?, communicationStyle? }`，不是带 `counts` 的嵌套结构）。**这个形状在 `view.js:113` 的 JSDoc 里有明写，单元测试也锁了——但读取端改的时候要自己对齐，别照着 snapshot.json 的老结构写。**
 
 **③ 验收（设备回来后）**
 ```bash
