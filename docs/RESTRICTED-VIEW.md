@@ -2,9 +2,10 @@
 
 > 版本 v0（初稿）· 2026-12-01T12:10+08:00 · 会话 `session-231b2bc4`（鸿 · 中台底座线）
 > 范围：**运营位 #1 = FormKit 2×2 状态卡**（桌面 / 负一屏）。
-> 状态：**投影函数 + 写入端已实现**（`lib/view.js`，`index.js writeSnapshot()` 写 `operator-view.json`；单测 14/14，2026-12-01 22:05）；
-> **读取端未接线**（`WidgetState.ets:247` 还读 `snapshot.json` 的 `counts.facts`——该文件正被日程隐私线改，未提交，本轮让路）。§6 写清「已实现 / 缺口」。
-> 本轮**没有真机动作**：2026-12-01T21:00 `hdc list targets` = `[Empty]`，未 deploy、未安装、未改设备。
+> 状态：**两端已接线**（写入端 `index.js writeSnapshot()` → `operator-view.json`；读取端 `WidgetState.ets` 读扁平 `memoryCount`，失败关闭）；
+> 单测 14/14、`bash scripts/test.sh arkts` 通过（2026-12-01 23:05），**真机未验**（`hdc list targets` = `[Empty]`）。
+> §6 写清「已实现 / 缺口」。
+> 本轮**没有真机动作**：2026-12-01T23:00 `hdc list targets` = `[Empty]`，未 deploy、未安装、未改设备。
 > 权威：字段白名单以本文件为准；**与代码不一致时以代码为准**，并立刻把本文件改成代码的样子（§9）。
 
 ---
@@ -132,11 +133,11 @@
   默认拒绝：白名单在代码里（像 `vocab.js` 一样不可配置）。
   > 路径口径：`dsh-home/ontology/operator-view.json`（与 `snapshot.json` 同目录），**不是** `dsh-home/widget/`——
   > Kernel `9d10585` 已核正过这个错。
-- **读取端未接线**：`WidgetState.ets:245-261` 仍读 `snapshot.json` 的 `counts.facts`；
-  应改为读 `operator-view.json` 的**扁平** `parsed.memoryCount`（`operatorView` 返回 `{memoryCount,name?,language?,communicationStyle?}`，
-  不是带 `counts` 的嵌套结构）。
-  **2026-12-01 22:05 未动它**：另一条线（日程标题隐私，相邻缺口 ①）正在改 `WidgetState.ets`（未提交），
-  按「一个机制 6 小时内只允许一条线在改」让路；等它收口后再改读取端。
+- **读取端已接线（2026-12-01 23:05）**：`WidgetState.readMemoryCount()`（`:245-264`）现在读
+  `dsh-home/ontology/operator-view.json` 的**扁平** `parsed.memoryCount`（不是 `counts.facts`），
+  失败关闭：文件缺失/形状不对/解析失败 → **0，不回落到 `snapshot.json`**（回落等于把边界重新打开一次）。
+  `grep -c "operator-view" WidgetState.ets` = 2（注释 + 路径），`bash scripts/test.sh arkts` 通过（87 个文件）。
+  日程隐私线先收了口（`3cebccf`），本文件没有和它撞车。
 
 ### 相邻缺口（不在本文件范围，记录以免漏）
 
@@ -210,7 +211,7 @@ node --test test/*.test.mjs               # 全包 71/71（原 57 + 新 14）
 - **A 离线**：§7.1 / 7.2 / 7.3 全过（现在已过）。
 - **B 活着**：解锁后 `node scripts/hong-backup.mjs` 拉 db → 确认 `facts` 里有 §3 白名单字段
   （今天预期只有 `self.name` 一条；§3 的 `language` / `communication_style` 等真事实出现前，卡片行为不变）。
-- **C 行为**：读取端接线**之后**，桌面卡片 `memoryLabel` 的数字 == 同刻 `dsh-home/ontology/operator-view.json`
+- **C 行为**（读取端已接线，等设备）：桌面卡片 `memoryLabel` 的数字 == 同刻 `dsh-home/ontology/operator-view.json`
   的 `memoryCount`（不是 `snapshot.json` 的 `counts.facts`——读取端必须已经从旧路径切走），
   且 `operator-view.json` 里不含 `facts`/`pinned`/`pending`；差 1 = FAIL。
   反例：`operator-view.json` 里 `memoryCount` 改成 999 → 卡片数字跟着变（证明卡片真的读它）；改回。
@@ -231,6 +232,8 @@ node --test test/*.test.mjs               # 全包 71/71（原 57 + 新 14）
 
 ## 10. 变更历史
 
+- `2026-12-01T23:05+08:00` 读取端接线：`WidgetState.readMemoryCount()` 改读 `operator-view.json` 的扁平 `memoryCount`，
+  失败关闭不回落；`bash scripts/test.sh arkts` 通过（87 个文件）。**真机 0 行**，部署后才算验。
 - `2026-12-01T22:05+08:00` 写入端接线：`index.js writeSnapshot()` 写 `<dsh-home>/ontology/operator-view.json`；
   新增 `lib/view.js operatorViewJson()`（序列化形状被单测锁住，14 条）；§6 路径更正为 `dsh-home/ontology/`
   （Kernel `9d10585` 核正）、§7.4 / §8 同步。读取端未动（日程隐私线正在改 `WidgetState.ets`）。

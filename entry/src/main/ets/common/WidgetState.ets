@@ -244,22 +244,26 @@ export class WidgetState {
   }
 
   /**
-   * 读 ontology 的 fact 数（给卡片显示「记住 N 件事」）。
-   * 0 条是正常状态（刚出生），不是错误——所以返回 0 而不是抛错。
+   * 读受限视图投影里的 fact 数（给卡片显示「记住 N 件事」）。
+   *
+   * 2026-12-01（受限视图 v0 · 读取端）：这里原来读全量 `snapshot.json` 的 `counts.facts`——
+   * 那个文件里有 `facts`(≤400) / `pinned` / `pending`，卡片进程能读到整个画像，而卡片是
+   * 桌面/负一屏（旁人可见）。现在只读投影 `<dsh-home>/ontology/operator-view.json` 的扁平
+   * `memoryCount`：由 `lib/view.js` 的 `operatorView()` 产出、`index.js writeSnapshot()` 写入，
+   * 白名单在代码里不可配置（见 `docs/RESTRICTED-VIEW.md` §6）。
+   *
+   * 失败关闭：文件不存在 / 形状不对 / 解析失败 → 0（刚出生），**不回落到 `snapshot.json`**——
+   * 回落等于把边界重新打开一次。0 条是正常状态，不是错误，所以返回 0 而不是抛错。
    */
   static readMemoryCount(context: common.Context): number {
     try {
-      const path = `${context.filesDir}/dsh-home/ontology/snapshot.json`
+      const path = `${context.filesDir}/dsh-home/ontology/operator-view.json`
       if (!fs.accessSync(path)) {
         return 0
       }
       const parsed = JSON.parse(fs.readTextSync(path)) as Record<string, Object>
-      const counts = parsed.counts as Record<string, Object> | undefined
-      if (counts === undefined) {
-        return 0
-      }
-      const facts = counts.facts
-      return typeof facts === 'number' && facts > 0 ? facts : 0
+      const count = parsed.memoryCount
+      return typeof count === 'number' && count > 0 ? count : 0
     } catch (error) {
       return 0
     }
