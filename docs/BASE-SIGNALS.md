@@ -104,6 +104,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `observeEvent()` 写进事件流。小时桶与去重共用 `lib/observe.js hourBucket()`（**一处定义**）。
    采样失败**静默**（best-effort，不许让 turn 失败）。事件驱动（`sys_triggers`）仍保留为后续入口。
    **明确排除**：常驻监听剪贴板（`docs/OS-INTEGRATION.md:112`「任何后台常驻监听剪贴板（耗电 + 隐私红线）」）。
+   > **2026-12-03 04:20 补**：采样是 best-effort 静默的，「还没有事件」和「采样一直失败」看起来一样——
+   > 每次 tick 把 `{bucket, recorded, reason}` 写到 `behavior/last-sample.json`（同小时节流时不写），
+   > 于是 `reason:"no_file"` 能回答「App 根本没写 DEVICE-STATE.md」，而不是被误读成「今天没有日程」。
    > **2026-12-02 21:10 补**：采样决策逻辑抽到 `lib/sampler.js`（`sampleDeviceState({now,lastBucket,readDeviceState,record})`），
    > 六个分支有单测：计数落盘 / 同小时先跳过（连文件都不读）/ 无文件 / 读不到（不写成 0）/ 未知形状 / 记录抛错不外溢且不重复刷同小时。
    > 原来这段只在 `index.js` 里内联，**只有解析器被测过、决策逻辑没被测过**——抽出来的原因就是让它能离线验。
@@ -133,6 +136,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-03T04:20+08:00` **静默可查**：`lib/sampler.js` 新增 `sampleState(result, nowMs)`；`index.js` 每次非节流 tick 写
+  `<dsh-home>/behavior/last-sample.json`（`{v,ts,bucket,recorded,reason}`）；sampler 单测 7 条。
+  合跑 ontology + tool-system **139/139**，官方门 `dsh-ontology (127 通过)`。真机未验（要设备上真跑出一次 tick 才有文件）。
 - `2026-12-02T21:10+08:00` **采样决策可测**：抽出 `lib/sampler.js`（`sampleDeviceState`，边依赖注入）+ `test/sampler.test.mjs` 6 条
   （同小时跳过时不读文件、无文件/读不到/未知形状/记录抛错各有 reason、坏时钟 bad_time）；
   `index.js` 只剩薄调用。合跑 ontology + tool-system **126/126**，官方门 `dsh-ontology (116 通过)`。真机未验（采样仍要设备上跑）。
