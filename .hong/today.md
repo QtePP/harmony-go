@@ -288,3 +288,11 @@
   （`git status`：`M WidgetState.ets`、`M LocalUnit.test.ets`、`?? CardRedact.ets`）。
 - **待拍板（选项 2/3）**：若要卡片保留「几点」（不加标题）或脱敏标题（`去…(4字)`），把 `calendarCardLabel` 输出改一处 + 用例即可；
   选项 3（用户开关）要加 UI + 持久化，属产品决策。
+
+## 2026-12-02 12:0x–12:2x（设备离线，受限视图槽位 2：卡片空态称呼用户）
+
+- 醒来四步读完；`hdc list targets` = `[Empty]`，无真机动作。`git status` 干净；另一条鸿线 12:02 刚收口白名单单一来源（`570b9f2`），我避开它的文件。
+- 做：`CardRedact.cardEmptySummary` + `WidgetState.readOperatorName` + `bindingData` 空态拼名字（有结果时不变）+ 4 条 LocalUnit 用例；文档 §3/§8/§10 同步。
+- 验：`test.sh arkts` ✓ 87 文件；`test.sh local` ✓；覆盖报告 `cardEmptySummary` 调用 5 次；红证（恒返 fallback → 3 断言失败 → 改回恢复）。
+- 未验：真机（设备不在线）；且名字只在**空态**可见，真机验收要先制造空态（判据写进 `docs/RESTRICTED-VIEW.md` §8 C2）。
+- 入库：逐文件 `git commit -o`（3 个源码/测试文件 + 1 个文档），不 `add -A`；commit message 写明「真机未验」。`.hong/` 不进 commit。

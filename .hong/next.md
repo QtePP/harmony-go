@@ -662,3 +662,56 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 设备回来：`node scripts/hong-view-check.mjs`（先判投影）→ `node scripts/hong-backup.mjs` → deploy →
      `uitest dumpLayout` 非白名单 0 命中 → 反例（删投影 → 卡片记 0）。
   2. 拍板 B → 接 `observe` 入口；拍板 A → vocab dry-run；未拍板 → TOOL-REG §3 选型页。
+
+## 2026-12-02 12:05 本轮收口：白名单「单一来源」+ 两处审计结论 · 无真机动作
+
+> 设备 12:00 探测 = `[Empty]`。本轮做的是「防两套口径」：自检脚本不另抄白名单，改为从 `lib/view.js` 的契约推导。
+
+- **做了**（4 文件）：
+  ① `lib/view.js`：`OPERATORS['formkit.card'].fields` 从字符串数组改成**字段规格**（`{predicate, key, shape, max|values}`），
+     新增 `operatorContract(operatorId)` 导出（冻结）；`operatorView()` 改为按字段规格循环（原来手写三段 name/language/style）。
+  ② `scripts/hong-view-check.mjs`：`import { operatorContract }` 推导 `ALLOWED`/`name` 上限/枚举——**脚本里不另抄白名单**。
+  ③ `test/view.test.mjs` +1 条（15）：契约的 key/predicate/枚举逐项断言。
+  ④ `docs/RESTRICTED-VIEW.md` §7.7/§10 同步。
+- **验了**（命令 + 输出）：
+  `node --test test/*.test.mjs` 全包 → `ℹ tests 87 / pass 87 / fail 0`（view 15 条）；
+  脚本 0/1/2 三码复验：合法投影 `PASS` exit 0；含 facts → `forbidden_key:facts` exit 1；
+  老形状 `{"counts":{"facts":1}}` → `forbidden_key:counts, memoryCount_not_non_negative_int` exit 1；无设备 → `未验` exit 2；
+  staging 同步后官方门 → `✓ dsh-ontology (87 通过)` / `全部通过（通过 15）`。
+  **踩坑记录（本轮真实发生）**：先把白名单抄进脚本，`communicationStyle`（投影键）与 `communication_style`（事实谓词）
+  一 camel 一 snake，合法投影当场被判 `unexpected_key` —— 这就是「两套口径」的代价，改成 import 契约后消失。
+- **两条审计结论**（本轮顺带核的，写下来免得下一班重查）：
+  1. **确认吞吐不是缺代码**：`index.js:334-345` 已实现 `confirm` / `reject` 命令（面板写 command 文件驱动），
+     proposed 的「死胡同」是**可见性**问题（要在「设置→它知道什么」逐条发现/点），属呈现层，不在底座范围。
+  2. **时间脆弱测试只有一处**：`view-store` 的 single-value 用例（Kernel `0e0b572` 已修）。
+     我 06:12 报的「5 pass」在 08:00 实测是 4 pass/1 fail——**又是「绿但空」**（夜晚跑时 `now` 早于写死的 00:00Z 所以过；
+     上午跑时 `now` 晚于它所以挂）。教训：测试里带「默认 now」+「写死时间戳」的组合必须显式给两边时间。
+- **下次**：
+  1. 设备回来：`node scripts/hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例。
+  2. 拍板 B → 接 `observe` 入口；拍板 A → vocab dry-run；未拍板 → TOOL-REG §3 选型页。
+  3. 面板「待确认可见性」属呈现，等陈景翀要体验时再做（不在底座线自排）。
+
+## 2026-12-02 12:20 本轮收口：受限视图槽位 2 接线（卡片空态称呼用户）· 无真机动作
+
+> 设备 12:00 探测 = `[Empty]`。另一条鸿线 12:02 已收口 `570b9f2`（白名单单一来源，`lib/view.js` + 脚本 + 文档）；
+> 我 12:10 起只碰**卡片读取端**（`CardRedact` / `WidgetState` / `LocalUnit`），不碰它的文件。
+
+- **做了**（3 文件）：
+  ① `entry/src/main/ets/common/CardRedact.ets` 新增 `cardEmptySummary(name, fallback)`：折叠空白、限 8 字、空名回落默认文案；
+     不可信输入按「投影不可信」处理，不回落 `snapshot.json`。
+  ② `entry/src/main/ets/common/WidgetState.ets` 新增 `readOperatorName()`（只读 `operator-view.json` 扁平 `name`，失败关闭），
+     `bindingData` 只在 `summary === PLACEHOLDER` 时拼名字——有真实结果时卡片行为不变。
+  ③ `entry/src/test/LocalUnit.test.ets` +4 用例；`docs/RESTRICTED-VIEW.md` §3 状态行 / §8 C2 验收 / §10 同步。
+  **为什么做它**：§3 四个槽位只有 `memoryCount` 真接上了；`name` 是设备上**唯一一条真事实**，接上它 = 受限视图第一次有真实数据可见。
+- **验了**（可复跑）：
+  `bash scripts/test.sh arkts` → ✓ 87 文件；`bash scripts/test.sh local` → ✓；
+  覆盖报告 `entry/.test/default/outputs/test/reports/coverageReport.json`：`cardEmptySummary` **调用 5 次**（= 4 用例的 5 次调用）；
+  **红证**：把函数改成恒返 fallback → `local` 报 3 个断言失败（3 个名字用例），改回恢复 ✓。
+  **真机未验**（设备 `[Empty]`）。
+- **重要边界（下一班必读）**：名字**只在空态出现**——设备上跑过一轮后 `state.json` 有 summary，卡片不会显示名字。
+  真机验收必须制造空态（把 `state.json` 的 `summary` 暂置空 / 新装未跑），判据已写进 `docs/RESTRICTED-VIEW.md` §8 C2：
+  空态显示「陈景翀，还没有结果」；反例（删 name fact / 清投影）回落默认文案且不得从 `snapshot.json` 读回。
+- **隐私备注**：真名会出现在桌面/负一屏（旁人可见）——这是 §3 白名单已允许的槽位；若陈景翀不想出现真名，
+  改 `cardEmptySummary` 一处即可（回滚点就这一个函数）。
+- **下次**：设备回来 → `node scripts/hong-view-check.mjs`（0 才算投影对）→ `node scripts/hong-backup.mjs` → deploy →
+  `uitest dumpLayout` 卡面验空态名字 + 非白名单 0 命中 → 反例；再谈 §3 的 `language` / `communication_style` 接线（要有真事实才有意义）。
