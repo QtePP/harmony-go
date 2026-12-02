@@ -24,15 +24,21 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { operatorContract } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const DEVICE_VIEW =
 	"/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/operator-view.json";
 
-const ALLOWED = ["memoryCount", "name", "language", "communicationStyle"];
+// 白名单/枚举只有一个来源：lib/view.js 的 operatorContract()（本文件不另抄一份，
+// 否则改了一处、另一处照旧 —— 两套口径的冲突比没有口径更糟）。
+
+const CONTRACT = operatorContract("formkit.card");
+const ALLOWED = ["memoryCount", ...CONTRACT.fields.map((field) => field.key)];
 const FORBIDDEN = ["facts", "pinned", "pending", "deleted", "counts"];
-const LANGUAGES = ["中文", "English"];
-const STYLES = ["简洁", "详细"];
+const NAME_FIELD = CONTRACT.fields.find((field) => field.key === "name");
+const LANGUAGE_FIELD = CONTRACT.fields.find((field) => field.key === "language");
+const STYLE_FIELD = CONTRACT.fields.find((field) => field.key === "communicationStyle");
 
 /**
  * 校验一份投影。
@@ -55,10 +61,10 @@ function checkProjection(parsed) {
 	}
 	if (parsed.name !== undefined) {
 		if (typeof parsed.name !== "string" || parsed.name.trim().length === 0) reasons.push("name_not_text");
-		else if ([...parsed.name].length > 8) reasons.push("name_too_long");
+		else if ([...parsed.name].length > NAME_FIELD.max) reasons.push("name_too_long");
 	}
-	if (parsed.language !== undefined && !LANGUAGES.includes(parsed.language)) reasons.push("language_not_closed");
-	if (parsed.communicationStyle !== undefined && !STYLES.includes(parsed.communicationStyle)) {
+	if (parsed.language !== undefined && !LANGUAGE_FIELD.values.includes(parsed.language)) reasons.push("language_not_closed");
+	if (parsed.communicationStyle !== undefined && !STYLE_FIELD.values.includes(parsed.communicationStyle)) {
 		reasons.push("style_not_closed");
 	}
 	return { ok: reasons.length === 0, reasons };

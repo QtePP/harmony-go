@@ -254,9 +254,13 @@ staging 里能查到新文件：`grep -c isSelf .build/payload/.../lib/view.js` 
 `search` 内部走 `findEntity` 解析）、`store.js`（`resolveEntity` 的 kind）、`vocab.js`（实体 kind）、
 `view.js`（`isSelf`）。**没有第二处把 `publicFact.subject`（名字「我」）当 id 比较**。
 
-### 7.7 投影自检脚本：`scripts/hong-view-check.mjs`（2026-12-02 08:50 新增）
+### 7.7 投影自检脚本：`scripts/hong-view-check.mjs`（2026-12-02 08:50 新增，12:05 改为单一来源）
 
-把 §3 白名单变成机器判据，**设备回来时一条命令就能判 PASS/FAIL/未验**：
+把 §3 白名单变成机器判据，**设备回来时一条命令就能判 PASS/FAIL/未验**。
+**白名单只有一个来源**：脚本 `import { operatorContract } from ".../lib/view.js"`，
+`ALLOWED`/`name` 上限/`language`、`style` 枚举全部从契约推导——脚本里**不另抄一份清单**
+（两套口径的冲突比没有口径更糟；本轮就是先抄了一份，`communicationStyle` 与 `communication_style`
+一个 camel 一个 snake，PASS 用例当场被判成 `unexpected_key`）。
 
 ```bash
 cd /Users/apple/dshharmony
@@ -312,6 +316,10 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 
 ## 10. 变更历史
 
+- `2026-12-02T12:05+08:00` 白名单**单一来源**：`lib/view.js` 把 `OPERATORS` 改成字段规格（`{predicate, key, shape, max|values}`），
+  新增导出 `operatorContract(operatorId)`；`operatorView()` 改为按字段规格循环（不再手写三段），
+  自检脚本 import 契约推导判据。**本轮踩到并修掉一次两套口径**：脚本里抄的 `communicationStyle` 与事实谓词 `communication_style`
+  不同名，合法投影被判 `unexpected_key`。单测 87/87（view 15 条）。
 - `2026-12-02T08:50+08:00` 投影自检脚本：新增 `scripts/hong-view-check.mjs`（§7.7）——把 §3 白名单变成机器判据，
   `0`=PASS / `1`=FAIL（带原因）/ `2`=未验；离线 7 个分支实测通过（含泄漏文件、老快照形状、超长 name）。
   **设备分支未跑**（`[Empty]`），第一次真机跑时必须看到 `设备：<SN>` + `投影：…`。
