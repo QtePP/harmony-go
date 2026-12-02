@@ -57,6 +57,12 @@
    消息至少三类：`createSurface`（建面）、`updateComponents`（增删组件）、`updateDataModel`（填数据）；
    运营位只消费 JSON，**不直接读画像**（接 `docs/RESTRICTED-VIEW.md` §6 的投影 `operator-view.json`）。
    第一版渲染器 = 现有 FormKit 卡片（7 槽位）+ 本仓 HTML 组件库（`docs/HTML-COMPONENTS.md`，30 个组件）。
+   > **2026-12-02 13:10 已落地协议那半**：`lib/a2ui.js` 实现了 A2UI **v1.0 信封**
+   > （`version:"1.0"` + `createSurface` / `updateComponents` / `updateDataModel` / `deleteSurface`）
+   > 和 `validateMessage()`（只校验协议层：单消息类型、`surfaceId` 形态、组件列表 id 唯一、v1.0 禁止 `theme`、
+   > `updateDataModel` 的 `path` 是字符串）；11 条单测锁住。**范围诚实说明**：组件属性与 catalog 校验、
+   > 数据绑定 `@path` 的求值、渲染器都**没做**——那些是渲染器/具体 catalog 的事，不要把这个模块当成完整 SDK。
+   > 验收：`node --test test/a2ui.test.mjs` → 11/11。
 3. **什么时候才碰系统层**（都不是底座前置）：
    - 别的应用/小艺要调鸿 → `IntentsKit`；
    - 要做表单/输入建议 → `Scenario Fusion Kit`；
@@ -120,5 +126,7 @@ grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramewo
 
 ## 6. 变更历史
 
+- `2026-12-02T13:10+08:00` A2UI 信封落地：`lib/a2ui.js`（v1.0 四类消息构造 + `validateMessage()`）+ `test/a2ui.test.mjs` 11 条；
+  全包 98/98。只做协议层，组件属性/catalog/渲染器未做（§3.2 已注明范围）。设备 `[Empty]`，无真机动作。
 - `2026-12-01T20:05+08:00` v0 初稿。证据来自 2026-12-01T18:0x 本地 SDK 实测 + 公开资料引文；
   设备不在线，无真机动作；§3 的三条建议是**设计意图**，代码未实现。
