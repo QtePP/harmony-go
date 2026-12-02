@@ -69,6 +69,38 @@
    - 要在鸿里放华为智能体入口 → `AgentFrameworkKit`。
 4. **明确不做**：不自己发明 UI 协议；不碰支付/钱包；不直接把 AGenUI 引进来（第三方，先评估 license/包体/联网，见 §4 待定）。
 
+### 3.1 第一个注册工具：选型与契约（2026-12-02 18:10 · 等陈景翀拍板即可实现）
+
+**选的标准**（4 条硬 + 1 条加分）：只读（无副作用、不碰支付）· 端侧可执行（不需网络/AGC/华为审核）·
+有回执（结果能被 CLI/真机日志复核）· 输出可脱敏（不返标题/正文/联系人）；加分：已经真机 PASS 过。
+
+**候选（从代码取证，不是凭印象）**
+
+| 能力 | 现有实现 | 只读 | 端侧 | 有回执 | 可脱敏 | 结论 |
+|---|---|---|---|---|---|---|
+| 日历（今天） | `sys_calendar_list`（`dsh-tool-system:304`）；`DEVICE-STATE.md` 已在用（`NodeHost.ets:395`） | ✅ | ✅ | ✅ | ✅ 只出计数/时段 | **建议第一个** |
+| 剪贴板 | `sys_clipboard_read`（`:355`，读前要审批 `:365`） | ✅ | ✅ | ✅ | ⚠️ 正文不能出，只出类型/长度 | 备选 |
+| 打开应用 | `sys_open_app`（`:411`） | ❌ 有副作用 | ✅ | ✅ | — | 不做第一 |
+| 触发器配置 | `sys_triggers`（`dsh-trigger-engine:364`） | ❌ 写配置 | ✅ | ✅ | — | 不做第一 |
+| 画像查询 | ontology `search`/`list` | ✅ | ✅ | ✅ | ✅ 已受受限视图约束 | 已存在，无需「注册」 |
+
+**建议：第一个 = `calendar.today`**——不是新能力，是把已真机 PASS 的日历读取收成一个**有 schema 的工具面**。
+
+- **输入**：`{date?: "YYYY-MM-DD"}`（缺省今天；非法日期 → 错误，不猜）
+- **输出（只这三样）**：`{count:int, busyHour?:0-23, unreadable?:true}`；**永不返回事件标题**
+- **三态（关键，沿用 `NodeHost.todayCalendarLabel` 的已有教训）**：`count>0` / `count==0`（真没日程）/
+  `unreadable:true`（没权限或读失败）——**不许把「读不到」写成 0**（否则卡片上「今天 0 个」是假话）
+- **脱敏归属**：与 `lib/observe.js` 的 `calendar_day_count` / `calendar_busy_hour` **同一白名单**（一处脱敏、两处复用）
+- **实现位置（建议，不擅自）**：扩 `@ohos/dsh-tool-system` 现有工具形状；**不新建第二套注册表**（§3.1 第 1 条）
+- **验收**：
+  - 离线：schema 单测（合法 / 缺省今天 / 非法日期 / 越界时段）；输出键集合**恰为** `{count, busyHour, unreadable}`；
+    `title` 一个都不出现
+  - 真机（等设备）：一次调用返回 count，且**响应 JSON 里 grep 日程标题 0 命中**；无权限时 `unreadable:true` 而不是 0
+  - 反例：关掉日历权限 → 必须 `unreadable`，不能 `count:0`
+- **与 A2UI 的关系**：这个工具的输出可以直接成为 `createSurface` 的 `dataModel`（`/count`、`/busyHour`），
+  组件只绑定 `@path`，不落标题——**第一张 A2UI surface 就用它**（等有消费者再做，见 §3.2）
+- **什么时候做**：等陈景翀拍板（第一个工具选谁；以及观测 A/B 决定它是否也走 `observe` 事件流）
+
 ---
 
 ## 4. 外部资料与待定
@@ -126,6 +158,9 @@ grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramewo
 
 ## 6. 变更历史
 
+- `2026-12-02T18:10+08:00` 新增 §3.1「第一个注册工具：选型与契约」——候选能力表（只读/端侧/回执/可脱敏，含 file:line）、
+  建议 `calendar.today`（只出 `count`/`busyHour`/`unreadable`，永不返标题）、三态语义、离线/真机验收与反例。
+  设计稿，**未实现**；等陈景翀拍板。设备 `[Empty]`，无真机动作。
 - `2026-12-02T13:10+08:00` A2UI 信封落地：`lib/a2ui.js`（v1.0 四类消息构造 + `validateMessage()`）+ `test/a2ui.test.mjs` 11 条；
   全包 98/98。只做协议层，组件属性/catalog/渲染器未做（§3.2 已注明范围）。设备 `[Empty]`，无真机动作。
 - `2026-12-01T20:05+08:00` v0 初稿。证据来自 2026-12-01T18:0x 本地 SDK 实测 + 公开资料引文；
