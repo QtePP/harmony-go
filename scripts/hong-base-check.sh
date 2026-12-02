@@ -26,7 +26,7 @@ no() { fail=$((fail + 1)); printf '  \033[31m✗\033[0m %s\n' "$1"; }
 section() { printf '\n== %s ==\n' "$1"; }
 
 section "1. 关键文件语法（node --check）"
-for file in "$ONTO/index.js" "$ONTO/lib/view.js" "$ONTO/lib/observe.js" "$ONTO/lib/sampler.js" "$ONTO/lib/a2ui.js" \
+for file in "$ONTO/index.js" "$ONTO/lib/view.js" "$ONTO/lib/observe.js" "$ONTO/lib/sampler.js" "$ONTO/lib/a2ui.js" "$ONTO/lib/surface.js" \
 	"$TOOLS/index.js" "$TOOLS/lib/calendar.js" "scripts/hong-view-check.mjs"; do
 	if node --check "$file" 2>/dev/null; then ok "$file"; else no "$file (syntax)"; fi
 done

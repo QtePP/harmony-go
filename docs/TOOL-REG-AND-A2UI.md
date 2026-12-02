@@ -63,6 +63,11 @@
    > `updateDataModel` 的 `path` 是字符串）；11 条单测锁住。**范围诚实说明**：组件属性与 catalog 校验、
    > 数据绑定 `@path` 的求值、渲染器都**没做**——那些是渲染器/具体 catalog 的事，不要把这个模块当成完整 SDK。
    > 验收：`node --test test/a2ui.test.mjs` → 11/11。
+   > **2026-12-03 02:10 生成侧补上**：`lib/surface.js surfaceFromView(operatorId, view)` —— 消费受限视图投影，
+   > 先过 `verifyProjection()`（违反白名单直接拒绝，不静默裁剪），再产 `createSurface`（**dataModel 只装白名单值**、
+   > 组件只有 `id + {"@path":"/..."}` 绑定、无任何标签/标题），最后用 `validateMessage()` 自校验。
+   > 7 条单测（合法视图 / dataModel 纯净 / 每字段一个 Text 且 id 唯一 / 空视图只绑 memoryCount /
+   > 违规视图拒绝 / 未知 operator / 确定性）。**仍未做**：catalog 校验、`@path` 求值、渲染器、消费者。
 3. **什么时候才碰系统层**（都不是底座前置）：
    - 别的应用/小艺要调鸿 → `IntentsKit`；
    - 要做表单/输入建议 → `Scenario Fusion Kit`；
@@ -169,6 +174,9 @@ grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramewo
 
 ## 6. 变更历史
 
+- `2026-12-03T02:10+08:00` **A2UI 生成侧落地**：`lib/surface.js surfaceFromView()`（受限视图 → `createSurface`，
+  先 `verifyProjection` 拒绝违规视图，再用 `validateMessage` 自校验；dataModel 只装白名单、组件只做 `@path` 绑定）+ 7 条单测。
+  合跑 ontology + tool-system 138/138，官方门 `dsh-ontology (126 通过)`。**无渲染器、无消费者**，真机未验。
 - `2026-12-02T18:20+08:00` **自决并落地**：第一个工具 = `calendar.today`（§3.1），扩 `dsh-tool-system` 现有注册表；
   新增 `lib/calendar.js` 纯投影 + 10 条红→绿单测；合跑 108/108。设备 `[Empty]`，**真机未验**（bridge 分支未跑）。
 - `2026-12-02T18:10+08:00` 新增 §3.1「第一个注册工具：选型与契约」——候选能力表（只读/端侧/回执/可脱敏，含 file:line）、

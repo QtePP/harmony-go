@@ -144,6 +144,12 @@
   旧实现按 `fact.subject === "self"` 过滤，真数据下三个白名单字段会**静默为空**（`memoryCount` 仍对，
   因为计数走 `counts.facts`）——「绿但空」。已改为 `isSelf()`（有 `subject_id` 用 id，没有则接受 `self`/`我`）。
 
+### 下游消费者（记录以免各写一套）
+
+- 投影的下游是 **A2UI 生成侧**：`lib/surface.js surfaceFromView(operatorId, view)`——先过本文件的
+  `verifyProjection()` 再产 `createSurface`，`dataModel` 只装白名单值、组件只做 `@path` 绑定
+  （见 `docs/TOOL-REG-AND-A2UI.md` §3.2）。渲染器与 catalog 仍未做。
+
 ### 相邻缺口（不在本文件范围，记录以免漏）
 
 - `calendarLabel` 会把日程标题带上桌面（`NodeHost.ets:395` → `今天 N 个，最近：<标题>`）。

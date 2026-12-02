@@ -978,3 +978,31 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      `uitest dumpLayout` 非白名单 0 命中 → 反例；真调 `calendar.today` 与 `observe` 并回读落盘。
   2. 每班开工/收工各跑一次 `bash scripts/hong-base-check.sh`（3.5s），绿了再谈新活——它现在是「离线基线」。
   3. A2UI 第一个 catalog（`HTML-COMPONENTS.md` 子集）与「观察器→受限视图派生」提案：仍排在设备验收之后。
+
+## 2026-12-03 02:10 本轮收口：A2UI 生成侧（受限视图 → createSurface）· 无真机动作
+
+> 设备 02:00 探测 = `[Empty]`。开工先跑离线基线 `scripts/hong-base-check.sh`（19 项全绿）。
+> 本轮补 A2UI 的**生成侧**：投影有了，但没有任何东西把投影变成「可直接渲染的结构化响应」。
+
+- **做了**（6 文件，一条 commit）：
+  ① 先写红测试 `test/surface.test.mjs` 7 条（缺 `lib/surface.js` → 失败）。
+  ② 新增 `lib/surface.js surfaceFromView(operatorId, view)`：
+     先过 `verifyProjection()`（**违规视图直接拒绝，不静默裁剪**）→ 产 `createSurface`：
+     `dataModel` 只装白名单值、组件只有 `root(Column)` + 每字段一个 `Text` 且 `text:{"@path":"/key"}`、
+     **无任何标签/标题**、id 唯一 → 最后用 `validateMessage()` 自校验（生成器与协议判定不一致就抛错）。
+  ③ `docs/TOOL-REG-AND-A2UI.md` §3.2 标生成侧已做（并写明仍未做：catalog/`@path` 求值/渲染器/消费者）+ §6 历史。
+  ④ `docs/RESTRICTED-VIEW.md` 加「下游消费者」段（投影 → A2UI 生成侧，别各写一套）。
+  ⑤ `scripts/hong-base-check.sh` 的 `node --check` 清单加 `lib/surface.js`（现在是 20 项）。
+- **验了**（命令 + 输出）：
+  红：`node --test test/surface.test.mjs`（缺模块）→ 失败；
+  绿：同命令 → `ℹ tests 7 / pass 7 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 138 / pass 138 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (126 通过)`；
+  离线基线 → `底座离线验收：全部通过（20 项）`。
+  **未验**：真机 0 行；**没有任何渲染器/运营位消费这些消息**——「A2UI 已接通」仍然是假话。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     真调 `calendar.today` 与 `observe` 并回读落盘。
+  2. 若要给 A2UI 找消费者：第一版 catalog 用 `HTML-COMPONENTS.md` 子集（FormKit 卡片仍走现有 ArkTS，不走 A2UI）——
+     先定「谁来渲染」，再写 catalog，否则还是无人消费的 JSON。
+  3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更提案（R4 白名单是边界，先提案不实施）。
