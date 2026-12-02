@@ -715,3 +715,25 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   改 `cardEmptySummary` 一处即可（回滚点就这一个函数）。
 - **下次**：设备回来 → `node scripts/hong-view-check.mjs`（0 才算投影对）→ `node scripts/hong-backup.mjs` → deploy →
   `uitest dumpLayout` 卡面验空态名字 + 非白名单 0 命中 → 反例；再谈 §3 的 `language` / `communication_style` 接线（要有真事实才有意义）。
+
+## 2026-12-02 13:10 本轮收口：A2UI v1.0 信封落地（`lib/a2ui.js`）· 无真机动作
+
+> 设备 13:00 探测 = `[Empty]`。C 线调研说「别自己造协议、用 Google A2UI 的 JSON」，本轮把**协议信封**那一半落成代码；
+> 组件/catalog/渲染器都不做（那是渲染器与具体 catalog 的事）。
+
+- **做了**（3 文件）：
+  ① 新增 `lib/a2ui.js`：`A2UI_VERSION="1.0"`（单一常量）+ 四个构造器
+     `createSurface` / `updateComponents` / `updateDataModel` / `deleteSurface`，以及 `validateMessage()`——
+     只校验协议层：单消息类型（多键/未知键/零键都拒）、`version` 必须 1.0、`surfaceId` 是非空无空白 token、
+     组件列表每个有 `id`+`component` 且 id 唯一、**v1.0 禁止 `theme`**、`updateDataModel.path` 必须是字符串。
+  ② 新增 `test/a2ui.test.mjs`（11 条）。
+  ③ `docs/TOOL-REG-AND-A2UI.md` §3.2 标记已落地并写明**范围诚实说明**（组件属性/catalog 校验、`@path` 求值、渲染器都没做），§6 变更历史。
+- **验了**（命令 + 输出）：
+  `node --test test/a2ui.test.mjs` → `ℹ tests 11 / pass 11 / fail 0`；
+  `node --test test/*.test.mjs` 全包 → `ℹ tests 98 / pass 98 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (98 通过)` / `全部通过（通过 15）`。
+  **未验**：真机 0 行；没有任何运营位/渲染器消费这些消息（**不许写成「A2UI 已接通」**）。
+- **下次**：
+  1. 设备回来：`node scripts/hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例。
+  2. 拍板 B → 接 `observe` 入口；拍板 A → vocab dry-run；A2UI 下一步是**第一个 surface 的 catalog**（用 `HTML-COMPONENTS.md` 的 30 组件子集），等有消费者再做。
+  3. 未拍板且无设备：把 TOOL-REG §3.1「第一个注册工具」选型落成 1 页（含 schema 与验收）。
