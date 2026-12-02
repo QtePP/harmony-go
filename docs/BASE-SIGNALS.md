@@ -104,6 +104,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `observeEvent()` 写进事件流。小时桶与去重共用 `lib/observe.js hourBucket()`（**一处定义**）。
    采样失败**静默**（best-effort，不许让 turn 失败）。事件驱动（`sys_triggers`）仍保留为后续入口。
    **明确排除**：常驻监听剪贴板（`docs/OS-INTEGRATION.md:112`「任何后台常驻监听剪贴板（耗电 + 隐私红线）」）。
+   > **2026-12-02 21:10 补**：采样决策逻辑抽到 `lib/sampler.js`（`sampleDeviceState({now,lastBucket,readDeviceState,record})`），
+   > 六个分支有单测：计数落盘 / 同小时先跳过（连文件都不读）/ 无文件 / 读不到（不写成 0）/ 未知形状 / 记录抛错不外溢且不重复刷同小时。
+   > 原来这段只在 `index.js` 里内联，**只有解析器被测过、决策逻辑没被测过**——抽出来的原因就是让它能离线验。
 4. **去重与冷却**：同 kind 同小时一条；无变化不写。
 5. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
 
@@ -130,6 +133,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-02T21:10+08:00` **采样决策可测**：抽出 `lib/sampler.js`（`sampleDeviceState`，边依赖注入）+ `test/sampler.test.mjs` 6 条
+  （同小时跳过时不读文件、无文件/读不到/未知形状/记录抛错各有 reason、坏时钟 bad_time）；
+  `index.js` 只剩薄调用。合跑 ontology + tool-system **126/126**，官方门 `dsh-ontology (116 通过)`。真机未验（采样仍要设备上跑）。
 - `2026-12-02T20:25+08:00` **采样接线**：`index.js agent/pre-step` 每小时最多一次读 `DEVICE-STATE.md` → `parseDeviceStateCalendar` → `observeEvent`；
   新增纯解析函数（5 条测试：计数/`无`/未授权/未知形状/缺行）+ `hourBucket` 导出（1 条测试）。
   observe 22 条；合跑 ontology + tool-system **120/120**。**真机未验**（采样要 App 先写 `DEVICE-STATE.md`）。

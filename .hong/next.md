@@ -841,3 +841,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      同轮看采样是否自己落盘（无需模型调用）。
   2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`（`/count`、`/busyHour`）。
   3. 若设备仍不回：把「观察器 → 受限视图派生」的白名单变更提案写好（现在行为事件只进事件流、不上卡片），等你确认边界（R4 白名单变更属边界，先提案不实施）。
+
+## 2026-12-02 21:10 本轮收口：采样决策抽出可测（`lib/sampler.js`）· 无真机动作
+
+> 设备 21:00 探测 = `[Empty]`。上一轮把采样接进 `index.js`，但**决策逻辑（同小时跳过/无文件/读不到/记录抛错）
+> 只在设备上才能验**——本轮把它抽成注入依赖的纯逻辑，6 个分支全部离线可测。
+
+- **做了**（4 文件，一条 commit）：
+  ① 先写红测试 `test/sampler.test.mjs`（缺 `lib/sampler.js` → 失败）。
+  ② 新增 `lib/sampler.js`：`sampleDeviceState({now, lastBucket, readDeviceState, record})` →
+     `{lastBucket, recorded, reason}`；reason 六态：`recorded` / `same_hour`（**连文件都不读**）/ `no_file` /
+     `unreadable` / `unknown_shape` / `record_failed` / `bad_time`。
+  ③ `index.js`：原来的内联采样体改成薄调用 `runSampling()`（读 `DEVICE-STATE.md` + `observeEvent` 都作为依赖传入）；
+     删掉不再需要的 `hourBucket`/`parseDeviceStateCalendar` 直接引用。
+  ④ `docs/BASE-SIGNALS.md`：§5.3 补说明（为什么抽出来）、§8 变更历史。
+- **验了**（命令 + 输出）：
+  红：`node --test test/sampler.test.mjs`（缺模块）→ 失败；
+  绿：同命令 → `ℹ tests 6 / pass 6 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 126 / pass 126 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (116 通过)` / `全部通过（通过 15）`；`node --check` OK。
+  **未验**：真机 0 行——设备上仍无 `DEVICE-STATE.md` 真实样本与 `events.jsonl` 落盘证据。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs` → `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     真调 `observe` 一次并回读 `events.jsonl`；再跑两轮看是否「同小时只一条」。
+  2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
+  3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更**提案**（R4 白名单是边界，先提案不实施）。
