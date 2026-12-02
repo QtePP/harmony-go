@@ -275,6 +275,11 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
 7. **平板现在停在「重启后需要输入密码」的锁屏**（`6MFGK26527000022`，11-30 夜里重启过）。
    没有密码我不解锁、也不试猜。**你输一次密码解锁**，我就能 `node scripts/hong-backup.mjs` 拉 12-01 的 ontology
    并复验「是不是仍 1 条」；不解锁时本轮只能查到 11-30 00:08 的备份（见上面「底座调研」）。
+8. **行为特征放哪（2026-12-02 04:20 新增，见 `docs/BASE-SIGNALS.md` §7）**：端侧能观测日历/剪贴板/打开应用/触发器，
+   但 ontology 的 23 个谓词里**没有装「时空连续行为特征」的槽位**。选 A（扩谓词进 fact 图）还是 B（独立 `behavior/events.jsonl`，不进 prompt）？
+   我的建议：B 起步。**这条改的是底座的数据模型，等你拍板，我不擅自改 vocab。**
+9. **被动观测的触发方式**：用现有 `sys_triggers`（事件驱动）还是 App 启动/回前台采样一次？明确不做常驻监听（`OS-INTEGRATION.md:112`）。
+10. **第一个观测 kind 选谁**：建议 `calendar_day_count`（只出计数、已脱敏、数据现成、能立刻验证「候选能长出来」）。
 
 ## 循环（以后每次都这样）
 
@@ -542,3 +547,118 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      `bash scripts/deploy.sh <serial>`；`uitest dumpLayout` 里 grep 非白名单字段应 0 命中。
   3. 反例：把 `operator-view.json` 的 `memoryCount` 改 999 → 卡片数字跟变（证明真读它）→ 改回。
   4. Mate 90（`9CY0226920012881`）旧库 v2 不能直接 deploy（v2→v3 重建库会清 3 条 demo fact），要动先问陈景翀。
+
+## 2026-12-02 00:10 本轮收口：投影端到端单测——抓到一个「绿但空」的真 bug
+
+> 设备 00:00 探测 = `[无设备]`。按「设备断开时」清单 #2 继续补测试，这次补的是**真实 store 形状**那一段。
+
+- **做了**（3 文件）：
+  ① 新增 `test/view-store.test.mjs`（5 条）：真实 store（`:memory:`）→ `overview()/liveFacts()` → `operatorViewJson()` → `JSON.parse`，
+     断言 3 白名单字段 + memoryCount、proposed 不进、单值取代跟随、别人事实不冒充 self。
+  ② **修 bug**：`lib/view.js` 加 `isSelf()`——`publicFact.subject` 是实体**名字**「我」，id 在 `subject_id`；
+     旧实现按 `fact.subject === "self"` 过滤，**真数据下 name/language/communicationStyle 会静默为空**（只出 `{"memoryCount":N}`）。
+     红证据：拿 `HEAD` 版 view.js 跑同样数据 → `{"memoryCount":2}`（name/language 丢）。
+  ③ `docs/RESTRICTED-VIEW.md`：§6 补 isSelf 说明、新增 §7.5、状态行/§10 同步。
+- **验了**：
+  `node --test test/view-store.test.mjs` → `ℹ tests 5 / pass 5 / fail 0`；
+  `node --test test/*.test.mjs` 全包 → `ℹ tests 76 / pass 76 / fail 0`；
+  红证据（改前）：`node --input-type=module -e '… import "/tmp/view-old.mjs" …'` → `旧实现产出: {"memoryCount":2}`。
+  **未验**：真机 0 行；这个 bug 不部署就看不见——但它在**写端**（index.js 用 liveFacts 喂 operatorView），
+  所以不修的话卡片会「记住 N 件」正常、name/language 永远空。
+- **下次**：
+  1. 设备回来：`node scripts/hong-backup.mjs` → `hdc shell cat .../ontology/operator-view.json` 看投影**有没有 name/language**
+     （这一步现在能区分新旧：旧形状只有 memoryCount）。
+  2. 反例：删掉 operator-view.json → 卡片「记住」掉 0（失败关闭），恢复后又回来。
+  3. 其余同上一轮：staging 同步 → arkts → deploy → `uitest dumpLayout` grep 非白名单字段 0 命中；Mate 90 旧库先问。
+
+## 2026-12-02 02:10 本轮收口：离线验收复核——官方门 + 写/读路径一致性 + 同类错审计
+
+> 设备 02:00 探测 = `[无设备]`。本轮不写新功能，补的是「离线能验的都验掉」：官方门有没有重新测到新代码、
+> 写端和读端是不是同一个文件、还有没有第二处「名字当 id 用」。
+
+- **做了**：
+  ① 官方门复核（防假绿）：`node scripts/assemble-payload.mjs --skip-install --skip-pack`（0.7s，只 stage 不打包、不碰 zip）
+     → 确认 staging 里有新代码（`grep -c isSelf .build/payload/.../lib/view.js` = 2）→ `bash scripts/test.sh unit`。
+  ② 写/读路径一致性（读数三查）：写端 `index.js:417 join(harnessHome(),"ontology")` + `harnessHome`=`DSH_HOME`（`:81-85`）；
+     `NodeHost.ets:181 DSH_HOME: dshHome` / `:106 dshHome = ${context.filesDir}/dsh-home`；
+     读端 `WidgetState.ets:260 ${context.filesDir}/dsh-home/ontology/operator-view.json` → **同一路径** ✅。
+  ③ 同类错审计：`lib/*.js` 的 `"self"` 字面量只在 auto-capture（候选形状）/ metrics（search 输入，内部 findEntity 解析）/
+     store（resolveEntity kind）/ vocab（entity kind）/ view（isSelf）——**没有第二处把 `publicFact.subject`（「我」）当 id 比较**。
+- **验了（命令 + 输出）**：
+  `bash scripts/test.sh unit` → `✓ dsh-ontology (76 通过)` … `全部通过（通过 15）`；
+  staging 同步后门里真的跑的是新代码（76 条 = 原 71 + view-store 5）；`grep -c isSelf` staging = 2。
+  **未验**：真机 0 行（`[Empty]`）；部署后才有 `operator-view.json` 落盘样本。
+- **下次**：
+  1. 设备回来：`node scripts/hong-backup.mjs` → `hdc shell cat .../ontology/operator-view.json`（看有没有 name/language；旧形状只有 memoryCount）。
+  2. `bash scripts/deploy.sh <serial>` → `uitest dumpLayout` 非白名单字段 0 命中；反例：删 `operator-view.json` → 卡片「记住」掉 0。
+  3. 若仍无设备：下一件离线活 = **B 线的「确认吞吐」设计**（proposed 现在是死胡同；但改 prompt 注入会影响模型行为，
+     先写进文档等陈景翀拍板，不擅自改注入）——或按 `docs/TOOL-REG-AND-A2UI.md` §3 起草「第一个注册工具」的选型。
+
+## 2026-12-02 04:20 本轮收口：设计稿 `docs/BASE-SIGNALS.md`（时空连续行为特征放哪）· 无真机动作
+
+> 设备 04:00 探测 = `[无设备]`。本轮做的是 B 线最大的缺口：「时空连续行为特征 = 0」不是缺观察器，
+> 是**数据模型里没有它的槽位**——先把选择摆清楚，等陈景翀拍板，不擅自改 vocab。
+
+- **做了**（1 文件 + 两处 next.md）：新建 `docs/BASE-SIGNALS.md` v0——
+  ① 端侧**已经能观测**的四类信号（日历 `dsh-tool-system:304`、剪贴板 `:355`（读前审批 `:365`）、
+  打开应用 `:411`、触发器 `dsh-trigger-engine:364`；快照 `NodeHost.ets:395-400`），全部有 file:line；
+  ② **关键发现**：`vocab.js` 的 23 个谓词全是静态画像，**没有 routine/habit/schedule/location 槽位**，
+  所以「行为特征」落不进 fact 图——两条路 A（扩谓词，牵动 pinned/注入/迁移/受限视图）或 B（独立
+  `behavior/events.jsonl`，只出脱敏派生、不进 prompt）；推荐 B 起步；
+  ③ 两路都缺 `observe` 入口（ontology 只有 `remember`/`propose`，`store.js:485/584`）；
+  ④ 隐私闸门（R3 只 proposed、R4 标题/正文/联系人永不入）+ 验收（离线纯函数单测 + 真机 pending，
+  **测试 shape 必须等于生产 shape**）+ 3 条待拍板（已同时写进 `需要陈景翀拍板` 第 8–10 条）。
+- **验了**：本轮无代码、无真机，**没有可跑的命令**——只核了引用（工具行号、`OS-INTEGRATION.md:112`
+  的「不常驻监听剪贴板」、`vocab.js` 谓词表）。这是设计稿，**不许当成「行为特征已实现」**。
+- **下次**：
+  1. 设备回来：先按 `RESTRICTED-VIEW` 的真机四步（backup → cat operator-view.json → deploy → dumpLayout + 反例）。
+  2. 若陈景翀拍板 B：实现 `lib/observe.js`（纯映射，`kind` 白名单在代码里）+ 单测（输入用真实工具返回形状）+ `observe` 入口；
+     拍板 A 则先写 vocab 变更的 dry-run 与代价清单。
+  3. 若仍无设备且未拍板：把 `docs/TOOL-REG-AND-A2UI.md` §3 的「第一个注册工具」选型落成 1 页，或补「确认吞吐」设计稿（只写不改注入）。
+
+## 2026-12-02 06:12 本轮收口：观测契约落地（`lib/observe.js`）· 无真机动作
+
+> 设备 06:00 探测 = `[无设备]`。B 线的存储选择（A 扩谓词 / B 独立事件流）还等你拍板，
+> 但**两条路都要用的那一半不依赖这个选择**——先把「什么算一次合法观测」写成代码。
+
+- **做了**（3 文件）：
+  ① 新增 `lib/observe.js`：`normalizeObservation()` 把一次端侧观测收敛成
+     `{v:1, kind, value, ref, source:"system", status:"proposed"}`；`kind` 白名单冻结在代码里（4 个：
+     `calendar_day_count` / `calendar_busy_hour` / `clipboard_kind` / `device_unlock_hour`）；
+     `value` 只收有界整数或封闭枚举；**`ref` 缺失/超 120 字 → 作废**（没证据坐标不算观测）；
+     传进来的 `title`/`body`/`contact` 一律丢弃；`rejectionOf()` 给丢弃原因码。
+  ② 新增 `test/observe.test.mjs`（10 条）：越界/非整数/非枚举/无 ref/坏 ts 全 null；`title`/`body`/`contact` 不出现在序列化结果里；
+     恒 `proposed+system`（R3：观测永不写成 asserted）。
+  ③ `docs/BASE-SIGNALS.md`：§0 第 4 条、§5 第 1 条、§6 离线验收、§8 变更历史同步（**存储与 fact 映射仍未实现**，等拍板）。
+- **验了**（命令 + 输出）：
+  `node --test test/observe.test.mjs` → `ℹ tests 10 / pass 10 / fail 0`；
+  `node --test test/*.test.mjs` 全包 → `ℹ tests 86 / pass 86 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (86 通过)` / `全部通过（通过 15）`。
+  **未验**：真机 0 行；`observe` 入口与存储映射未实现（不许把契约当成「行为特征已接通」）。
+- **下次**：
+  1. 设备回来先做受限视图真机四步（backup → cat `operator-view.json` → deploy → `uitest dumpLayout` + 失败关闭反例）。
+  2. 若拍板 B：接 `observe` 入口（`propose` + `sourceKind:"system"` + `sourceRef:"observation:<kind>:<ts>"`）+ 去重冷却；
+     拍板 A：先出 vocab dry-run 与代价清单。
+  3. 若仍无设备且未拍板：把 `docs/TOOL-REG-AND-A2UI.md` §3「第一个注册工具」选型落成 1 页。
+
+## 2026-12-02 08:50 本轮收口：投影自检脚本 `scripts/hong-view-check.mjs` · 无真机动作
+
+> 设备 08:00 探测 = `[无设备]`。把「设备回来时怎么判受限视图对不对」从 4 条手工命令固化成一条命令，
+> **判据在脚本里，不在我脑子里**（`docs/RESTRICTED-VIEW.md` §3 白名单逐字一致）。
+
+- **做了**（1 新脚本 + 文档）：
+  ① `scripts/hong-view-check.mjs`：自动找设备 → `hdc file recv` 投影 → 断言
+     键集合 ⊆ {`memoryCount`,`name`,`language`,`communicationStyle`}、`facts`/`pinned`/`pending`/`deleted`/`counts` 一个不许出现、
+     `memoryCount` 非负整数、`name` ≤8 字、`language`/`style` 封闭枚举；退出码 `0`=PASS / `1`=FAIL（带原因码）/ `2`=未验（无设备/无文件）。
+     另有 `--file <path>` 供离线自测。
+  ② `docs/RESTRICTED-VIEW.md` 新增 §7.7（用法 + 7 个分支的实测表）+ §8 C 行为改成先跑脚本 + §10 变更历史。
+- **验了**（7 个离线分支，2026-12-02T08:50）：
+  合法投影 → `PASS` / exit 0；含 `facts`+`pinned` → `forbidden_key:facts, forbidden_key:pinned` / exit 1；
+  老形状 `{"counts":{"facts":1}}` → `forbidden_key:counts, memoryCount_not_non_negative_int` / exit 1；
+  `{"memoryCount":"3"}` → `memoryCount_not_non_negative_int` / exit 1；`name` 10 字 → `name_too_long` / exit 1；
+  `{"note":…}` → `unexpected_key:note` / exit 1；文件不存在 & 无设备 → `未验 …` / exit 2。
+  **未验**：脚本的**设备分支一次都没跑过**（`[Empty]`）——真机第一次跑必须看到 `设备：<SN>` 和 `投影：…`，否则就是未验。
+- **下次**：
+  1. 设备回来：`node scripts/hong-view-check.mjs`（先判投影）→ `node scripts/hong-backup.mjs` → deploy →
+     `uitest dumpLayout` 非白名单 0 命中 → 反例（删投影 → 卡片记 0）。
+  2. 拍板 B → 接 `observe` 入口；拍板 A → vocab dry-run；未拍板 → TOOL-REG §3 选型页。
