@@ -815,3 +815,29 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      再真调一次 `observe(kind=calendar_day_count, ref=calendar:<day>)`，回读 `behavior/events.jsonl` 确认落盘 + 同小时第二条被跳过。
   2. 首个观测数据源接上：把 `calendar.today` 的输出（`count`/`busyHour`）在启动采样点写成 `observe`（1 行代码级接线，等设备一起验）。
   3. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
+
+## 2026-12-02 20:25 本轮收口：行为采样接线（DEVICE-STATE → observe）· 无真机动作
+
+> 设备 20:00 探测 = `[Empty]`。上一轮自决「触发 = 事件驱动 + 启动/每轮采样」，本轮把采样接上：
+> **不再指望模型自觉调 observe**——`agent/pre-step` 每小时自动采一次。
+
+- **做了**（5 文件，一条 commit）：
+  ① 先写红测试：`test/observe.test.mjs` +5（`parseDeviceStateCalendar`）→ 缺函数失败。
+  ② `lib/observe.js`：新增 `parseDeviceStateCalendar(text, now)`——读 App 写的 `DEVICE-STATE.md`
+     `- 今天的日程：N 个，最近：<标题>（HH:MM）` 行；`无` → count 0；`（未授权…`/`（读不到…` → `reason:"unreadable"`；
+     未知形状 → `unknown_shape`；缺行 → `no_line`；**标题只解析到丢弃为止**。另导出 `hourBucket()`（采样与去重共用一处定义）。
+  ③ `index.js`：`agent/pre-step` 里加 `sampleDeviceState()`——**每小时最多一次**（`hourBucket` 节流），
+     读 `workspaceRoot()/DEVICE-STATE.md` → 解析 → `observeEvent`（`calendar_day_count`）；失败**静默**（不许让 turn 失败）。
+  ④ `docs/BASE-SIGNALS.md`：§5 第 3 条标已接线、§8 变更历史。
+- **验了**（命令 + 输出）：
+  红：`node --test test/observe.test.mjs`（缺 `parseDeviceStateCalendar`）→ 失败；
+  绿：同命令 → `ℹ tests 22 / pass 22 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 120 / pass 120 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (110 通过)` / `全部通过（通过 15）`；`node --check` 两个文件都 OK。
+  **未验**：真机 0 行——采样依赖 App 先写 `DEVICE-STATE.md`，且 `events.jsonl` 仍无真实样本；「每小时一次」要设备上跑两轮才看得见。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs` → `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     再真调一次 `observe(kind=calendar_day_count, ref=calendar:<day>)`，回读 `behavior/events.jsonl` 确认落盘 + 同小时第二条被跳过；
+     同轮看采样是否自己落盘（无需模型调用）。
+  2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`（`/count`、`/busyHour`）。
+  3. 若设备仍不回：把「观察器 → 受限视图派生」的白名单变更提案写好（现在行为事件只进事件流、不上卡片），等你确认边界（R4 白名单变更属边界，先提案不实施）。

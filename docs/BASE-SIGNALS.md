@@ -98,10 +98,11 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    **它不写 fact**——行为留在事件流里（数据模型 B，已自决）；**同 kind 同本地小时最多一条**（`shouldRecord`）；
    非法观测返回原因码（`unknown_kind` / `value_not_in_enum` / `missing_ref` / …），不猜。
    > 修正了本节早先的写法：「内部走 `propose`」是 A 路线的做法；B 路线下观测**不进 fact 图**，只进事件流。
-3. **被动触发从哪来（已自决：事件驱动 + 启动采样；不做常驻监听）**：
-3. **被动触发从哪来**（需拍板）：
-   - 用现有 `sys_triggers` 规则（事件驱动，最省电，且真机 PASS 过）；
-   - 还是 App 启动/回前台时采样一次（`DEVICE-STATE.md` 已经是这个模式）。
+3. **被动触发——已接线（2026-12-02 20:25，自决：事件驱动 + 启动/每轮采样）**：
+   `agent/pre-step` 里**每小时最多采样一次**：读 App 写的 `DEVICE-STATE.md` 日程行 →
+   `parseDeviceStateCalendar()`（纯函数，标题只解析到丢弃为止；`无`→0、`（未授权/读不到）`→ 不给 `count`）→
+   `observeEvent()` 写进事件流。小时桶与去重共用 `lib/observe.js hourBucket()`（**一处定义**）。
+   采样失败**静默**（best-effort，不许让 turn 失败）。事件驱动（`sys_triggers`）仍保留为后续入口。
    **明确排除**：常驻监听剪贴板（`docs/OS-INTEGRATION.md:112`「任何后台常驻监听剪贴板（耗电 + 隐私红线）」）。
 4. **去重与冷却**：同 kind 同小时一条；无变化不写。
 5. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
@@ -129,6 +130,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-02T20:25+08:00` **采样接线**：`index.js agent/pre-step` 每小时最多一次读 `DEVICE-STATE.md` → `parseDeviceStateCalendar` → `observeEvent`；
+  新增纯解析函数（5 条测试：计数/`无`/未授权/未知形状/缺行）+ `hourBucket` 导出（1 条测试）。
+  observe 22 条；合跑 ontology + tool-system **120/120**。**真机未验**（采样要 App 先写 `DEVICE-STATE.md`）。
 - `2026-12-02T19:10+08:00` **`observe` 入口落地**：ontology 工具新增 `action="observe"` → 追加
   `<dsh-home>/behavior/events.jsonl`（不写 fact）；`shouldRecord()` 实现「同 kind 同小时一条」；
   `coerceObservationValue()` 处理工具参数的字符串数字（只认 `^-?\d+$`，其余交给校验拒绝）。
