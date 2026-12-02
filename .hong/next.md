@@ -1031,3 +1031,22 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      真调 `calendar.today` 与 `observe`；回读 `behavior/events.jsonl` **与** `behavior/last-sample.json`（后者能区分「没跑」和「跑了没数据」）。
   2. A2UI 消费者：先定「谁来渲染」（FormKit 卡片仍走 ArkTS 不走 A2UI），再写 catalog。
   3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更提案（R4 白名单是边界，先提案不实施）。
+
+## 2026-12-03 06:12 本轮收口：一页状态页 `docs/BASE-STATUS.md` · 无真机动作
+
+> 设备 06:00 探测 = `[Empty]`（约 50h）；开工基线 21 项全绿。
+> 这线已经攒了三份契约文档 + 一个基线脚本，缺一个「一眼看全」的入口——本轮补它，不补新机制。
+
+- **做了**（2 文件，一条 commit）：新增 `docs/BASE-STATUS.md`——分层表（统一底座画像/行为特征/受限视图/工具注册/A2UI/运营位），
+  每层写「代码在哪(file:line) / 离线证据(每文件测试数) / 真机状态 / 缺口」；**明确写「离线绿能证明什么、不能证明什么」**；
+  设备回来四步命令 + 三个必须验的第三态；提交索引（12-01 起 15 个 hash）；未做/等谁表。
+  每条声明都回读过（`index.js:183` 写投影、`WidgetState.ets:267` 读投影、`calendar.today` 注册、基线 21 项、每文件测试数）。
+- **验了**（命令 + 输出）：
+  `bash scripts/hong-base-check.sh` → `底座离线验收：全部通过（21 项）`；
+  回读：`sed -n '183p' index.js` = 写投影行；`sed -n '267p' WidgetState.ets` = 读投影行；
+  `node --test` 合计 **139**（ontology 127 + tool-system 12）；`hong-view-check --file /dev/null` → `FAIL … not_json`（判据活着）。
+  **未验**：真机 0 行——这一页里凡是写「真机 ❌」的，一律没验过。
+- **下次**：
+  1. 设备回来照 `docs/BASE-STATUS.md` §3 四步跑，逐条把 ❌ 变 ✅ 或写明第三态。
+  2. 设备仍不回：A2UI 消费者/渲染器要先定「谁来渲染」；行为→受限视图派生属 R4 边界，先提案不实施。
+  3. 每班开工/收工仍跑基线 21 项；**改完文档要回读 grep**（04:20 踩过「补丁 print 了没落盘」的坑）。

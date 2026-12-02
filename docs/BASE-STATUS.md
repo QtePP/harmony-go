@@ -1,0 +1,67 @@
+# BASE-STATUS.md — 鸿·中台底座：现在有什么、证据、还缺什么
+
+> 2026-12-03T06:10+08:00 · 状态页（不是新机制）· 维护：鸿 · 中台底座线（`session-231b2bc4`）
+> **所有「有」都附可复跑的证据；离线绿 ≠ 真机验**——这一页把两者分开写，别把单测当验收。
+> 一条命令复核离线状态：`bash scripts/hong-base-check.sh`（当前 21 项 / 约 3.5s，全绿）。
+
+## 0. 一句话
+
+陈景翀 2026-12-01 定的五层里，**受限视图、行为事件流、第一个业务工具、A2UI 生成侧**离线都有代码 + 单测；
+**这四样没有一样经过真机验证**（设备 `hdc list targets` = `[Empty]`，约 50h 不在线）。
+运营位呈现（FormKit 卡片）不在这条线（卡片线维护，历史 5 件真机 PASS）。**支付/钱包只设计不接（红线）。**
+
+## 1. 分层状态
+
+| 层（架构原话） | 代码在哪 | 离线证据（当前） | 真机 | 缺口 |
+|---|---|---|---|---|
+| 统一底座：一份隐私数据 | `ontology.db` + `auto-capture` 抽取 + `ontology` 工具写入 | 端侧 ontology 全包 **127** 条通过（官方门） | ❌ 设备上仍约 1 条 fact（11-30 备份；今日未复验） | 事实增长要真实使用 + 设备 |
+| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策）+ `lib/a2ui.js` 无关 | observe **22** / sampler **7** | ❌ `events.jsonl` 无真实样本 | 数据要设备上跑出来；聚合/派生未做 |
+| 受限视图 | `lib/view.js`（`operatorView` / `operatorContract` / `verifyProjection`） | view **18** / view-store **5**；`hong-view-check` 三码（0/1/2）自测通过 | ❌ | 落盘样本、`dumpLayout` 非白名单 0 命中、失败关闭反例 |
+| 工具注册 | `dsh-tool-system` 注册 `calendar.today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | ❌ | `callBridge` 真调用、真权限拒绝 |
+| A2UI（生成可直接渲染） | `lib/a2ui.js`（v1.0 信封 + `validateMessage`）；`lib/surface.js`（`surfaceFromView` 消费受限视图） | a2ui **11** / surface **7** | ❌ | **无渲染器、无消费者、无 catalog**——「已接通」是假话 |
+| 运营位（FormKit 卡片） | 不在这条线；卡片读 `operator-view.json`（`WidgetState.ets:267`，失败关闭不回落） | arkts 88 文件通过（编译级） | 卡片历史 5 件真机 PASS；本线改动的新读数未真机验 | 真机 |
+
+**两端接线坐标（可复核）**：写端 `index.js:183` `writeAtomic(join(dataDir,"operator-view.json"), operatorViewJson(...))`；
+读端 `WidgetState.ets:267` 读同一路径的扁平 `memoryCount`/`name`。路径一致性由 Kernel `9d10585` 核正过：`dataDir = <dsh-home>/ontology`。
+
+## 2. 离线「绿」能证明什么、不能证明什么
+
+- **能证明**：契约在代码里不可配置（白名单/枚举/kind 表）；字段名与真实数据形状对齐（`view-store` 抓过一次「名字当 id」）；
+  失败方向是关闭的（投影缺失 → 卡片 0，不回落全量快照）；协议消息能自校验；**接线真的写了**（6 条 grep）。
+- **不能证明**：设备上文件真的落盘、权限拒绝真的走到第三态、卡片上真的没有非白名单字段、
+  `calendar.today` 的 `callBridge` 真的通、采样真的每小时只跑一次。**这些只有真机日志能证明。**
+
+## 3. 设备回来第一步（按序，缺一条不算）
+
+```bash
+cd /Users/apple/dshharmony
+# 1) 投影：0 才算对（1=违反白名单；2=未验/文件没落盘）
+node scripts/hong-view-check.mjs
+# 2) 拉 db 复核 fact 数 + 证据
+node scripts/hong-backup.mjs
+# 3) staging 同步 → arkts 门 → 部署
+node scripts/assemble-payload.mjs --skip-install --skip-pack && bash scripts/test.sh arkts
+bash scripts/deploy.sh <serial>
+# 4) 卡面：非白名单字段 grep 应为 0；空态应称呼用户（槽位 2）
+hdc -t <serial> shell "uitest dumpLayout -p /data/local/tmp/layout.json"
+```
+然后必须验的三个「第三态」：① 删掉 `operator-view.json` → 卡片「记住」掉 0（失败关闭）；
+② 关日历权限 → `calendar.today` 返回 `unreadable:true` 而**不是** `count:0`；
+③ 看 `behavior/last-sample.json` 的 `reason` 能区分「采样没跑」（`no_file`）与「跑了没数据」（`recorded:true`）。
+
+## 4. 这条线的提交索引（倒序，12-01 起）
+
+`2780bf2` 采样静默可查文档补正 · `0cbe4d0` last-sample.json · `8b8ce75` A2UI 生成侧 ·
+`81189cb` 离线验收一条命令 · `d1cea14` bridge 映射可测 · `8b4a13b` 判定规则单一来源 ·
+`4c18a67` 采样决策可测 · `fdeeea6` 采样接线 · `90bf696` observe 入口 · `8ee6335` calendar.today ·
+`f60ce53` A2UI 信封 · `6ea8369` 投影自检脚本 · `4abc5e4` 观测契约 · `570b9f2` 白名单单一来源（含卡片槽位 2 `8679c07`）
+
+## 5. 未做 / 等谁
+
+| 事项 | 状态 | 等谁 |
+|---|---|---|
+| 渲染器 + 第一版 catalog | 未做 | 先定「谁来渲染」（FormKit 卡片仍走 ArkTS，不走 A2UI） |
+| 行为事件 → 受限视图派生 | 未做 | 白名单变更是**边界**（R4），先提案再实施 |
+| 全部真机验证 | 未做 | 设备 |
+
+> 本页不是承诺清单：只写「有证据的」和「明确没有的」。新增一条之前，先问它能不能被一条命令复核。
