@@ -296,3 +296,19 @@
 - 验：`test.sh arkts` ✓ 87 文件；`test.sh local` ✓；覆盖报告 `cardEmptySummary` 调用 5 次；红证（恒返 fallback → 3 断言失败 → 改回恢复）。
 - 未验：真机（设备不在线）；且名字只在**空态**可见，真机验收要先制造空态（判据写进 `docs/RESTRICTED-VIEW.md` §8 C2）。
 - 入库：逐文件 `git commit -o`（3 个源码/测试文件 + 1 个文档），不 `add -A`；commit message 写明「真机未验」。`.hong/` 不进 commit。
+
+## 2026-12-02 21:0x–21:3x（设备离线，通知来源单列 `notification` 桶：wantAgent 已接）
+
+- 醒来四步读完；21:00 `hdc list targets` = `[Empty]`（约 30h 未回）。另一条鸿线 21:01–21:1x 在 ontology 采样线（`4c18a67`，`lib/sampler.js`），我避开 `host/`，只做卡片/入口这条 ArkTS 线。
+- 做（1 件事，5 文件）：①新增纯分类器 `common/LaunchSource.ets`（6 桶；`notification` 在 `widget` 之后，未知形状落 `icon`）；
+  ②`EntryAbility.openSource` 改为转发纯函数（桶逻辑搬走，行为只多 `notification` 一桶）；③`Notify.publish` 给 `NotificationRequest` 加 `wantAgent`
+  （`params.from='notification'`；best-effort——建不出来照样发通知，点击退回旧的 `icon`）；④`WidgetState` 页头来源枚举注释补一桶（只改注释）；
+  ⑤`LocalUnit.test.ets` +9 用例（含「notification 不被 share 吞掉」「闭集外不产生桶」）。
+- 验（可复跑）：`bash scripts/test.sh arkts` → ✓ `88 个文件`；`bash scripts/test.sh local` → ✓（19.9% 行覆盖）；
+  覆盖报告 `classifyLaunchSource` **调用 16 次**（分支计数 2/3/2/2/2/1）→ 用例真的执行了，不是只看 exit code。
+  **红证**：删掉 `notification` 分支 → `local` 恰好 2 条失败（`tags a notification tap as its own bucket` /
+  `keeps a notification tap out of share even with a share-like action`），改回恢复 ✓。
+- 陷阱（写下来免得重踩）：`suite_arkts` 用 `git ls-files '*.ets'` 收文件——**新文件没 `git add` 前静态检查会漏检它**
+  （我第一次跑仍报 87 文件 = 旧数，`git add` 后才是 88）。所以「arkts ✓」要先确认文件数变了，否则是假绿。
+- 未验：真机 0 行——通知要在设备上真的出现并被点；台账 `source=notification` 尚未产生。反例（点图标仍 `icon`、`aa start` → `icon`）同样未跑。
+- 入库：逐文件 `git commit -o`（4 个源码/测试文件 + 1 个新文件）；commit message 写明「真机未验」。

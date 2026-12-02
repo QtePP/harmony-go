@@ -1,4 +1,4 @@
-import { common } from '@kit.AbilityKit'
+import { common, wantAgent, WantAgent } from '@kit.AbilityKit'
 import { notificationManager } from '@kit.NotificationKit'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
@@ -36,6 +36,17 @@ export class Notify {
    *  ability (which is not a UI component) can write it without importing
    *  the UI framework's storage. */
   private static fg: boolean = true
+  /**
+   * The tap target, built once. Before 2026-12-02 the published notification
+   * carried no WantAgent at all, so tapping it launched the app with a want
+   * byte-identical to the launcher icon — the metrics ledger could not tell a
+   * notification tap from a deliberate icon tap (`source=icon` on both). The
+   * only thing this agent adds is `params.from = 'notification'`, which
+   * `common/LaunchSource.ets` reads. Null until built; stays null if building
+   * fails, and that is fine: the notification is still posted and the tap
+   * falls into `icon` exactly as before.
+   */
+  private static tap: WantAgent | null = null
 
   static attach(context: common.UIAbilityContext): void {
     Notify.context = context
@@ -120,6 +131,40 @@ export class Notify {
     await Notify.publish('本轮出错', text)
   }
 
+  /**
+   * The tap target for the notification, or null when it cannot be built.
+   *
+   * Why it exists: a notification tap must be countable as its own source in
+   * `WidgetState.recordOpen()`, otherwise the "card open share" denominator
+   * silently mixes icon taps and notification taps. The WantAgent starts this
+   * same ability with `params.from = 'notification'`; `LaunchSource` reads the
+   * tag. Best-effort by design — a notification that cannot carry the tag is
+   * still worth posting, so failure returns null instead of throwing.
+   */
+  private static async tapAgent(context: common.UIAbilityContext): Promise<WantAgent | null> {
+    if (Notify.tap !== null) {
+      return Notify.tap
+    }
+    try {
+      const info = context.abilityInfo
+      Notify.tap = await wantAgent.getWantAgent({
+        wants: [{
+          bundleName: info.bundleName,
+          abilityName: info.name,
+          parameters: { 'from': 'notification' }
+        }],
+        actionType: wantAgent.OperationType.START_ABILITY,
+        requestCode: NOTIFY_ID,
+        actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+      })
+      return Notify.tap
+    } catch (error) {
+      const failure = error as BusinessError
+      hilog.warn(DOMAIN, 'Notify', 'wantAgent failed, tap will count as icon: %{public}s', failure.message)
+      return null
+    }
+  }
+
   private static async publish(title: string, text: string): Promise<void> {
     const context = Notify.context
     if (context === null) {
@@ -147,6 +192,10 @@ export class Notify {
             text: clip(text, 300)
           }
         }
+      }
+      const tap = await Notify.tapAgent(context)
+      if (tap !== null) {
+        request.wantAgent = tap
       }
       await notificationManager.publish(request)
       hilog.info(DOMAIN, 'Notify', 'published id=%{public}d', NOTIFY_ID)

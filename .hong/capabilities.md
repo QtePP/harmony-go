@@ -68,9 +68,10 @@
   入库 `965b8e0`，证据 `.hong/evidence/card-metrics-7d-20261130/`。
   **仍不完整**：真台账仅 ~1.5 天 → 窗口 == 全量、排除 0 → **口径已接、窗口未被真数据区分（不是 PASS）**；
   约 12-06 后台账自然跨 7 天再判过滤（窗口数必须 < 全量）。页与脚本必须同口径（D-010）。
-- **（下一个候选）通知来源单列 `notification` 桶（加 wantAgent）**：价值是分母更干净；判据 = 点通知落 `notification`、
-  点图标仍落 `icon`。前置：App 后台跑完一轮能看到通知并点它；做不出就只写「wantAgent 已接、真机未验」。
-  代码位置：`common/Notify.ets:141`（NotificationRequest 无 wantAgent）+ `EntryAbility.openSource():109`。
+- **（2026-12-02 21:3x 已接代码，真机未验）通知来源单列 `notification` 桶（wantAgent）**：判据 = 点通知落 `notification`、
+  点图标仍落 `icon`、`aa start` → `icon`。落地：`common/Notify.ets` 的 `publish` 给 `NotificationRequest` 加 `wantAgent`
+  （`params.from='notification'`，建失败不阻塞通知）；桶逻辑抽到 `common/LaunchSource.ets`（纯函数，host 侧全分支可测）；
+  `EntryAbility.openSource` 只转发。**未验**：设备上通知出现/点击这一段（设备 `[Empty]`）；做不出就只写「wantAgent 已接、真机未验」。
 - 卡片「数据新鲜度」：App 被系统挂起后卡片会挂着旧结论，用户看不出过期。**但静态卡片不会自己刷新**
   （`updateEnabled:false` 是有意设计），所以「过期标记」只能在下次推送时算——不能自己变。要做先想清楚它到底改变什么。
 

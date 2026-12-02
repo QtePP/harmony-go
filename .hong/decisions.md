@@ -124,3 +124,17 @@
   **红证**：改回 fail-open → 4 断言失败；**真机** `uitest dumpLayout` grep 标题 0 命中 —— 本轮**未验**（设备离线），不许写 PASS。
 - 重新考虑：陈景翀若要「几点」或脱敏标题，改 `calendarCardLabel` 输出一处 + 用例即可（回滚点就是这一个函数）；
   若他要求卡面恢复原文，则必须在 `docs/RESTRICTED-VIEW.md` 里显式把日历行列为高敏例外并写理由。
+
+**D-013 · 通知点击自成一桶：wantAgent 携带 `from='notification'`，分类器抽成纯模块（2026-12-02 21:3x）**
+- 背景：`Notify.publish` 的 `NotificationRequest` 没有 `wantAgent` → 点通知拿到的 want 与点图标一模一样，两者都落 `icon`；
+  「全部打开」分母里混着通知点击，卡片打开占比说不清（`capabilities.md` §3.3「PASS 但不完整」第 ① 条、D-007 已知边界）。
+- 决定：① `Notify.publish` 加 `wantAgent`（`START_ABILITY`、`requestCode = NOTIFY_ID`、`UPDATE_PRESENT_FLAG`），
+  唯一作用是给 want 打 `params.from='notification'`；**建不出来不阻塞通知**（返回 null，点击退回旧的 `icon` 行为）。
+  ② 分类逻辑从 `EntryAbility` 搬到 `common/LaunchSource.ets` 纯函数（6 桶，`notification` 在 `widget` 之后、未知形状落 `icon`），
+  `EntryAbility.openSource` 只转发。③ **不改写旧台账**（37 行 `source=other` 保留原样）。
+- 为什么抽纯函数：分类原来只能靠真机解锁后点一次才能验；抽出来后 `test.sh local` 覆盖全部分支（`classifyLaunchSource` 调用 16 次），
+  设备验收从「六种点法」缩成「正例 1 + 反例 2」。
+- 验收口径（可复跑）：`bash scripts/test.sh arkts` ✓ `88 个文件`；`bash scripts/test.sh local` ✓；**红证**（删 `notification` 分支 → 恰好 2 断言失败，改回恢复）。
+  **真机未验**（设备 `[Empty]`），不许写 PASS；做不出通知前置就只写「wantAgent 已接、真机未验」。
+- 重新考虑：若真机上点通知的 want 不带参（系统覆盖 want），先看 hilog `Ability opened source=…` 与 `aa dump`；
+  `source=icon` 是安全的旧行为，不需要回滚。若产品不再要「按来源」这个数，删 `LAUNCH_SOURCES` 一桶即可（其余桶合并不需要动数据）。

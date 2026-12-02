@@ -1,4 +1,5 @@
 import { describe, it, expect } from '@ohos/hypium';
+import { Want } from '@kit.AbilityKit';
 import { hasSecret, maskSecrets, secretCount } from '../main/ets/common/SecretMask';
 import { calendarCardLabel, cardEmptySummary } from '../main/ets/common/CardRedact';
 import { fontIdOf, fontScaleOf, scaled } from '../main/ets/common/Typography';
@@ -14,6 +15,7 @@ import { extOf, fallbackUtd, nameOf } from '../main/ets/common/FileShare';
 import { modelsFromBody, ModelEntry, normalizeModelId } from '../main/ets/common/ModelCatalog';
 import { FrameReader } from '../main/ets/common/ProjectSync';
 import { flattenChoices, AcpModelChoice, AcpConfigGroup } from '../main/ets/model/AcpProtocol';
+import { LAUNCH_SOURCES, classifyLaunchSource } from '../main/ets/common/LaunchSource';
 
 /**
  * Tests for the pure projections and formatters.
@@ -621,5 +623,64 @@ export default function localUnitTest() {
       expect(cardEmptySummary('一二三四五六七八九十', 'X')).assertEqual('一二三四五六七八，还没有结果');
     });
   });
+
+
+  /**
+   * 2026-12-02: the open-source buckets became a pure module so the notification
+   * tag can be proven offline. The device check is one ledger row; every branch
+   * of the classification is cheap and belongs here.
+   */
+  describe('LaunchSource', () => {
+    it('tags a notification tap as its own bucket', 0, () => {
+      expect(classifyLaunchSource({ parameters: { 'from': 'notification' } })).assertEqual('notification');
+    });
+
+    it('keeps a notification tap out of share even with a share-like action', 0, () => {
+      expect(classifyLaunchSource({ action: 'ohos.want.action.sendData', parameters: { 'from': 'notification' } }))
+        .assertEqual('notification');
+    });
+
+    it('lets the card win over any other parameter', 0, () => {
+      expect(classifyLaunchSource({ parameters: { 'from': 'widget', 'quickAskText': '问一句' } })).assertEqual('widget');
+    });
+
+    it('treats a non-blank quickAskText as quickask', 0, () => {
+      expect(classifyLaunchSource({ parameters: { 'quickAskText': '  问一句  ' } })).assertEqual('quickask');
+    });
+
+    it('does not treat a blank quickAskText as quickask', 0, () => {
+      expect(classifyLaunchSource({ parameters: { 'quickAskText': '   ' } })).assertEqual('icon');
+    });
+
+    it('classifies a shortcut id', 0, () => {
+      expect(classifyLaunchSource({ parameters: { 'shortcutId': 'shortcut-1' } })).assertEqual('shortcut');
+    });
+
+    it('classifies the declared share action and a uri record', 0, () => {
+      expect(classifyLaunchSource({ action: 'ohos.want.action.sendData' })).assertEqual('share');
+      expect(classifyLaunchSource({ uri: 'file:///data/storage/el2/base/x.txt' })).assertEqual('share');
+    });
+
+    it('falls back to icon for a want with no distinguishing mark', 0, () => {
+      expect(classifyLaunchSource({})).assertEqual('icon');
+      expect(classifyLaunchSource({ parameters: { 'aa': 'start' } })).assertEqual('icon');
+    });
+
+    it('never produces a source outside the closed bucket list', 0, () => {
+      expect(LAUNCH_SOURCES.length).assertEqual(6);
+      const wants: Want[] = [
+        { parameters: { 'from': 'widget' } },
+        { parameters: { 'from': 'notification' } },
+        { parameters: { 'quickAskText': 'hi' } },
+        { parameters: { 'shortcutId': 's' } },
+        { action: 'ohos.want.action.sendData' },
+        {}
+      ];
+      for (const want of wants) {
+        expect(LAUNCH_SOURCES.indexOf(classifyLaunchSource(want)) >= 0).assertTrue();
+      }
+    });
+  });
+
 
 }

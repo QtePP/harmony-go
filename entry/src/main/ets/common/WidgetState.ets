@@ -46,12 +46,16 @@ import { calendarCardLabel, cardEmptySummary } from './CardRedact'
  *     per open, mutually exclusive buckets (2026-11-29 split; `other` used to
  *     mix every entry point, which made the share denominator unexplainable):
  *     `widget` = the card's router action carried `params.from = 'widget'`;
+ *     `notification` = a notification tap carried `params.from =
+ *     'notification'` (tagged by `Notify.publish`'s WantAgent; until
+ *     2026-12-02 a tap landed in `icon`, indistinguishable from the icon);
  *     `quickask` = want carried `quickAskText`; `shortcut` = want carried
  *     `shortcutId`; `share` = share-target want (action
  *     `ohos.want.action.sendData` or a uri record); `icon` = everything else —
- *     the launcher icon, a notification tap, and any launch whose want carries
- *     no distinguishing mark. Classification lives in
- *     `EntryAbility.openSource()`; it reads the want only, never guesses.
+ *     the launcher icon and any launch whose want carries no distinguishing
+ *     mark. Classification lives in `common/LaunchSource.ets`
+ *     (`EntryAbility.openSource()` only forwards the want); it reads the want
+ *     only, never guesses.
  * Two metrics are derived, and they are *not* interchangeable:
  *   - card open share = open(widget) / all opens — fully countable, reliable;
  *   - open rate per refresh = open(widget) / push — upper-bound denominator

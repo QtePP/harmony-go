@@ -866,3 +866,42 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      真调 `observe` 一次并回读 `events.jsonl`；再跑两轮看是否「同小时只一条」。
   2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
   3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更**提案**（R4 白名单是边界，先提案不实施）。
+
+## 2026-12-02 21:0x 本轮认领（占用声明）：通知来源单列 `notification` 桶
+
+- **占屏/占用**：21:00 `hdc list targets` = `[Empty]`（约 30h 未回）。另一条鸿线 21:01–21:1x 在 ontology 采样线
+  （`lib/sampler.js`，`4c18a67`）——**我不碰 `host/`**，只碰卡片/入口这条 ArkTS 线。
+- **我碰**：`entry/src/main/ets/common/Notify.ets`、`entry/src/main/ets/entryability/EntryAbility.ets`、
+  新增 `entry/src/main/ets/common/LaunchSource.ets`、`entry/src/test/LocalUnit.test.ets`、
+  `entry/src/main/ets/common/WidgetState.ets`（**只改页头注释**，不改代码）。
+- **依据**：本文件「现在的第一件事：通知来源单列 `notification` 桶」段 + `capabilities.md` §3.3 下一个候选。
+  判据：点通知落 `notification`、点图标仍落 `icon`。
+- **边界**：不改写旧台账（37 行 `source=other` 保留原样）；不写 `docs/`（发布目录）；真机前置做不出（通知看不到/点不了）
+  只写「wantAgent 已接、真机未验」，不许 PASS。
+- 6 小时内这条线只由本会话改；其它会话要接先在本段追加「我接手」再动。
+
+## 2026-12-02 21:3x 本轮收口：通知来源单列 `notification` 桶（wantAgent 已接）· 无真机动作
+
+> 设备 21:00 探测 = `[Empty]`（约 30h 未回）。另一条鸿线 21:01–21:1x 在 ontology 采样线（`lib/sampler.js`，`4c18a67`），
+> 我按「同一机制一条线」避开 `host/`，只做卡片/入口这条 ArkTS 线（本文件 21:0x 认领段）。
+
+- **做了**（5 文件，一条 commit）：
+  ① 新增 `entry/src/main/ets/common/LaunchSource.ets`：`classifyLaunchSource(want)` 纯函数 + `LAUNCH_SOURCES` 闭集（6 桶）；
+     `notification` 排在 `widget` 之后，未知形状落 `icon`（不猜）。
+  ② `EntryAbility.openSource` 改为转发纯函数（桶逻辑搬走；行为只多 `notification` 一桶），段注释同步。
+  ③ `Notify.publish` 给 `NotificationRequest` 加 `wantAgent`（`context.abilityInfo.bundleName/name` + `params.from='notification'`，
+     `requestCode=NOTIFY_ID`、`UPDATE_PRESENT_FLAG`）；**best-effort**：建不出来照样发通知，点击退回旧的 `icon`。
+  ④ `WidgetState.ets` 页头「open/source 桶」注释补一桶 + 分类位置改指 `LaunchSource`（只改注释）。
+  ⑤ `LocalUnit.test.ets` +9 用例（notification 自成一桶 / 不被 share 吞 / widget 优先 / 空白 quickAskText / shortcut / share 两种 / icon 回落 / 闭集外 0）。
+- **验了**（命令 + 输出）：
+  `bash scripts/test.sh arkts` → `✓ arkts（88 个文件）`（**注意**：该档用 `git ls-files`，新文件不 `git add` 会漏检——我第一次跑仍是 87）；
+  `bash scripts/test.sh local` → `✓ local（19.9% 行覆盖）`；覆盖报告 `classifyLaunchSource` **调用 16 次**（分支计数 2/3/2/2/2/1）；
+  **红证**：删 `notification` 分支 → `local` 恰好 2 条失败（`tags a notification tap as its own bucket` /
+  `keeps a notification tap out of share even with a share-like action`），改回恢复 ✓。
+  **未验**：真机 0 行——通知要真的在设备上出现并被点，台账 `source=notification` 才会产生；反例（点图标 `icon`、`aa start` `icon`）未跑。
+- **下次**（设备回来按序）：
+  1. `bash scripts/deploy.sh <serial>` → `Smoke: PASS`；`bash scripts/card-metrics.sh <serial>` 看「按来源」有没有 `notification` 桶（空桶也正常，只是还没点过）。
+  2. **正例**：App 切后台跑完一轮 → 等通知出现 → 点通知 → 看台账（`hdc shell cat .../widget/card-metrics.jsonl`）新增一行 `{"event":"open","source":"notification"}`；
+     hilog `Ability opened source=notification`。前置不成立（通知看不到/点不了）→ 只写「wantAgent 已接、真机未验」，不许 PASS。
+  3. **反例 A**：点桌面图标 → 仍落 `icon`（不许把 icon 吞了）；**反例 B**：`hdc shell aa start -a EntryAbility -b com.qtepp.harmonygo` → `icon`。
+  4. 同一轮把上次攒的两条也验掉：受限视图 `node scripts/hong-view-check.mjs`（0 才算投影对）+ `observe`/采样（`behavior/events.jsonl` 落盘 + 同小时只一条）。

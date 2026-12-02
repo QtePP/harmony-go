@@ -6,6 +6,7 @@ import { QuickAskInbox } from '../model/QuickAskInbox';
 import { Notify } from '../common/Notify';
 import { AppConfig } from '../common/AppConfig';
 import { WidgetState } from '../common/WidgetState';
+import { classifyLaunchSource } from '../common/LaunchSource';
 
 const DOMAIN = 0x0000;
 
@@ -80,20 +81,24 @@ export default class EntryAbility extends UIAbility {
    * into mutually exclusive sources, one row per open:
    *   - `widget`   the card's router action carried `params.from = 'widget'`
    *                (see `entry/src/main/ets/form/WidgetCard.ets`)
+   *   - `notification` a notification tap carried `params.from = 'notification'`;
+   *                `Notify.publish` now attaches a WantAgent that puts that tag
+   *                on the want (2026-12-02; device not yet verified — before it,
+   *                a tap landed in `icon` and the two were indistinguishable)
    *   - `quickask` the launch want carried `quickAskText` (insight intent or
    *                `aa start --ps quickAskText`)
    *   - `shortcut` the launch want carried `shortcutId` (launcher shortcut)
    *   - `share`    the launch want is the share target (action
    *                `ohos.want.action.sendData`, the one declared in module.json5,
    *                or a uri record); same detection the module's skill declares
-   *   - `icon`     everything else — the launcher icon, a notification tap, and
-   *                anything whose want cannot be told apart. A notification tap
-   *                currently lands here: the notifications are published without
-   *                a wantAgent, so nothing in the want marks it (see .hong/today.md)
+   *   - `icon`     everything else — the launcher icon and anything whose want
+   *                cannot be told apart
    *
-   * Detection reads only what the want carries; when a launch cannot be
-   * classified it falls into `icon` instead of being guessed. Record-only: a
-   * metrics failure must never stop the app.
+   * The buckets themselves live in `common/LaunchSource.ets` (pure, covered by
+   * the host-side suite); this method only forwards the want. Detection reads
+   * what the want carries; when a launch cannot be classified it falls into
+   * `icon` instead of being guessed. Record-only: a metrics failure must never
+   * stop the app.
    */
   private recordAppOpen(want: Want): void {
     try {
@@ -105,30 +110,9 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
-  /** Classify one launch want; most specific first, exactly one bucket. */
+  /** Classify one launch want; the buckets live in `common/LaunchSource.ets`. */
   private static openSource(want: Want): string {
-    const params = want.parameters;
-    if (params !== undefined) {
-      if (params['from'] === 'widget') {
-        return 'widget';
-      }
-      const quickAsk = params['quickAskText'];
-      if (typeof quickAsk === 'string' && quickAsk.trim().length > 0) {
-        return 'quickask';
-      }
-      const shortcut = params['shortcutId'];
-      if (typeof shortcut === 'string' && shortcut.length > 0) {
-        return 'shortcut';
-      }
-    }
-    if (want.action === 'ohos.want.action.sendData') {
-      return 'share';
-    }
-    const uri = want.uri;
-    if (typeof uri === 'string' && uri.length > 0) {
-      return 'share';
-    }
-    return 'icon';
+    return classifyLaunchSource(want);
   }
 
   onDestroy(): void {
