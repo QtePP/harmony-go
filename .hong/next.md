@@ -905,3 +905,31 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      hilog `Ability opened source=notification`。前置不成立（通知看不到/点不了）→ 只写「wantAgent 已接、真机未验」，不许 PASS。
   3. **反例 A**：点桌面图标 → 仍落 `icon`（不许把 icon 吞了）；**反例 B**：`hdc shell aa start -a EntryAbility -b com.qtepp.harmonygo` → `icon`。
   4. 同一轮把上次攒的两条也验掉：受限视图 `node scripts/hong-view-check.mjs`（0 才算投影对）+ `observe`/采样（`behavior/events.jsonl` 落盘 + 同小时只一条）。
+
+## 2026-12-02 22:10 本轮收口：投影判定规则单一来源（`view.js verifyProjection`）· 无真机动作
+
+> 设备 22:00 探测 = `[Empty]`。上一轮「白名单单一来源」只解决了**白名单**：校验**规则**还在脚本里。
+> 本轮把规则也搬进 `lib/view.js`——脚本只剩「读文件 + 打印 + 退出码」。
+
+- **做了**（4 文件，一条 commit）：
+  ① 先写红测试：`test/view.test.mjs` +3（`verifyProjection`）→ 缺函数失败。
+  ② `lib/view.js`：新增 `verifyProjection(operatorId, parsed)` → `{ok, reasons}`；reason code 由字段 key 派生
+     （`forbidden_key:*` / `unexpected_key:*` / `memoryCount_not_non_negative_int` / `name_too_long` /
+     `language_not_closed` / `communicationStyle_not_closed`），未知 operator 抛错。
+  ③ `scripts/hong-view-check.mjs`：删掉自己那套 `ALLOWED/FORBIDDEN/NAME_FIELD…` 与规则体，改为
+     `import { verifyProjection }` + 一行委托；5 个 fixture 的行为逐字不变（PASS/forbidden_key:facts/
+     forbidden_key:counts+memoryCount…/name_too_long/language_not_closed，退出码 0/1/1/1/1）。
+  ④ `docs/RESTRICTED-VIEW.md`：§7.7「判据只有一个来源」、退出码 reason 更新、§10 历史。
+- **验了**（命令 + 输出）：
+  红：`node --test test/view.test.mjs`（缺 `verifyProjection`）→ 失败；
+  绿：同命令 → `ℹ tests 18 / pass 18 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 129 / pass 129 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (119 通过)` / `全部通过（通过 15）`；
+  脚本 fixture 复跑：`PASS exit=0` / `forbidden_key:facts exit=1` / `forbidden_key:counts, memoryCount_not_non_negative_int exit=1` /
+  `name_too_long exit=1` / `language_not_closed exit=1`（与上一版一致，仅 style 的 reason 变成 key 派生名）。
+  **未验**：真机 0 行（脚本设备分支仍未跑过）。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     真调 `observe` 一次并回读 `behavior/events.jsonl`（落盘 + 同小时只一条）。
+  2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
+  3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更**提案**（R4 白名单是边界，先提案不实施）。

@@ -24,21 +24,16 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { operatorContract } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
+import { verifyProjection } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const DEVICE_VIEW =
 	"/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/operator-view.json";
 
-// 白名单/枚举只有一个来源：lib/view.js 的 operatorContract()（本文件不另抄一份，
-// 否则改了一处、另一处照旧 —— 两套口径的冲突比没有口径更糟）。
-
-const CONTRACT = operatorContract("formkit.card");
-const ALLOWED = ["memoryCount", ...CONTRACT.fields.map((field) => field.key)];
-const FORBIDDEN = ["facts", "pinned", "pending", "deleted", "counts"];
-const NAME_FIELD = CONTRACT.fields.find((field) => field.key === "name");
-const LANGUAGE_FIELD = CONTRACT.fields.find((field) => field.key === "language");
-const STYLE_FIELD = CONTRACT.fields.find((field) => field.key === "communicationStyle");
+// 判据只有一个来源：`lib/view.js` 的 `operatorContract()`（白名单/枚举）与
+// `verifyProjection()`（规则与 reason code）。本文件只负责「读文件 + 打印判定 + 退出码」，
+// 不另抄规则——两套口径的冲突比没有口径更糟。
+const OPERATOR = "formkit.card";
 
 /**
  * 校验一份投影。
@@ -46,28 +41,7 @@ const STYLE_FIELD = CONTRACT.fields.find((field) => field.key === "communication
  * @returns {{ok: boolean, reasons: string[]}} 判定与原因。
  */
 function checkProjection(parsed) {
-	const reasons = [];
-	if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-		return { ok: false, reasons: ["not_a_json_object"] };
-	}
-	const keys = Object.keys(parsed);
-	for (const key of keys) {
-		if (FORBIDDEN.includes(key)) reasons.push(`forbidden_key:${key}`);
-		else if (!ALLOWED.includes(key)) reasons.push(`unexpected_key:${key}`);
-	}
-	const count = parsed.memoryCount;
-	if (typeof count !== "number" || !Number.isInteger(count) || count < 0) {
-		reasons.push("memoryCount_not_non_negative_int");
-	}
-	if (parsed.name !== undefined) {
-		if (typeof parsed.name !== "string" || parsed.name.trim().length === 0) reasons.push("name_not_text");
-		else if ([...parsed.name].length > NAME_FIELD.max) reasons.push("name_too_long");
-	}
-	if (parsed.language !== undefined && !LANGUAGE_FIELD.values.includes(parsed.language)) reasons.push("language_not_closed");
-	if (parsed.communicationStyle !== undefined && !STYLE_FIELD.values.includes(parsed.communicationStyle)) {
-		reasons.push("style_not_closed");
-	}
-	return { ok: reasons.length === 0, reasons };
+	return verifyProjection(OPERATOR, parsed);
 }
 
 /** 设备序列号（不写死；取 hdc 里第一个像样的 id）。 */

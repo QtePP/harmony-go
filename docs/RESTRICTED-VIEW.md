@@ -257,10 +257,10 @@ staging 里能查到新文件：`grep -c isSelf .build/payload/.../lib/view.js` 
 ### 7.7 投影自检脚本：`scripts/hong-view-check.mjs`（2026-12-02 08:50 新增，12:05 改为单一来源）
 
 把 §3 白名单变成机器判据，**设备回来时一条命令就能判 PASS/FAIL/未验**。
-**白名单只有一个来源**：脚本 `import { operatorContract } from ".../lib/view.js"`，
-`ALLOWED`/`name` 上限/`language`、`style` 枚举全部从契约推导——脚本里**不另抄一份清单**
-（两套口径的冲突比没有口径更糟；本轮就是先抄了一份，`communicationStyle` 与 `communication_style`
-一个 camel 一个 snake，PASS 用例当场被判成 `unexpected_key`）。
+**判据只有一个来源**：脚本 `import { verifyProjection } from ".../lib/view.js"`——
+白名单、枚举、长度上限、`reason code` 全在 `lib/view.js`，脚本只负责「读文件 + 打印判定 + 退出码」。
+（上一版脚本自己抄了一份规则：`communicationStyle` 与 `communication_style` 一个 camel 一个 snake，
+PASS 用例当场被判成 `unexpected_key`——两套口径的冲突比没有口径更糟。）
 
 ```bash
 cd /Users/apple/dshharmony
@@ -269,7 +269,7 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 ```
 
 **退出码**：`0` = PASS；`1` = FAIL（打印 `forbidden_key:*` / `unexpected_key:*` /
-`memoryCount_not_non_negative_int` / `name_too_long` / `language_not_closed` / `style_not_closed`）；
+`memoryCount_not_non_negative_int` / `name_too_long` / `language_not_closed` / `communicationStyle_not_closed`）；
 `2` = 未验（无设备 / 设备上没有该文件 / 文件不存在）——**未验不是 PASS**。
 
 **离线自测（2026-12-02 08:50 实测 7 个分支）**：
@@ -319,6 +319,10 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 
 ## 10. 变更历史
 
+- `2026-12-02T22:10+08:00` 判定规则**单一来源**：校验规则从 `scripts/hong-view-check.mjs` 搬进 `lib/view.js`
+  的 `verifyProjection(operatorId, parsed)`（reason code 由字段 key 派生，`communicationStyle_not_closed` 取代 `style_not_closed`），
+  脚本只剩「读文件 + 打印判定 + 退出码」；新增 3 条单测（valid / 全 reason / 未知 operator），脚本 5 个 fixture 行为逐字不变。
+  view 单测 18 条，官方门 `dsh-ontology (119 通过)`，合跑 129/129。
 - `2026-12-02T12:2x+08:00` 槽位 2 接线：`CardRedact.cardEmptySummary(name, fallback)`（折叠空白、≤8 字、空则回落默认文案）
   + `WidgetState.readOperatorName()`（只读投影 `<dsh-home>/ontology/operator-view.json` 的扁平 `name`，失败关闭不回落）；
   `WidgetState.bindingData` 只在 `summary === PLACEHOLDER` 时拼名字，有真实结果时不动。
