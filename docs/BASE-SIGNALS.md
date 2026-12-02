@@ -22,9 +22,10 @@
      代价：多一个存储与查询面，但噪声不会污染画像。
 3. **推荐 B 起步、A 等真数据**：行为是高频、易噪声的；先在事件流里量，哪类行为稳定出现再考虑升成谓词。
    **但这是数据模型的选择，必须陈景翀拍板**（§7 三条）。
-4. 两条路都缺同一个东西：**`observe` 入口**——ontology 现在只有 `remember`/`propose` 两个文本写入器，
-   没有「端侧观测 → 候选 fact」的动作（§5）。**观测契约已先行落地**（`lib/observe.js`，10 条单测，2026-12-02 06:12）：
-   白名单 kind、有界值、必填 `ref`、恒定 `proposed+system`——**它不替 A/B 做选择**，两条路都要用它。
+4. **`observe` 入口已落地（2026-12-02 19:10，数据模型 B 已自决）**：ontology 工具新增 `action="observe"`，
+   观测**只追加到事件流** `<dsh-home>/behavior/events.jsonl`、**不写 fact**（同 kind 同小时一条）。
+   观测契约在 `lib/observe.js`（白名单 kind、有界值、必填 `ref`、恒 `proposed+system`），入口在 `index.js`。
+   **未做**：把事件流聚合进受限视图（要不要上卡片，另算白名单变更）、真机验证。
 
 ---
 
@@ -91,9 +92,13 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `value` 只接受有界整数或封闭枚举，**`ref` 缺失即作废**（没证据坐标不算观测），多余字段一律丢弃
    （传 `title`/`body`/`contact` 也不会留在输出里）。`rejectionOf()` 给出丢弃原因码（日志/面板用）。
    **存储与 fact 映射仍未实现**——那一步等 §7 的 A/B 拍板。
-2. **`observe` 入口**（ontology 新动作或新工具，未实现）：`observe({ kind, value, ref })`
-   → 内部走 `propose`：`status:"proposed"`、`sourceKind:"system"`、`sourceRef:"observation:<kind>:<ts>"`；
-   `propose` 已支持 `sourceKind`/`sourceRef`（`lib/store.js:584`，`remember` 的输入在 `:485`）。
+2. **`observe` 入口——已实现（2026-12-02 19:10）**：ontology 工具新增 `action="observe"`，
+   参数 `kind` / `value` / `ref`（证据坐标）/ 可选 `ts`；经 `lib/observe.js` 的 `normalizeObservation` 校验后
+   **追加**到 `<dsh-home>/behavior/events.jsonl`（一行一观测，0600）。
+   **它不写 fact**——行为留在事件流里（数据模型 B，已自决）；**同 kind 同本地小时最多一条**（`shouldRecord`）；
+   非法观测返回原因码（`unknown_kind` / `value_not_in_enum` / `missing_ref` / …），不猜。
+   > 修正了本节早先的写法：「内部走 `propose`」是 A 路线的做法；B 路线下观测**不进 fact 图**，只进事件流。
+3. **被动触发从哪来（已自决：事件驱动 + 启动采样；不做常驻监听）**：
 3. **被动触发从哪来**（需拍板）：
    - 用现有 `sys_triggers` 规则（事件驱动，最省电，且真机 PASS 过）；
    - 还是 App 启动/回前台时采样一次（`DEVICE-STATE.md` 已经是这个模式）。
@@ -124,6 +129,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-02T19:10+08:00` **`observe` 入口落地**：ontology 工具新增 `action="observe"` → 追加
+  `<dsh-home>/behavior/events.jsonl`（不写 fact）；`shouldRecord()` 实现「同 kind 同小时一条」；
+  `coerceObservationValue()` 处理工具参数的字符串数字（只认 `^-?\d+$`，其余交给校验拒绝）。
+  单测：observe 17 条；合跑 ontology + tool-system **115/115**。**真机未验**（要设备上真调一次 observe）。
 - `2026-12-02T06:12+08:00` **观测契约落地**：新增 `lib/observe.js`（`normalizeObservation()` / `rejectionOf()`，
   `kind` 白名单 4 个、值只有有界整数/封闭枚举、`ref` 必填、恒 `proposed+system`）+ `test/observe.test.mjs`（10 条）；
   §5 第 1 条标记已实现，§6 补离线验收命令与输出（全包 86/86）。**存储与 fact 映射仍未实现**（等 §7 A/B 拍板）。

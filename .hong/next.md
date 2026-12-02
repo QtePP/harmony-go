@@ -789,3 +789,29 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   2. B 线落地：`observe` 入口（`propose` + `sourceKind:"system"` + `sourceRef`）+ 去重冷却，首个 kind `calendar_day_count`；
      触发走 `sys_triggers` 事件 + 启动采样，**不做常驻监听**。
   3. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`（`/count`、`/busyHour`）。
+
+## 2026-12-02 19:10 本轮收口：`observe` 入口落地（数据模型 B 已自决）· 无真机动作
+
+> 设备 19:00 探测 = `[Empty]`。上一轮自决「行为特征走 B（独立事件流）」，本轮把缺的那一环接上：
+> **观测有入口了，而且它明确不写 fact**（B 路线，不是 A 的 propose 路线）。
+
+- **做了**（5 文件，一条 commit）：
+  ① 先写红测试：`test/observe.test.mjs` +5（`shouldRecord`）→ 缺函数失败。
+  ② `lib/observe.js`：新增 `shouldRecord(previous, obs)`（**同 kind 同本地小时跳过**；坏行忽略不致命）+
+     `coerceObservationValue(kind, value)`（工具参数的 `"3"` → `3`，只认 `^-?\d+$`，其余交给校验拒绝）；
+     测试再 +2（共 17）。
+  ③ `index.js`：ontology 工具新增 `action="observe"`——`normalizeObservation` 校验后**追加**
+     `<dsh-home>/behavior/events.jsonl`（一行一观测，0600，目录 0700）；非法观测返回原因码；
+     描述加第 (12) 条与参数 `kind`/`value`/`ref`/`ts`。**注意：不写 fact、不进 prompt**（数据模型 B）。
+  ④ `docs/BASE-SIGNALS.md`：§0 第 4 条、§5 第 2 条、§8 变更历史同步（并修正早先「内部走 propose」的 A 路线写法）。
+- **验了**（命令 + 输出）：
+  红：`node --test test/observe.test.mjs`（缺 `shouldRecord`）→ 失败；
+  绿：同命令 → `ℹ tests 17 / pass 17 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 115 / pass 115 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (105 通过)` / `全部通过（通过 15）`；`node --check index.js` OK。
+  **未验**：真机 0 行——`observe` 要设备上真调一次才知「事件流真的落盘」；`behavior/events.jsonl` 尚无真实样本。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs` → `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     再真调一次 `observe(kind=calendar_day_count, ref=calendar:<day>)`，回读 `behavior/events.jsonl` 确认落盘 + 同小时第二条被跳过。
+  2. 首个观测数据源接上：把 `calendar.today` 的输出（`count`/`busyHour`）在启动采样点写成 `observe`（1 行代码级接线，等设备一起验）。
+  3. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
