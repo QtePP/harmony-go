@@ -275,11 +275,13 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
 7. **平板现在停在「重启后需要输入密码」的锁屏**（`6MFGK26527000022`，11-30 夜里重启过）。
    没有密码我不解锁、也不试猜。**你输一次密码解锁**，我就能 `node scripts/hong-backup.mjs` 拉 12-01 的 ontology
    并复验「是不是仍 1 条」；不解锁时本轮只能查到 11-30 00:08 的备份（见上面「底座调研」）。
-8. **行为特征放哪（2026-12-02 04:20 新增，见 `docs/BASE-SIGNALS.md` §7）**：端侧能观测日历/剪贴板/打开应用/触发器，
-   但 ontology 的 23 个谓词里**没有装「时空连续行为特征」的槽位**。选 A（扩谓词进 fact 图）还是 B（独立 `behavior/events.jsonl`，不进 prompt）？
-   我的建议：B 起步。**这条改的是底座的数据模型，等你拍板，我不擅自改 vocab。**
-9. **被动观测的触发方式**：用现有 `sys_triggers`（事件驱动）还是 App 启动/回前台采样一次？明确不做常驻监听（`OS-INTEGRATION.md:112`）。
-10. **第一个观测 kind 选谁**：建议 `calendar_day_count`（只出计数、已脱敏、数据现成、能立刻验证「候选能长出来」）。
+8. ~~行为特征放哪~~ → **已自决（2026-12-02 18:15，不再是阻塞项）：选 B**（独立 `behavior/events.jsonl`，不进 prompt）。
+   理由：不改 `vocab.js`（不牵动 pinned/注入/迁移/受限视图白名单）；行为是高频易噪声，先隔离在事件流里量，稳定后再考虑升谓词；
+   与 R4（桌面可见=最高敏感）一致。依据：陈景翀 2026-11-29 18:2x「你全权负责鸿的构建，不要再询问我了」+ AGENTS.md「技术选型由我全权负责」。
+   落地契约已先行：`lib/observe.js`（kind 白名单/有界值/必填 ref/恒 proposed+system）。
+9. ~~被动观测的触发方式~~ → **已自决：事件驱动为主**（现有 `sys_triggers`）+ App 启动/回前台采样一次（已有 `DEVICE-STATE.md` 模式）。
+   **不做常驻监听**（`OS-INTEGRATION.md:112` 的耗电+隐私红线，这条仍按红线执行）。
+10. ~~第一个观测 kind 选谁~~ → **已自决：`calendar_day_count`**（只出计数、已脱敏、数据现成；与第一个工具 `calendar.today` 同一脱敏口径）。
 
 ## 循环（以后每次都这样）
 
@@ -737,3 +739,53 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 设备回来：`node scripts/hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例。
   2. 拍板 B → 接 `observe` 入口；拍板 A → vocab dry-run；A2UI 下一步是**第一个 surface 的 catalog**（用 `HTML-COMPONENTS.md` 的 30 组件子集），等有消费者再做。
   3. 未拍板且无设备：把 TOOL-REG §3.1「第一个注册工具」选型落成 1 页（含 schema 与验收）。
+
+## 2026-12-02 18:10 本轮收口：第一个注册工具的选型与契约（TOOL-REG §3.1）· 无真机动作
+
+> 设备 18:00 探测 = `[Empty]`（约 30h 未回）。上一轮定的第 3 条活：把「第一个注册工具」从一句话落成**可实现的契约**。
+
+- **做了**（1 文件）：`docs/TOOL-REG-AND-A2UI.md` 新增 §3.1——
+  ① 选型标准（只读 / 端侧可执行 / 有回执 / 可脱敏 + 加分「已真机 PASS」）；
+  ② 候选表（全部带 file:line）：`sys_calendar_list`（`dsh-tool-system:304`）、`sys_clipboard_read`（`:355`，读前审批 `:365`）、
+     `sys_open_app`（`:411`，有副作用）、`sys_triggers`（`dsh-trigger-engine:364`，写配置）、ontology `search`/`list`；
+  ③ **建议第一个 = `calendar.today`**：输入 `{date?}`（缺省今天、非法日期报错不猜）；输出**只** `{count, busyHour?, unreadable?}`，
+     **永不返回标题**；三态 `count>0 / count==0 / unreadable:true`——**「读不到」不许写成 0**（沿用 NodeHost 已有教训）；
+     脱敏与 `lib/observe.js` 的 `calendar_day_count`/`calendar_busy_hour` 同一白名单（一处脱敏、两处复用）；
+     实现建议扩 `dsh-tool-system`，**不新建第二套注册表**；验收（离线 schema 单测 + 真机 grep 标题 0 命中 + 关权限反例）；
+     与 A2UI 的关系：输出可直接当 `createSurface` 的 `dataModel`（`/count`、`/busyHour`），组件只绑 `@path`。
+  ④ §6 变更历史。
+- **验了**：本轮是设计稿，**没有可跑的功能命令**；只核了引用（工具行号、`observe.js` 的 kind 名、`NodeHost.ets:395` 的日历三态来源）。
+  **不许写成「第一个工具已实现」**——代码一行没写，等拍板。
+- **下次**：
+  1. 设备回来：`node scripts/hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例。
+  2. 拍板 8–10 条任一 → 按其落地（B：observe 入口 + 去重；A：vocab dry-run；首个 kind：`calendar_day_count`）；
+     拍板「第一个注册工具」→ 按 §3.1 实现 `calendar.today`（离线 schema 单测先行）。
+  3. 仍无设备且未拍板：把 §3.1 的离线 schema 单测**先写出来**（红测试），实现等拍板——测试不依赖任何人的决定。
+
+## 2026-12-02 18:20 本轮收口：自决 + `calendar.today` 落地（红→绿）· 无真机动作
+
+> 设备 18:15 探测 = `[Empty]`。不再把低风险技术选型挂成阻塞项：
+> 依据 陈景翀 2026-11-29 18:2x「你全权负责鸿的构建，不要再询问我了」+ AGENTS.md「技术选型由我全权负责」。
+> **已自决：首个工具 = `calendar.today` / 行为数据模型 = B（独立事件流）/ 触发 = 事件驱动 + 启动采样 / 首个 kind = `calendar_day_count`。**
+> 理由见「需要陈景翀拍板」第 8–10 条（已改成 已自决，不再阻塞）。
+
+- **做了**（5 文件，一条 commit）：
+  ① 新增 `dsh-tool-system/test/calendar.test.mjs` 10 条（**先写、先红**：缺 `lib/calendar.js` → 失败）。
+  ② 新增 `dsh-tool-system/lib/calendar.js`：`resolveDay(date, now)`（缺省今天；`2026-2-3`/`2026-02-30` 抛错不猜）、
+     `projectCalendarToday(events)`（只出 `count` + 最忙本地小时；平手取更早）、`unreadableToday()`（`{unreadable:true}`，**没有 count**）。
+  ③ `dsh-tool-system/index.js`：注册 `calendar.today`（扩**现有**注册表，不新建第二套）；权限拒绝 → `unreadable:true`，其他错误照常抛；
+     工具描述里写明「不读标题 / 读不到 ≠ 0 个」。
+  ④ `docs/TOOL-REG-AND-A2UI.md` §3.1 标记落地 + 验收 + 未验；§6 变更历史。
+  ⑤ 本节：把第 8–10 条从阻塞项改成**已自决**（含理由与依据）。
+- **验了**（命令 + 输出）：
+  红：`node --test test/calendar.test.mjs`（缺模块）→ 失败（这就是先红）；
+  绿：同命令 → `ℹ tests 10 / pass 10 / fail 0`；
+  合跑：`node --test <ontology>/test/*.test.mjs <tool-system>/test/*.test.mjs` → `ℹ tests 108 / pass 108 / fail 0`（≥101）；
+  `node --check index.js` → syntax OK。
+  **未验**：真机 0 行——`calendar.today` 的 bridge 分支（`calendar.list` → 权限拒绝映射）没跑过；只验了纯投影。
+- **下次**：
+  1. 设备回来：`node scripts/hong-view-check.mjs` → `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     再验 `calendar.today` 真机一次（标题 grep 0 命中；关权限 → `unreadable:true` 而非 `count:0`）。
+  2. B 线落地：`observe` 入口（`propose` + `sourceKind:"system"` + `sourceRef`）+ 去重冷却，首个 kind `calendar_day_count`；
+     触发走 `sys_triggers` 事件 + 启动采样，**不做常驻监听**。
+  3. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`（`/count`、`/busyHour`）。

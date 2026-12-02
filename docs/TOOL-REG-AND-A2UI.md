@@ -99,7 +99,14 @@
   - 反例：关掉日历权限 → 必须 `unreadable`，不能 `count:0`
 - **与 A2UI 的关系**：这个工具的输出可以直接成为 `createSurface` 的 `dataModel`（`/count`、`/busyHour`），
   组件只绑定 `@path`，不落标题——**第一张 A2UI surface 就用它**（等有消费者再做，见 §3.2）
-- **什么时候做**：等陈景翀拍板（第一个工具选谁；以及观测 A/B 决定它是否也走 `observe` 事件流）
+- **已做（2026-12-02 18:2x 自决并落地）**：工具名 `calendar.today`，扩 `@ohos/dsh-tool-system` 的**现有注册表**（不新建第二套）。
+  纯投影在 `dsh-tool-system/lib/calendar.js`：`resolveDay(date, now)`（缺省今天；`2026-2-3` / `2026-02-30` 直接抛错不猜）、
+  `projectCalendarToday(events)`（只出 `count` + 最忙本地小时，平手取更早小时）、`unreadableToday()`（`{unreadable:true}`，**没有 count**）。
+  工具定义在 `index.js`（`calendar.today`）：权限拒绝 → `unreadable:true`；其他错误照常抛。
+  **验收**：`node --test` 红→绿（先跑缺模块失败，实现后 10/10）；合跑 ontology 98 + tool-system 10 = **108/108**。
+  **未验**：真机 0 行（bridge 分支要设备）；工具名带点号在现有注册表里可注册（`defineTool` 只保留 `run_code`）。
+- **观测口径**：同一批脱敏（`calendar_day_count` / `calendar_busy_hour`）已在 `lib/observe.js` 里定死；`calendar.today`
+  的输出可直接喂给 A2UI `createSurface` 的 `dataModel`（`/count`、`/busyHour`）。
 
 ---
 
@@ -158,6 +165,8 @@ grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramewo
 
 ## 6. 变更历史
 
+- `2026-12-02T18:20+08:00` **自决并落地**：第一个工具 = `calendar.today`（§3.1），扩 `dsh-tool-system` 现有注册表；
+  新增 `lib/calendar.js` 纯投影 + 10 条红→绿单测；合跑 108/108。设备 `[Empty]`，**真机未验**（bridge 分支未跑）。
 - `2026-12-02T18:10+08:00` 新增 §3.1「第一个注册工具：选型与契约」——候选能力表（只读/端侧/回执/可脱敏，含 file:line）、
   建议 `calendar.today`（只出 `count`/`busyHour`/`unreadable`，永不返标题）、三态语义、离线/真机验收与反例。
   设计稿，**未实现**；等陈景翀拍板。设备 `[Empty]`，无真机动作。
