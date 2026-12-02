@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit'
 import { formBindingData, formProvider } from '@kit.FormKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { maskSecrets } from './SecretMask'
-import { calendarCardLabel } from './CardRedact'
+import { calendarCardLabel, cardEmptySummary } from './CardRedact'
 
 /**
  * WidgetState — the one small file the desktop card and the app share.
@@ -23,6 +23,9 @@ import { calendarCardLabel } from './CardRedact'
  *     `CardRedact.calendarCardLabel`; the event title stays in
  *     `DEVICE-STATE.md` for in-app answers and never reaches the card
  *     (R4: desktop-visible = highest sensitivity);
+ *   - the only identity field the card reads is the projected `name` (≤8 chars,
+ *     white-listed in `docs/RESTRICTED-VIEW.md` §3), used **only** for the empty
+ *     state; it comes from `operator-view.json`, never from `snapshot.json`;
  *   - no message body, tool input/output, file path or session id is stored —
  *     only the sanitized one-line summary;
  *   - the snapshot lives inside the app sandbox like every other local file.
@@ -270,6 +273,27 @@ export class WidgetState {
   }
 
   /**
+   * 读受限视图投影里的 display name（槽位 2：卡片空态称呼用户）。
+   *
+   * 只读 `operator-view.json` 的扁平 `name`（`docs/RESTRICTED-VIEW.md` §3 白名单，
+   * 投影端已截 ≤8 字）；文案拼接与二次限长在 `CardRedact.cardEmptySummary` 里做，
+   * 这里只负责「把字段读出来，读不到就是空」。失败关闭、不回落 `snapshot.json`。
+   */
+  static readOperatorName(context: common.Context): string {
+    try {
+      const path = `${context.filesDir}/dsh-home/ontology/operator-view.json`
+      if (!fs.accessSync(path)) {
+        return ''
+      }
+      const parsed = JSON.parse(fs.readTextSync(path)) as Record<string, Object>
+      const name = parsed.name
+      return typeof name === 'string' ? name : ''
+    } catch (error) {
+      return ''
+    }
+  }
+
+  /**
    * DEVICE-STATE.md 里「今天的日程」这一行是不是「读不到」的第三态。
    *
    * 前缀判断只在这一处：第三态的文案以后还会变（`（未授权，读不到）` 是 2026-11-30 的写法，
@@ -360,10 +384,16 @@ export class WidgetState {
     const calendarLabel = WidgetState.readTodayEventsLabel(context)
     // 主动猜测：卡片上那个能点的问题（点一下直接进输入框，不是只跳到 App）
     const suggestText = WidgetState.guessQuestion(context, snapshot.memoryCount)
+    // 受限视图 v0 · 槽位 2（2026-12-02）：空态文案称呼用户（「陈景翀，还没有结果」）。
+    // name 只来自投影 `<dsh-home>/ontology/operator-view.json` 的白名单字段；
+    // 有真实结果时 summary 原样用，空态才拼名字（见 CardRedact.cardEmptySummary）。
+    const summary = snapshot.summary === PLACEHOLDER
+      ? cardEmptySummary(WidgetState.readOperatorName(context), PLACEHOLDER)
+      : snapshot.summary
     return formBindingData.createFormBindingData({
       status: snapshot.status,
       statusLabel: widgetStatusLabel(snapshot.status),
-      summary: snapshot.summary,
+      summary: summary,
       memoryLabel: memoryLabel,
       calendarLabel: calendarLabel,
       suggestText: suggestText,

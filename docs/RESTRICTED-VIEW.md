@@ -69,7 +69,7 @@
 | 字段 | 读到的形态（不是原文） | 落在哪个槽位 | 为什么这个场景需要它 | 实现状态 |
 |---|---|---|---|---|
 | `counts.facts`（**派生计数，不是事实**） | 整数 | `memoryLabel` → `记住 N 件事` | 卡片要回答「鸿记得几件事」；计数不含任何内容，旁人看到也无信息 | **已实现**（2026-11-29 16:25 真机 PASS） |
-| `self.name` | text ≤8 字 | `summary` 的空态 | 空态文案要称呼用户（「陈景翀，还没有结果」），否则新用户不知道这是谁的助手；这也是设备上**唯一一条真事实**（`fact_4d2263fcbb78`） | 已实现投影（`lib/view.js`，单测 12/12；**卡片未接**） |
+| `self.name` | text ≤8 字 | `summary` 的空态 | 空态文案要称呼用户（「陈景翀，还没有结果」），否则新用户不知道这是谁的助手；这也是设备上**唯一一条真事实**（`fact_4d2263fcbb78`） | **已实现投影 + 卡片空态**（`CardRedact.cardEmptySummary` ← `WidgetState.readOperatorName`；离线单测 + 红证，**真机未验**） |
 | `self.language` | 封闭枚举：`中文` / `English` | 全卡文案语言 | 用户偏好英文时卡片不该还是中文；卡片只有这一处能体现「它是我的」 | 已实现投影（`lib/view.js`；**卡片未接**） |
 | `self.communication_style` | **不显示原文**，只映射成句式参数（`简洁` → 建议句 ≤12 字） | `suggestText` 的句式 | 「你可能想问」要像他会说的话，否则像系统播报 | 已实现投影（`lib/view.js`，只出 `简洁`/`详细`；**卡片未接**） |
 
@@ -298,6 +298,9 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
   再对卡片：桌面卡片 `memoryLabel` 的数字 == 同刻 `dsh-home/ontology/operator-view.json`
   的 `memoryCount`（不是 `snapshot.json` 的 `counts.facts`——读取端必须已经从旧路径切走），
   且 `operator-view.json` 里不含 `facts`/`pinned`/`pending`；差 1 = FAIL。
+- **C2 空态称呼（2026-12-02 接线）**：把 `dsh-home/widget/state.json` 的 `summary` 暂置空（或新装未跑过一轮）→
+  卡片空态应为「`<name>`，还没有结果」（如「陈景翀，还没有结果」）；**反例**：删掉 name fact（面板删除 / 清空投影）→
+  卡片回落到「还没有结果，打开 HarmonyGo 问一句」，且**不得**从 `snapshot.json` 读回名字。
   反例：`operator-view.json` 里 `memoryCount` 改成 999 → 卡片数字跟着变（证明卡片真的读它）；改回。
   （读端未接线时这条不成立，只能标「未验」。）
   反例：候选 `proposed` 不进计数（在 设置→它知道什么 里忽略一条候选，卡片数字不变；`v_live_fact` 已排除 proposed）。
@@ -316,6 +319,11 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 
 ## 10. 变更历史
 
+- `2026-12-02T12:2x+08:00` 槽位 2 接线：`CardRedact.cardEmptySummary(name, fallback)`（折叠空白、≤8 字、空则回落默认文案）
+  + `WidgetState.readOperatorName()`（只读投影 `<dsh-home>/ontology/operator-view.json` 的扁平 `name`，失败关闭不回落）；
+  `WidgetState.bindingData` 只在 `summary === PLACEHOLDER` 时拼名字，有真实结果时不动。
+  离线验：`test.sh arkts` ✓ 87 文件 / `test.sh local` ✓，覆盖报告 `cardEmptySummary` 调用 5 次；
+  **红证**：函数恒返回 fallback → 3 个断言失败，改回恢复。**真机未验**（设备 `[Empty]`）；验收判据见 §8 C2。
 - `2026-12-02T12:05+08:00` 白名单**单一来源**：`lib/view.js` 把 `OPERATORS` 改成字段规格（`{predicate, key, shape, max|values}`），
   新增导出 `operatorContract(operatorId)`；`operatorView()` 改为按字段规格循环（不再手写三段），
   自检脚本 import 契约推导判据。**本轮踩到并修掉一次两套口径**：脚本里抄的 `communicationStyle` 与事实谓词 `communication_style`

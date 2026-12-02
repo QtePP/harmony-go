@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@ohos/hypium';
 import { hasSecret, maskSecrets, secretCount } from '../main/ets/common/SecretMask';
-import { calendarCardLabel } from '../main/ets/common/CardRedact';
+import { calendarCardLabel, cardEmptySummary } from '../main/ets/common/CardRedact';
 import { fontIdOf, fontScaleOf, scaled } from '../main/ets/common/Typography';
 import { activeTodo, completedCount, isTodoTool, todosFromJson, todoSummary } from '../main/ets/model/TodoModel';
 import { goalFromJson, goalSettled, goalStatusLabel, isGoalTool } from '../main/ets/model/GoalModel';
@@ -591,6 +591,34 @@ export default function localUnitTest() {
 
     it('keeps multi-digit counts', 0, () => {
       expect(calendarCardLabel('12 个，最近：晨会（09:00）')).assertEqual('今天 12 个');
+    });
+  });
+
+  /**
+   * 2026-12-02（受限视图 v0 · 槽位 2）：空态卡片称呼用户。
+   * Name comes from the projected `operator-view.json` (≤8 chars); the card end
+   * still treats it as untrusted input: collapse whitespace, bound to 8 chars,
+   * fall back to the plain placeholder when empty.
+   */
+  describe('cardEmptySummary', () => {
+    it('greets the user by the projected name', 0, () => {
+      expect(cardEmptySummary('陈景翀', '还没有结果，打开 HarmonyGo 问一句'))
+        .assertEqual('陈景翀，还没有结果');
+    });
+
+    it('falls back to the default line when there is no name', 0, () => {
+      expect(cardEmptySummary('', '还没有结果，打开 HarmonyGo 问一句'))
+        .assertEqual('还没有结果，打开 HarmonyGo 问一句');
+      expect(cardEmptySummary('   ', '还没有结果，打开 HarmonyGo 问一句'))
+        .assertEqual('还没有结果，打开 HarmonyGo 问一句');
+    });
+
+    it('collapses whitespace and newlines in the name', 0, () => {
+      expect(cardEmptySummary('  陈 景\n翀  ', 'X')).assertEqual('陈 景 翀，还没有结果');
+    });
+
+    it('bounds an over-long name to 8 characters', 0, () => {
+      expect(cardEmptySummary('一二三四五六七八九十', 'X')).assertEqual('一二三四五六七八，还没有结果');
     });
   });
 
