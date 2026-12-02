@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# hong-base-check.sh — 底座「离线验收」一条命令（2026-12-03）
+#
+# 为什么有它：底座这条线的离线证据散在四五个命令里（arkts 门、两个包的单测、
+# 投影自检脚本、接线 grep），每班都要重跑一遍、还容易漏一条。这里把它们串成一条，
+# 输出 PASS/FAIL 汇总并给出退出码。**它不替代 `scripts/test.sh`**（那是仓库总门），
+# 只回答一个问题：底座这条线「离线」还是绿的吗？
+#
+# 用法：bash scripts/hong-base-check.sh
+# 退出码：0 = 全绿；1 = 有失败项（逐项打印）
+# 边界：只读仓库 + 临时目录；不联网、不碰设备、不写仓库文件。
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT" || exit 1
+
+ONTO="host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology"
+TOOLS="host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-tool-system"
+
+pass=0
+fail=0
+
+ok() { pass=$((pass + 1)); printf '  \033[32m✓\033[0m %s\n' "$1"; }
+no() { fail=$((fail + 1)); printf '  \033[31m✗\033[0m %s\n' "$1"; }
+
+section() { printf '\n== %s ==\n' "$1"; }
+
+section "1. 关键文件语法（node --check）"
+for file in "$ONTO/index.js" "$ONTO/lib/view.js" "$ONTO/lib/observe.js" "$ONTO/lib/sampler.js" "$ONTO/lib/a2ui.js" \
+	"$TOOLS/index.js" "$TOOLS/lib/calendar.js" "scripts/hong-view-check.mjs"; do
+	if node --check "$file" 2>/dev/null; then ok "$file"; else no "$file (syntax)"; fi
+done
+
+section "2. ArkTS 静态检查（仓库总门的一部分）"
+if bash scripts/test.sh arkts >/tmp/hong-base-arkts.log 2>&1; then
+	ok "scripts/test.sh arkts（$(grep -o 'arkts（[0-9]* 个文件）' /tmp/hong-base-arkts.log | tail -1)）"
+else
+	no "scripts/test.sh arkts（log: /tmp/hong-base-arkts.log）"
+fi
+
+section "3. 两个包的单测（ontology + tool-system）"
+if node --test "$ONTO"/test/*.test.mjs "$TOOLS"/test/*.test.mjs >/tmp/hong-base-tests.log 2>&1; then
+	ok "$(grep -E '^ℹ (tests|pass|fail)' /tmp/hong-base-tests.log | tr '\n' ' ')"
+else
+	no "node --test（log: /tmp/hong-base-tests.log）"
+fi
+
+section "4. 投影自检脚本：三码（PASS/FAIL/未验）"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+printf '%s' '{"memoryCount":3,"name":"陈景翀","language":"中文","communicationStyle":"简洁"}' >"$tmp/ok.json"
+printf '%s' '{"memoryCount":1,"facts":[]}' >"$tmp/leak.json"
+node scripts/hong-view-check.mjs --file "$tmp/ok.json" >/dev/null 2>&1
+[ $? -eq 0 ] && ok "合法投影 → PASS (0)" || no "合法投影应为 0"
+node scripts/hong-view-check.mjs --file "$tmp/leak.json" >/dev/null 2>&1
+[ $? -eq 1 ] && ok "含 facts 的投影 → FAIL (1)" || no "含 facts 应返回 1"
+node scripts/hong-view-check.mjs --file "$tmp/does-not-exist.json" >/dev/null 2>&1
+[ $? -eq 2 ] && ok "文件不存在 → 未验 (2)" || no "缺文件应返回 2"
+
+section "5. 接线 grep（写了 ≠ 接上了）"
+check_grep() { # $1=file $2=pattern $3=label
+	if grep -q "$2" "$1"; then ok "$3"; else no "$3（$1 无 $2）"; fi
+}
+check_grep "$ONTO/index.js" 'operator-view.json' "写入端：index.js 写投影"
+check_grep "entry/src/main/ets/common/WidgetState.ets" 'operator-view.json' "读取端：卡片读投影"
+check_grep "$ONTO/index.js" 'action === "observe"' "observe 动作已注册"
+check_grep "$ONTO/index.js" 'runSampling()' "采样已接进 pre-step"
+check_grep "$TOOLS/index.js" 'name: "calendar.today"' "首个工具 calendar.today 已注册"
+check_grep "entry/src/main/ets/common/CardRedact.ets" 'calendarCardLabel' "日历标题不上卡片（CardRedact）"
+
+printf '\n──────────────────────────────────────────\n'
+if [ "$fail" -eq 0 ]; then
+	printf '\033[32m底座离线验收：全部通过（%d 项）\033[0m\n' "$pass"
+	exit 0
+fi
+printf '\033[31m底座离线验收：%d 项通过 / %d 项失败\033[0m\n' "$pass" "$fail"
+exit 1

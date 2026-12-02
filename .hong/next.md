@@ -958,3 +958,23 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      真调 `calendar.today`（标题 grep 0 命中；关权限 → `unreadable:true` 而非 `count:0`）+ `observe` 落盘。
   2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
   3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更**提案**（R4 白名单是边界，先提案不实施）。
+
+## 2026-12-03 00:10 本轮收口：底座离线验收一条命令（`scripts/hong-base-check.sh`）· 无真机动作
+
+> 设备 00:00 探测 = `[Empty]`（约 40h）。离线证据散在 6 个命令里，每班重跑、容易漏；本轮并成一条，
+> 并**先证明它会红**（把一条接线 grep 改坏 → 18 过 / 1 败 / exit 1）。
+
+- **做了**（2 文件）：新增 `scripts/hong-base-check.sh`——19 项检查、3.5 秒跑完：
+  ① 8 个关键文件 `node --check`；② `scripts/test.sh arkts`（当前 88 个文件）；③ 两个包合跑单测；
+  ④ 投影自检三码（PASS=0 / FAIL=1 / 未验=2）；⑤ 6 条接线 grep（写投影 / 卡读投影 / observe / 采样 / calendar.today / CardRedact）。
+  末尾打印 `底座离线验收：全部通过（N 项）` 或失败项并 exit 1。只读仓库+临时目录，不联网、不碰设备。
+- **验了**（命令 + 输出）：
+  `bash scripts/hong-base-check.sh` → `底座离线验收：全部通过（19 项）`，`real 0m3.5s`；
+  `node --test` 项显示 `ℹ tests 131 / pass 131 / fail 0`；arkts `arkts（88 个文件）`。
+  **红证（证明它会红）**：复制一份把「读取端」grep 路径改成不存在的 `entry/NOPE.ets` → `18 项通过 / 1 项失败`、exit 1。
+  **未验**：真机 0 行——这 19 项全是离线检查，**没有一项能代替设备上的投影落盘/dumpLayout/observe 落盘**。
+- **下次**：
+  1. 设备回来第一步不变：`node scripts/hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy →
+     `uitest dumpLayout` 非白名单 0 命中 → 反例；真调 `calendar.today` 与 `observe` 并回读落盘。
+  2. 每班开工/收工各跑一次 `bash scripts/hong-base-check.sh`（3.5s），绿了再谈新活——它现在是「离线基线」。
+  3. A2UI 第一个 catalog（`HTML-COMPONENTS.md` 子集）与「观察器→受限视图派生」提案：仍排在设备验收之后。
