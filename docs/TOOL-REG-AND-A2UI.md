@@ -105,6 +105,10 @@
   工具定义在 `index.js`（`calendar.today`）：权限拒绝 → `unreadable:true`；其他错误照常抛。
   **验收**：`node --test` 红→绿（先跑缺模块失败，实现后 10/10）；合跑 ontology 98 + tool-system 10 = **108/108**。
   **未验**：真机 0 行（bridge 分支要设备）；工具名带点号在现有注册表里可注册（`defineTool` 只保留 `run_code`）。
+  > **2026-12-02 23:10 补**：bridge 结果的映射也从 `run()` 里抽成纯函数——
+  > `mapCalendarListResult(result)`（缺 `events` → count 0；坏事件抛错不静默）与
+  > `mapCalendarListError(error)`（`SYS_PERMISSION_DENIED` → `{unreadable:true}`，其余返回 null 让调用方 rethrow）。
+  > 这两条以前只能靠设备验，现在离线 2 条单测锁住；`calendar.test.mjs` 12 条。
 - **观测口径**：同一批脱敏（`calendar_day_count` / `calendar_busy_hour`）已在 `lib/observe.js` 里定死；`calendar.today`
   的输出可直接喂给 A2UI `createSurface` 的 `dataModel`（`/count`、`/busyHour`）。
 

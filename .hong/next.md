@@ -933,3 +933,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      真调 `observe` 一次并回读 `behavior/events.jsonl`（落盘 + 同小时只一条）。
   2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
   3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更**提案**（R4 白名单是边界，先提案不实施）。
+
+## 2026-12-02 23:10 本轮收口：`calendar.today` 的 bridge 映射抽出可测 · 无真机动作
+
+> 设备 23:00 探测 = `[Empty]`。上几轮把「采样决策」「判定规则」抽成纯函数；本轮把 `calendar.today` 的
+> **bridge 结果映射**（成功/权限拒绝/其他错误）也抽出来——它以前只能靠设备验。
+
+- **做了**（4 文件，一条 commit）：
+  ① 先写红测试：`calendar.test.mjs` +2（`mapCalendarListResult` / `mapCalendarListError`）→ 缺函数失败。
+  ② `dsh-tool-system/lib/calendar.js`：新增 `mapCalendarListResult(result)`（缺 `events` → `{count:0}`；坏事件沿用
+     `projectCalendarToday` 抛错不静默）与 `mapCalendarListError(error)`（`SYS_PERMISSION_DENIED` → `{unreadable:true}`，
+     其余返回 null 让调用方 rethrow——**不许把其他错误也吞成 0**）。
+  ③ `index.js` 的 `calendar.today run()` 改为调用这两个纯函数（`SystemError` 判断收进 lib）。
+  ④ `docs/TOOL-REG-AND-A2UI.md` §3.1 补说明。
+- **验了**（命令 + 输出）：
+  红：`node --test test/calendar.test.mjs`（缺映射函数）→ 失败；
+  绿：同命令 → `ℹ tests 12 / pass 12 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 131 / pass 131 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (119 通过)` / `全部通过（通过 15）`；`node --check` 两文件 OK。
+  **未验**：真机 0 行——`callBridge` 本身（`calendar.list` 真调用、真权限拒绝）仍要设备；
+  本轮锁住的是「映射规则」，不是「bridge 通不通」。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs` → `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     真调 `calendar.today`（标题 grep 0 命中；关权限 → `unreadable:true` 而非 `count:0`）+ `observe` 落盘。
+  2. A2UI 下一步：第一个 surface 的 catalog（`HTML-COMPONENTS.md` 子集），消费 `calendar.today` 的 `dataModel`。
+  3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更**提案**（R4 白名单是边界，先提案不实施）。
