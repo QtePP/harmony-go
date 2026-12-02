@@ -1006,3 +1006,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   2. 若要给 A2UI 找消费者：第一版 catalog 用 `HTML-COMPONENTS.md` 子集（FormKit 卡片仍走现有 ArkTS，不走 A2UI）——
      先定「谁来渲染」，再写 catalog，否则还是无人消费的 JSON。
   3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更提案（R4 白名单是边界，先提案不实施）。
+
+## 2026-12-03 04:20 本轮收口：让采样「静默可查」（`behavior/last-sample.json`）· 无真机动作
+
+> 设备 04:00 探测 = `[Empty]`；开工基线 20 项全绿。v11 的教训是「空/跳过/静默是最难的读数」——
+> 采样恰好是 best-effort 静默的：台面上「还没有事件」和「采样一直失败」长得一模一样。
+
+- **做了**（5 文件，一条 commit）：
+  ① 先写红测试（`sampleState` 缺函数 → 失败）。
+  ② `lib/sampler.js` 新增 `sampleState(result, nowMs)` → `{v, ts, bucket, recorded, reason}`（纯函数，坏时钟抛错）。
+  ③ `index.js`：每次**非节流** tick 把该状态写到 `<dsh-home>/behavior/last-sample.json`
+     （同小时节流时不写，避免每轮刷盘）；写失败静默（诊断不许弄坏 turn）。
+  ④ `docs/BASE-SIGNALS.md` §5.3/§8：说明「`reason:"no_file"` = App 根本没写 DEVICE-STATE.md，不是今天没日程」。
+  ⑤ `scripts/hong-base-check.sh`：接线 grep 加「采样结果落 last-sample.json」（现在 21 项）。
+- **验了**（命令 + 输出）：
+  红：`node --test test/sampler.test.mjs`（缺 `sampleState`）→ 失败；
+  绿：同命令 → `ℹ tests 7 / pass 7 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 139 / pass 139 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (127 通过)`；
+  离线基线 → `底座离线验收：全部通过（21 项）`。
+  **未验**：真机 0 行——设备上跑出一次 tick 才会生成 `last-sample.json`，现在只有单测证明它怎么写。
+- **下次**：
+  1. 设备回来：`hong-view-check.mjs`（0 才算投影对）→ `hong-backup.mjs` → deploy → `uitest dumpLayout` 非白名单 0 命中 → 反例；
+     真调 `calendar.today` 与 `observe`；回读 `behavior/events.jsonl` **与** `behavior/last-sample.json`（后者能区分「没跑」和「跑了没数据」）。
+  2. A2UI 消费者：先定「谁来渲染」（FormKit 卡片仍走 ArkTS 不走 A2UI），再写 catalog。
+  3. 设备仍不回：写「观察器 → 受限视图派生」的白名单变更提案（R4 白名单是边界，先提案不实施）。
