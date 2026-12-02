@@ -254,6 +254,35 @@ staging 里能查到新文件：`grep -c isSelf .build/payload/.../lib/view.js` 
 `search` 内部走 `findEntity` 解析）、`store.js`（`resolveEntity` 的 kind）、`vocab.js`（实体 kind）、
 `view.js`（`isSelf`）。**没有第二处把 `publicFact.subject`（名字「我」）当 id 比较**。
 
+### 7.7 投影自检脚本：`scripts/hong-view-check.mjs`（2026-12-02 08:50 新增）
+
+把 §3 白名单变成机器判据，**设备回来时一条命令就能判 PASS/FAIL/未验**：
+
+```bash
+cd /Users/apple/dshharmony
+node scripts/hong-view-check.mjs               # 自动找设备 → hdc file recv → 校验
+node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测脚本本身用）
+```
+
+**退出码**：`0` = PASS；`1` = FAIL（打印 `forbidden_key:*` / `unexpected_key:*` /
+`memoryCount_not_non_negative_int` / `name_too_long` / `language_not_closed` / `style_not_closed`）；
+`2` = 未验（无设备 / 设备上没有该文件 / 文件不存在）——**未验不是 PASS**。
+
+**离线自测（2026-12-02 08:50 实测 7 个分支）**：
+
+| fixture | 期望 | 实测 |
+|---|---|---|
+| `{"memoryCount":3,"name":"陈景翀","language":"中文","communicationStyle":"简洁"}` | PASS | `PASS`，exit 0 |
+| 含 `facts` / `pinned` 的泄漏文件 | FAIL | `forbidden_key:facts, forbidden_key:pinned`，exit 1 |
+| 老快照形状 `{"counts":{"facts":1}}` | FAIL | `forbidden_key:counts, memoryCount_not_non_negative_int`，exit 1 |
+| `{"memoryCount":"3"}` | FAIL | `memoryCount_not_non_negative_int`，exit 1 |
+| `name` 10 字 | FAIL | `name_too_long`，exit 1 |
+| 含 `note` 字段 | FAIL | `unexpected_key:note`，exit 1 |
+| 文件不存在 / 无设备 | 未验 | `未验 …`，exit 2 |
+
+> 注意：**这个脚本的「设备分支」本轮没跑过**（设备 `[Empty]`）——它只在 `--file` 分支被验证过；
+> 设备分支第一次跑时必须看输出里有没有 `设备：<SN>` 和 `投影：…`，否则就是「未验」。
+
 ---
 
 ## 8. 真机验收（本轮未做，解锁后补，三档缺一不可）
@@ -261,7 +290,8 @@ staging 里能查到新文件：`grep -c isSelf .build/payload/.../lib/view.js` 
 - **A 离线**：§7.1 / 7.2 / 7.3 全过（现在已过）。
 - **B 活着**：解锁后 `node scripts/hong-backup.mjs` 拉 db → 确认 `facts` 里有 §3 白名单字段
   （今天预期只有 `self.name` 一条；§3 的 `language` / `communication_style` 等真事实出现前，卡片行为不变）。
-- **C 行为**（读取端已接线，等设备）：桌面卡片 `memoryLabel` 的数字 == 同刻 `dsh-home/ontology/operator-view.json`
+- **C 行为**（读取端已接线，等设备）：先跑 `node scripts/hong-view-check.mjs`（§7.7，`0` 才算投影对了），
+  再对卡片：桌面卡片 `memoryLabel` 的数字 == 同刻 `dsh-home/ontology/operator-view.json`
   的 `memoryCount`（不是 `snapshot.json` 的 `counts.facts`——读取端必须已经从旧路径切走），
   且 `operator-view.json` 里不含 `facts`/`pinned`/`pending`；差 1 = FAIL。
   反例：`operator-view.json` 里 `memoryCount` 改成 999 → 卡片数字跟着变（证明卡片真的读它）；改回。
@@ -282,6 +312,9 @@ staging 里能查到新文件：`grep -c isSelf .build/payload/.../lib/view.js` 
 
 ## 10. 变更历史
 
+- `2026-12-02T08:50+08:00` 投影自检脚本：新增 `scripts/hong-view-check.mjs`（§7.7）——把 §3 白名单变成机器判据，
+  `0`=PASS / `1`=FAIL（带原因）/ `2`=未验；离线 7 个分支实测通过（含泄漏文件、老快照形状、超长 name）。
+  **设备分支未跑**（`[Empty]`），第一次真机跑时必须看到 `设备：<SN>` + `投影：…`。
 - `2026-12-02T02:10+08:00` 离线验收复核：新增 §7.6（官方门 + staging 同步 + 写/读路径一致性 + 同类「名字当 id」审计）。
   `assemble-payload --skip-install --skip-pack` → `scripts/test.sh unit` = `dsh-ontology (76 通过)` / `全部通过（通过 15）`。
   真机仍 0 行（设备 `[Empty]`）。
