@@ -114,21 +114,42 @@ mkdir -p "$OUT_DIR"
 HDC="$(command -v hdc 2>/dev/null || echo "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc")"
 
 # 截当前屏。snapshot_display 写到设备临时目录再拉回来（hdc file recv 更稳）。
-SHOT_DEV="/data/local/tmp/visual-shot.png"
-TMP_LOCAL="$(mktemp -t visual-shot-XXXXXX).png"
-if ! "$HDC" -t "$SN" shell "snapshot_display -p $SHOT_DEV" >/dev/null 2>&1; then
+# 2026-12-03 14:2x 修：`snapshot_display -f xxx.png` 返回 `error: filename invalid!`——
+# **它只接受 .jpeg 扩展名**，但错误时**退出码仍是 0**，于是 if ! 不触发，脚本继续拉一个不存在的文件。
+SHOT_DEV="/data/local/tmp/visual-shot.jpeg"
+# 2026-12-03 13:5x 修：macOS 的 `mktemp -t prefix` 会把 `prefix` 当字面量，
+# 模板里的 `XXXXXX` 不被替换（实测得到 visual-shot-XXXXXX.d1syHlr6Ot），
+# 于是后续 `cp` 找不到文件。改成显式模板 + TMPDIR。
+# 再修：mktemp 创建的是 `visual-shot-XXXXXX` 本身，后面再拼 `.png` 就找不到了。
+# 不要再加后缀——hdc snapshot_display 不要求扩展名也能写 jpeg。
+TMP_LOCAL="$(mktemp "${TMPDIR:-/tmp}/visual-shot-XXXXXX")"
+if ! "$HDC" -t "$SN" shell "snapshot_display -f $SHOT_DEV" >/dev/null 2>&1; then
   echo "✗ 截图失败：snapshot_display 不可用（设备可能锁屏 / API 不支持）" >&2
   echo "  替代：手动截图后放进 $OUT_DIR/" >&2
+  exit 3
+fi
+# 2026-12-03 14:2x 修：**不信退出码，信文件**——snapshot_display 失败时退出码仍 0，
+# 所以必须回读设备端文件大小。这是「假绿」链条的第二环。
+SHOT_SIZE="$("$HDC" -t "$SN" shell "wc -c < $SHOT_DEV 2>/dev/null" 2>/dev/null | tr -d '\r\n ')"
+if [ -z "$SHOT_SIZE" ] || [ "$SHOT_SIZE" -eq 0 ] 2>/dev/null; then
+  echo "✗ 截图失败：设备端 $SHOT_DEV 不存在或为空（snapshot_display 退出码不可信）" >&2
   exit 3
 fi
 if ! "$HDC" -t "$SN" file recv "$SHOT_DEV" "$TMP_LOCAL" >/dev/null 2>&1; then
   echo "✗ 拉截图失败：hdc file recv $SHOT_DEV" >&2
   exit 3
 fi
+# 2026-12-03 14:2x 修：`hdc file recv` 拉不存在的文件也 exit 0——
+# 所以第三环也要回读本地文件大小。
+if [ ! -s "$TMP_LOCAL" ]; then
+  echo "✗ 拉截图失败：本地 $TMP_LOCAL 为空（hdc file recv 退出码不可信）" >&2
+  rm -f "$TMP_LOCAL"
+  exit 3
+fi
 
 # 一张当前截图只能覆盖一个界面。所以按时间戳命名，人工重命名成界面名。
 STAMP="$(date +%Y%m%d-%H%M%S)"
-OUT="$OUT_DIR/screen-$STAMP.png"
+OUT="$OUT_DIR/screen-$STAMP.jpeg"
 if ! cp "$TMP_LOCAL" "$OUT"; then
   # 2026-12-01 20:10 修：cp 失败原来是静默的，脚本继续打印「✓ 已保存」——
   # 这是假绿：文件根本没写成，却告诉人「有了」。
