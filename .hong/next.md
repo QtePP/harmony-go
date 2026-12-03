@@ -1251,6 +1251,8 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
     但 `observeEvent` 自己按事件流里的「同 kind 同小时」又跳过了；`runSampling` 把回调当成功 → `last-sample` 说 recorded。
   - 修法：`runSampling` 的 `record` 回调把 `observeEvent` 的非 `ok` 结果转成 `throw` → sampler 记 `record_failed`，诊断不再说谎。
   - 这段**只在设备上暴露过**，离线单测覆盖不到（sampler 的 record_failed 分支已有测试，但当时回调没抛）。
+  - **注意**：这个修复**已入库但还没上设备**——本轮部署发生在修复之前，设备上跑的是上一版 sampler；
+    下次部署后才会说真话。在那之前若再出现「last-sample recorded 但 events 没多一行」，是已知未生效，不是新 bug。
 - **验了**（命令 + 输出）：
   红→绿：`node --test test/tool-names.test.mjs` 先 0/2（`tool names rejected…: calendar.today`）→ 改后 2/2；
   合跑 ontology + tool-system → `ℹ tests 143 / pass 143 / fail 0`；基线 21 项全绿；
