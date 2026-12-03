@@ -21,7 +21,7 @@
  * 边界：只读（设备侧只 hdc file recv），不写设备、不写仓库。
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifyProjection } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
@@ -96,10 +96,19 @@ if (serial.length === 0) {
 }
 const dir = mkdtempSync(join(tmpdir(), "hong-view-"));
 const local = join(dir, "operator-view.json");
+let transferOutput = "";
 try {
-	execFileSync(HDC, ["-t", serial, "file", "recv", DEVICE_VIEW, local], { encoding: "utf8", timeout: 60000 });
+	transferOutput = execFileSync(HDC, ["-t", serial, "file", "recv", DEVICE_VIEW, local], { encoding: "utf8", timeout: 60000 });
 } catch (error) {
 	console.log(`未验  设备 ${serial} 上没有 ${DEVICE_VIEW}（${String(error.message).split("\n")[0]}）`);
+	rmSync(dir, { recursive: true, force: true });
+	process.exit(2);
+}
+// 2026-12-03 真机首跑踩到：`hdc file recv` 目标不存在时**退出码仍是 0**（只打印 [Fail]），
+// 直接 report() 会 ENOENT 崩成 exit 1——把「文件没落地」误报成 FAIL。这里改成看文件本身。
+if (!existsSync(local) || statSync(local).size === 0) {
+	const detail = transferOutput.trim().split("\n")[0];
+	console.log(`未验  设备 ${serial} 上没有 ${DEVICE_VIEW}（hdc 退出 0 但文件未落地${detail ? `；hdc: ${detail}` : ""}）`);
 	rmSync(dir, { recursive: true, force: true });
 	process.exit(2);
 }

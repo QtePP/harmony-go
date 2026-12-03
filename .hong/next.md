@@ -282,6 +282,12 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
 9. ~~被动观测的触发方式~~ → **已自决：事件驱动为主**（现有 `sys_triggers`）+ App 启动/回前台采样一次（已有 `DEVICE-STATE.md` 模式）。
    **不做常驻监听**（`OS-INTEGRATION.md:112` 的耗电+隐私红线，这条仍按红线执行）。
 10. ~~第一个观测 kind 选谁~~ → **已自决：`calendar_day_count`**（只出计数、已脱敏、数据现成；与第一个工具 `calendar.today` 同一脱敏口径）。
+11. **deploy 前要你拍板的一件事（2026-12-03 12:05 新增）**：设备回来了（`6MFGK26527000022`，已解锁），
+    但设备上的 payload 还是 **11-28 19:14 的旧 zip**（`dsh-payload.zip` 是 gitignored 构建产物）。
+    要让受限视图/observe/采样/calendar.today 真机生效，必须 `node scripts/assemble-payload.mjs --skip-install` 重打 zip
+    （Kernel 11-30 也遇到过同一口径问题，当时写「按正常构建步骤理解，若不符就停」）。
+    任务硬约束写着「不动 dsh-payload.zip」——**我停在这里等你一句**：重打 payload zip 算正常构建、可以做吗？
+    在你答复前我只做只读真机核验（已做：设备 2 条真 fact，受限视图投影在真实数据上只出 `memoryCount+name`，健康事实不出现）。
 
 ## 循环（以后每次都这样）
 
@@ -1071,3 +1077,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 设备回来照 `docs/BASE-STATUS.md` §3 四步跑；重点看 `operator-view.json` 真实内容与 `hong-view-check` 的 0/1/2。
   2. A2UI 消费者仍要先定「谁来渲染」；行为→受限视图派生属 R4 边界（先提案）。
   3. 每班开工/收工跑基线 21 项；改文档后回读 grep（已养成）。
+
+## 2026-12-03 12:05 本轮收口：设备回来了——真实数据核验 + 抓到一个设备分支 bug（deploy 待口径）
+
+> 设备 `6MFGK26527000022` 12:00 重新上线且**已解锁**（`ScreenLockRootComponent`=0）。本槽只做**只读**核验，没 deploy。
+
+- **做了**：
+  ① 修 `scripts/hong-view-check.mjs` 的**设备分支真 bug**（首次真跑暴露）：`hdc file recv` 目标不存在时
+     **退出码仍是 0**（只打印 `[Fail]`），旧实现直接 `report()` → ENOENT 崩溃、exit 1，把「文件没落地」误报成 FAIL。
+     现在改成看落地文件本身（存在且非空），否则 `未验` + exit 2，并带上 hdc 的原始失败行。
+  ② 真机只读核验（证据 `.hong/evidence/device-20261203/`）：设备已解锁、App 是旧 payload（无 `operator-view.json`、无 `behavior/`）；
+     `snapshot.json` 里**确实有 `allergy`/花生**（旧卡片能读到健康事实）。
+  ③ **真实数据跑受限视图契约**：用 12:00:53 的 db 备份跑 `operatorViewJson('formkit.card', {counts, facts})` →
+     `{ "memoryCount": 2, "name": "陈景翀" }`，`verifyProjection` ok；**`allergy`/花生 0 命中**。
+     设备侧事实从 **1 条 → 2 条**（`self.allergy=花生`，12-02T02:09:50Z，source_kind=user、pinned）——是真的长出来的一条。
+- **验了**（命令 + 输出）：
+  `node scripts/hong-view-check.mjs`（设备分支，首跑）→ `未验 … hdc 退出 0 但文件未落地；hdc: [Fail]Error opening file…` / exit 2（修好后的第三态）；
+  `node scripts/hong-backup.mjs` → `备份 5/5 个文件 → .hong/backup/20261203-120053`；
+  `sqlite3 … "SELECT predicate, object … FROM v_live_fact"` → `allergy|花生|asserted|user|2026-12-02T02:09:50.557Z` 与 `name|陈景翀|…11-29…`；
+  真实 DB 投影 → `{ "memoryCount": 2, "name": "陈景翀" }`、`verifyProjection {"ok":true}`、`花生:false`。
+  **未验**：设备上还没有新版代码（旧 zip），所以 `operator-view.json` 落盘、`dumpLayout` 非白名单 0 命中、observe/采样落盘、
+  `calendar.today` bridge **都还没验**——**deploy 卡在「不动 dsh-payload.zip」的口径**（见「需要陈景翀拍板」第 11 条）。
+- **下次**：
+  1. 等你答复重打 payload zip 的口径；能打就 `assemble-payload --skip-install` → `deploy.sh <serial>` → 按 `docs/BASE-STATUS.md` §3 四步验。
+  2. 若能先用「把改过的 lib 文件 push 进设备沙箱」做实验性验证（不动 zip），我可以先跑一次并把结果标「非发布形态」——等你点头。
+  3. 真 fact 已 2 条（name + allergy），B 线有真实进展；下次可把「allergy 不落卡片」作为 R4 的第一个真实样本写进受限视图文档。
