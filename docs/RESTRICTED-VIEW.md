@@ -133,6 +133,9 @@
 | B | summary 过「事实值黑名单」再上卡 | 要把 allergy 等敏感值复制给卡片进程 | **不推荐**：违反 R1「不复制画像」，且白名单外扩 |
 | C | 摘要改由中台（node 侧）生成并脱敏 | 摘要来自对话输出，node 侧拿不到；要新通道 | 大改，后议 |
 
+**2026-12-03 23:00 现状**：卡片 `summary` 已改成**场景摘要**（`过去 1 小时：一直待着，电量最低 100%…`），不再是模型原话，
+真机布局里 `花生` 0 命中——这条泄漏**暂时被产品改动绕开了**；但契约仍应写死「运营位不得渲染自由模型文本」，否则接回模型输出就复发。
+
 **验收（若选 A）**：① `hdc shell cat .../widget/state.json` 里 `summary` 字段消失或为空；
 ② `uitest dumpLayout` 里 grep 真实敏感值（如「花生」）**0 命中**；③ 历史 5 件卡片 PASS 的其余槽位不回退。
 
@@ -336,9 +339,11 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 > - **B 活着 ✅（部分）**：`[ontology] ready version=4 facts=2 pinned=2`；`boot-report tools(40)` 含 `calendar_today`（13:03 时叫 `calendar.today`，后因 provider 命名规则改名）；
   **行为采样真机 ✅（18:04）**：`<dsh-home>/ontology/behavior/events.jsonl` = `{"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-03",...}`，
   `last-sample.json` = `{"bucket":"2026-12-3T18","recorded":true,"reason":"recorded"}`。
-> - **C 行为 ⚠️ 未完成**：卡面 `dumpLayout` 非白名单字段 0 命中尚未验（卡片在桌面/负一屏，本轮未取到布局）；
->   `behavior/` 还没生成（采样只在一次 agent turn 的 pre-step 跑，本轮没往他聊天里塞测试消息）。
-> - **新发现（真机暴露的 R4 缺口）**：`widget/state.json` 的 `summary` = 「记住了：你对花生过敏，我在页面里也标上了。」
+> - **C 行为 ✅（2026-12-03 23:00 真机）**：陈景翀 20:43 自己把卡片加到了桌面，卡面 `uitest dumpLayout` 逐串检查：
+>   `花生`/`过敏`/`allergy`/`王芳`/`relation`/`中文`/`简洁` **全部 0 命中**；卡片文字 =「空闲 / 过去 1 小时：一直待着，
+>   电量最低 100%，Wi-Fi，本应用 35 分钟 / 记住 2 件事 /「你记得我什么？」/ 内容更新于 22:55」。
+>   证据 `.hong/evidence/device-20261203/card-acceptance.txt`。**三档齐。**
+> - **当时的新发现（23:00 已部分自动缓解）**：`widget/state.json` 的 `summary` 曾是「记住了：你对花生过敏，我在页面里也标上了。」
 >   ——卡片会渲染 `summary`（模型输出、≤40 字、过 `maskSecrets`），**它不经过受限视图**，于是健康事实从旁路上了桌面。
 >   受限视图 v0 只管 ontology 字段，管不到「模型说的那句话」；**提案见 §5.5**。
 
