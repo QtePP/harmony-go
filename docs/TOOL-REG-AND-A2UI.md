@@ -66,8 +66,9 @@
    > **2026-12-03 02:10 生成侧补上**：`lib/surface.js surfaceFromView(operatorId, view)` —— 消费受限视图投影，
    > 先过 `verifyProjection()`（违反白名单直接拒绝，不静默裁剪），再产 `createSurface`（**dataModel 只装白名单值**、
    > 组件只有 `id + {"@path":"/..."}` 绑定、无任何标签/标题），最后用 `validateMessage()` 自校验。
-   > 7 条单测（合法视图 / dataModel 纯净 / 每字段一个 Text 且 id 唯一 / 空视图只绑 memoryCount /
-   > 违规视图拒绝 / 未知 operator / 确定性）。**仍未做**：catalog 校验、`@path` 求值、渲染器、消费者。
+   > 9 条单测（合法视图 / dataModel 纯净 / 每字段一个 Text 且 id 唯一 / 空视图只绑 memoryCount /
+   > 违规视图拒绝 / 未知 operator / 确定性 / **store→`operator-view.json`→surface 全链路** / **篡改投影被 verifyProjection 拦下**）。
+   > **仍未做**：catalog 校验、`@path` 求值、渲染器、消费者。
 3. **什么时候才碰系统层**（都不是底座前置）：
    - 别的应用/小艺要调鸿 → `IntentsKit`；
    - 要做表单/输入建议 → `Scenario Fusion Kit`；

@@ -1050,3 +1050,24 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 设备回来照 `docs/BASE-STATUS.md` §3 四步跑，逐条把 ❌ 变 ✅ 或写明第三态。
   2. 设备仍不回：A2UI 消费者/渲染器要先定「谁来渲染」；行为→受限视图派生属 R4 边界，先提案不实施。
   3. 每班开工/收工仍跑基线 21 项；**改完文档要回读 grep**（04:20 踩过「补丁 print 了没落盘」的坑）。
+
+## 2026-12-03 08:10 本轮收口：全链路离线测试（store → 投影文件 → A2UI surface）· 无真机动作
+
+> 设备 08:00 探测 = `[Empty]`；开工基线 21 项全绿。上几轮把每层都测了，但**层的接缝**只测了一半：
+> 「store → 投影对象」和「投影对象 → surface」各自测过，**「store → 投影 JSON 文件 → surface」这条真实链路没有**。
+
+- **做了**（3 文件，一条 commit）：
+  ① `test/surface.test.mjs` +2：真实 store（`:memory:`）→ `operatorViewJson()` 产出的**文件内容** → `JSON.parse`（设备就是这么读的）
+     → `surfaceFromView()` → `validateMessage()`；断言 memoryCount 与 `counts.facts` 一致、name/language 带出、
+     **关系人（王芳）与 `relation` 在整条消息里 0 命中**。另一条：手工往投影里塞 `facts` → `verifyProjection` 拦下。
+  ② `docs/BASE-STATUS.md` 数字同步（官方门 127→129；surface 7→9，注明含全链路）。
+  ③ `docs/TOOL-REG-AND-A2UI.md` §3.2 单测清单补两条（全链路 / 篡改投影被拦）。
+- **验了**（命令 + 输出）：
+  `node --test test/surface.test.mjs` → `ℹ tests 9 / pass 9 / fail 0`；
+  合跑：ontology + tool-system → `ℹ tests 141 / pass 141 / fail 0`；
+  staging 同步后官方门 → `✓ dsh-ontology (129 通过)` / `全部通过（通过 15）`。
+  **未验**：真机 0 行——这条链路在设备上还要过「文件真的落盘 + 卡片进程真的读」这一跳；离线只证明**两端形状对得上**。
+- **下次**：
+  1. 设备回来照 `docs/BASE-STATUS.md` §3 四步跑；重点看 `operator-view.json` 真实内容与 `hong-view-check` 的 0/1/2。
+  2. A2UI 消费者仍要先定「谁来渲染」；行为→受限视图派生属 R4 边界（先提案）。
+  3. 每班开工/收工跑基线 21 项；改文档后回读 grep（已养成）。
