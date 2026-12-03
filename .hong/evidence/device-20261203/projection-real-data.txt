@@ -1,0 +1,15 @@
+# 用设备真实 DB 跑受限视图契约（不部署，只读备份）
+# 备份：.hong/backup/20261203-120053/ontology.db（hdc file recv，12:00:53）
+$ cd host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
+$ DB=.../.hong/backup/20261203-120053/ontology.db node --input-type=module -e '...operatorViewJson + verifyProjection...'
+counts: {"facts":2,"entities":1,"pinned":2,"pending":0}
+live predicates: allergy,name
+projection: { "memoryCount": 2, "name": "<name>" }
+verifyProjection: {"ok":true,"reasons":[]}
+泄漏检查 allergy: false | <allergy>: false | <name>: true
+
+# 对照：旧卡片读的是 snapshot.json，里面确实有健康事实
+$ hdc shell "grep -o '\"predicate\": \"allergy\"' .../snapshot.json"
+"predicate": "allergy"   (×2)
+$ hdc shell "grep -c <allergy> .../snapshot.json"
+2

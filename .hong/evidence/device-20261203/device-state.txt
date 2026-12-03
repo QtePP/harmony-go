@@ -1,0 +1,28 @@
+# 设备 <serial> @ 2026-12-03T12:01:43+08:00
+
+## hdc list targets
+<serial>
+
+## date
+Thu Dec  3 12:01:43 CST 2026
+
+## lock (0 = 已解锁)
+0
+
+## ontology 目录
+total 1478656
+drwxr-xr-x 2 20020237 20020237    3440 2026-11-29 15:59 commands
+-rw-r--r-- 1 20020237 20020237    1809 2026-12-02 10:09 injections.jsonl
+-rw-r--r-- 1 20020237 20020237    4096 2026-11-28 18:26 ontology.db
+-rw-r--r-- 1 20020237 20020237   32768 2026-12-02 10:09 ontology.db-shm
+-rw-r--r-- 1 20020237 20020237 1396712 2026-12-02 10:09 ontology.db-wal
+-rw-r--r-- 1 20020237 20020237    3175 2026-12-02 10:09 snapshot.json
+-rw-r--r-- 1 20020237 20020237     386 2026-12-02 10:09 summary.md
+
+## behavior 目录（旧 payload，应不存在）
+ls: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/: No such file or directory
+
+## snapshot.json 里有没有健康事实（旧卡片可读）
+"predicate": "allergy"
+"predicate": "allergy"
+2

@@ -1,0 +1,17 @@
+# 设备回来时基线（只读采集，部署前）
+ts: 2026-12-03T12:02:01+08:00
+serial: <serial>
+git: 3af5612 (dirty:  M scripts/hong-view-check.mjs)
+
+## 二进制锚（OS-INTEGRATION §9 要求）
+            "bundleName": "",
+                "versionCode": 0,
+                "versionName": ""
+                "versionCode": 0,
+                "versionName": ""
+            "versionCode": 0,
+            "versionName": ""
+        "bundleName": "com.qtepp.harmonygo",
+
+## 进程
+pid: 36923

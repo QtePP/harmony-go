@@ -1,0 +1,47 @@
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home:
+total 466944
+drwxr-xr-x 11 20020237 20020237   3440 2026-11-29 17:58 .
+drwxrwx---  9 20020237 20020237   3440 2026-12-02 10:09 ..
+-rw-r--r--  1 20020237 20020237     37 2026-11-28 18:26 .anonymous-user-id
+-rw-------  1 20020237 20020237     35 2026-12-02 09:09 .api-key
+-rw-r--r--  1 20020237 20020237   1453 2026-11-28 18:26 AGENTS.md
+drwxr-xr-x  3 20020237 20020237   3440 2026-11-28 18:27 attachments
+drwxr-xr-x  3 20020237 20020237   3440 2026-11-28 19:03 brain
+-rw-r--r--  1 20020237 20020237    223 2026-12-02 09:09 bridge-status.json
+-rw-r--r--  1 20020237 20020237 279193 2026-12-02 09:09 bridge.log
+-rw-r--r--  1 20020237 20020237  50560 2026-12-02 10:10 context-ledger.jsonl
+drwxr-xr-x  3 20020237 20020237   3440 2026-12-02 10:09 ontology
+drwxr-xr-x  3 20020237 20020237   3440 2026-11-28 19:15 profiles
+drwxr-xr-x  4 20020237 20020237   3440 2026-11-29 18:52 sessions
+drwxr-xr-x  6 20020237 20020237   3440 2026-11-29 20:14 skills
+drwxr-xr-x  3 20020237 20020237   3440 2026-11-28 18:26 storages
+drwxr-xr-x  2 20020237 20020237   3440 2026-11-28 18:26 tmp
+drwxr-xr-x  2 20020237 20020237   3440 2026-12-02 10:10 widget
+
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/brain:
+total 40960
+drwxr-xr-x  3 20020237 20020237 3440 2026-11-28 19:03 .
+drwxr-xr-x 11 20020237 20020237 3440 2026-11-29 17:58 ..
+drwxr-xr-x  2 20020237 20020237 3440 2026-11-28 18:35 audit
+-rw-r--r--  1 20020237 20020237  100 2026-11-29 19:16 triggers-state.json
+-rw-r--r--  1 20020237 20020237  862 2026-11-28 19:03 triggers.json
+
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology:
+total 1495040
+drwxr-xr-x  3 20020237 20020237    3440 2026-12-02 10:09 .
+drwxr-xr-x 11 20020237 20020237    3440 2026-11-29 17:58 ..
+drwxr-xr-x  2 20020237 20020237    3440 2026-11-29 15:59 commands
+-rw-r--r--  1 20020237 20020237    1809 2026-12-02 10:09 injections.jsonl
+-rw-r--r--  1 20020237 20020237    4096 2026-11-28 18:26 ontology.db
+-rw-r--r--  1 20020237 20020237   32768 2026-12-02 10:09 ontology.db-shm
+-rw-r--r--  1 20020237 20020237 1396712 2026-12-02 10:09 ontology.db-wal
+-rw-r--r--  1 20020237 20020237    3175 2026-12-02 10:09 snapshot.json
+-rw-r--r--  1 20020237 20020237     386 2026-12-02 10:09 summary.md
+
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget:
+total 49152
+drwxr-xr-x  2 20020237 20020237 3440 2026-12-02 10:10 .
+drwxr-xr-x 11 20020237 20020237 3440 2026-11-29 17:58 ..
+-rw-r--r--  1 20020237 20020237 9068 2026-12-02 23:41 card-metrics.jsonl
+-rw-r--r--  1 20020237 20020237   14 2026-12-02 09:02 forms.json
+-rw-r--r--  1 20020237 20020237  135 2026-12-02 10:10 state.json

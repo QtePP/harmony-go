@@ -1,0 +1,27 @@
+# 新版 payload 部署后的真机证据 @ 2026-12-03T13:05:10+08:00
+
+## 1) zip 还原（发布产物不变）
+b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257  entry/src/main/resources/rawfile/dsh-payload.zip
+100954484 Nov 28 19:14
+
+## 2) 设备上的投影
+{
+  "memoryCount": 2,
+  "name": "<name>"
+}
+## 3) 投影自检（设备分支，真跑）
+设备：<serial>
+投影：{ "memoryCount": 2, "name": "<name>" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-6QcxQG/operator-view.json
+exit=0
+
+## 4) ontology ready 日志
+err 1796274204458 [2026-12-03T05:03:24.458Z] [ontology] ready version=4 facts=2 entities=1 pinned=2 db=/data/storage/el2/base/haps/entry/files/dsh-home/ontology/ontology.db
+
+## 5) 工具注册（boot-report 里应有 calendar.today）
+calendar.today
+
+## 6) 卡片快照（widget/state.json，卡片渲染来源）
+{"status":"idle","summary":"记住了：你对<allergy>过敏，我在页面里也标上了。","updatedAt":1796177400952,"memoryCount":2}
+## 7) behavior 目录（采样要等一次 pre-step）
+ls: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/: No such file or directory
