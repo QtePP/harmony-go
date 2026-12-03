@@ -301,6 +301,10 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
     所以真正的选择是：**A** 允许「重打后的 zip 留在仓库」（所有人 deploy 都带新代码；旧 zip 我会备份到 `.build/` 并记 sha256，可原样还原）；
     **C** 给 `scripts/deploy.sh` 加前置检查（`.build/payload` 比 zip 新却没重打就拒绝）——但 deploy.sh 是共享文件，要 Kernel 点头。
     我默认继续用「受控重打+还原」，代价是**每次验真机只能抢部署后那十几分钟**，且云轮次类验证（要等陈景翀真实对话）基本抢不到。
+    **21:35 更新：这条不用你拍了——另一条线已经实现选项 C**（commit `0739500`「载荷新鲜度闸」，`scripts/deploy.sh` 把 zip 解出来
+    与 `host/` 逐字节比，旧载荷直接拒绝装配，并提示「正确姿势：bash scripts/hong-deploy-test.sh <serial>」）。
+    实测 `bash scripts/deploy.sh --check-payload` → exit 1（当前 zip 确实是旧的，符合预期，且任何人再部署都会被拦住而不是刷回旧版）。
+    设备 21:35 起稳定在 tools(40)。A 选项（留新 zip）也不必要了。
 
 ## 循环（以后每次都这样）
 
@@ -1362,3 +1366,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - 结论：卡片 go 到了哪个屏/哪个页还不知道（或卡片线最近改成了别的运营位）；**「dumpLayout 非白名单 0 命中」这条仍未验**，
   但至少排除了「负一屏 + 前 3 页桌面」。下次要从卡片线的 `docs/`（widget 配置）确认落位，或让陈景翀指一下卡片现在在哪。
 - 已重新 `aa start` 把 App 打开；当前设备 payload 是新版（tools(40)）。
+
+## 2026-12-03 22:05 本轮收口：回退问题被别人加的「载荷闸」解决了——核对 + 收口自己的文档
+
+> 21:00 我还在把「留新 zip / deploy 前置检查」二选一写给朱；21:33 另一条线直接实现了选项 C。
+> 本轮只做核对与收口：别让我的文档继续教一个已经被解决的问题。
+
+- **核对**（命令 + 输出）：
+  - `git log`：`0739500 fix(deploy): 载荷新鲜度闸——旧的发布 zip 直接拒绝装配`（21:33，另一条线）；
+  - `bash scripts/deploy.sh --check-payload` → 报告「共 84 个插件文件 · 与源码不同 4 · zip 里缺 16」并 `exit 1`，
+    提示「正确姿势：bash scripts/hong-deploy-test.sh <serial>」——**闸在用我的脚本当正解**，闭环了；
+  - 设备 boot：21:35:40、21:41:23 两次都是 `tools(40)`；运行时 `runSampling`=2、`calendar_today`=1（新 payload 稳定）；
+  - `node scripts/hong-view-check.mjs`（设备分支，新 payload 上复跑）→ `PASS` / exit 0，投影 `{memoryCount:2, name:陈景翀}`。
+- **改了**（3 文件，一条 commit）：
+  ① `scripts/hong-deploy-test.sh` 尾注改为「还原后 zip 是旧的，但 deploy.sh 的闸会拒绝并提示跑本脚本」；
+  ② `docs/BASE-STATUS.md` §3 的「回退陷阱」改成「已被 `0739500` 兜底 + 自查命令」；
+  ③ `.hong/next.md` 需要朱第 11 条收口：选项 C 已由另一条线实现，A 不必要，不用陈景翀拍板了。
+- **验了**：`bash -n scripts/hong-deploy-test.sh` OK；两处文档 grep 命中；`hong-view-check` PASS；基线 21 项全绿。
+- **未验**（仍在等真实使用）：
+  1. 云端轮次（`context-ledger` 最后一条仍是 19:29，之后再无 agent turn；要等陈景翀聊天）；
+  2. 采样诚实性修复（新 payload 上 `runSampling`=2，但要等下一次 pre-step 才见 `last-sample.reason`）；
+  3. 卡面 `dumpLayout`（卡片不在负一屏与前 3 页，落位未知）。
+- **下次**：
+  1. 他下次对话后核 `context-ledger` 是否出现多步轮次 + `last-sample.reason`；
+  2. 卡面：读卡片线的 widget 配置确认落位，或等他指一下卡片在哪；
+  3. 若闸把别人卡住（别人不知道该跑哪个脚本）：闸的报错里已写，不再重复提醒。

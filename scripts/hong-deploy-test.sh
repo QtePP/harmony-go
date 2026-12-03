@@ -62,6 +62,6 @@ bash scripts/deploy.sh "$SERIAL"
 
 printf '\n[✓] 部署完成。退出时会还原部署前的 zip——仓库发布产物不变。\n'
 printf '    设备上此时装的是「重打 payload」的 HAP；真机验收见 docs/BASE-STATUS.md §3。\n'
-printf '\n[!] 注意（2026-12-03 实测踩过）：还原之后仓库里的 zip 是**旧版**，\n'
-printf '    任何人接着跑 `scripts/deploy.sh` 都会把设备刷回旧 payload（新工具/新逻辑全部消失）。\n'
-printf '    要在设备上验新代码，必须先 `node scripts/assemble-payload.mjs --skip-install` 或再跑本脚本。\n'
+printf '\n[!] 还原后仓库里的 zip 是旧版——`scripts/deploy.sh` 的**载荷新鲜度闸**（2026-12-03 0739500）\n'
+printf '    会拒绝这种旧 zip 并提示跑本脚本，所以不会再出现「别人一部署就把设备刷回旧版」。\n'
+printf '    要在设备上验新代码：directly 跑本脚本；只想查：bash scripts/deploy.sh --check-payload。\n'
