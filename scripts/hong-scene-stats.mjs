@@ -180,6 +180,7 @@ function main(argv) {
 		return 0;
 	}
 	let text;
+	let serial = null;
 	const fileIndex = argv.indexOf("--file");
 	if (fileIndex >= 0) {
 		const path = argv[fileIndex + 1];
@@ -189,14 +190,14 @@ function main(argv) {
 		}
 		text = readFileSync(path, "utf8");
 	} else {
-		const serial = deviceSerial();
+		serial = deviceSerial();
 		if (serial.length === 0) {
 			console.log("未验  无设备（hdc list targets 为空）——场景历史只能量本地副本");
 			return 2;
 		}
 		try {
 			text = fetchFromDevice(serial);
-			console.log(`设备：${serial}`);
+			if (!argv.includes("--json")) console.log(`设备：${serial}`);
 		} catch (error) {
 			console.log(`未验  ${error.message}`);
 			return 2;
@@ -210,7 +211,7 @@ function main(argv) {
 	const stats = sceneStats(parsed.entries, Math.round(text.length / parsed.entries.length));
 	const coverage = sceneCoverage(parsed.entries);
 	if (argv.includes("--json")) {
-		console.log(JSON.stringify({ stats, coverage, bad: parsed.bad }, null, 2));
+		console.log(JSON.stringify({ serial: serial ?? null, stats, coverage, bad: parsed.bad }, null, 2));
 		return 0;
 	}
 	const minutes = (value) => `${(value / 60000).toFixed(1)} 分钟`;
