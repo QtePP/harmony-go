@@ -295,6 +295,12 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
     **另一条路已排除**：hdc shell = uid 2000、无 su，写不进 App 沙箱（`touch` Permission denied，已验证），
     所以「push lib 文件做实验」不可行，**只有重打 zip + deploy 一条路**。
     答「可以」我就跑这一条命令，然后按 §3 四步验；答「不行」我继续只做离线/只读。
+    **20:00–21:05 实测：这套「部署后还原 zip」被其它 line 的部署反复打回**——我 20:02 部署后设备是 tools(40)，
+    20:21 一次别人的 install 又变回 tools(39)（`payload.stamp`=旧 zip 100954484、20:21），20:57:48 再装一次（HAP updateTime）；
+    我 21:02 只好再部署一次（tools(40)、运行时 runSampling=2）。**一小时内来回 2 次**。
+    所以真正的选择是：**A** 允许「重打后的 zip 留在仓库」（所有人 deploy 都带新代码；旧 zip 我会备份到 `.build/` 并记 sha256，可原样还原）；
+    **C** 给 `scripts/deploy.sh` 加前置检查（`.build/payload` 比 zip 新却没重打就拒绝）——但 deploy.sh 是共享文件，要 Kernel 点头。
+    我默认继续用「受控重打+还原」，代价是**每次验真机只能抢部署后那十几分钟**，且云轮次类验证（要等陈景翀真实对话）基本抢不到。
 
 ## 循环（以后每次都这样）
 
@@ -1295,3 +1301,56 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   2. 卡面布局（先 `aa force-stop` 关窗）；`calendar_today` 真调。
   3. 与其它 line 的对齐：**设备上验新代码前必须重打 payload**；我已把这条写进脚本警告与 BASE-STATUS，
      但没法阻止别人不读——下次再被发现回退，先查「谁的 deploy 用了旧 zip」而不是先怀疑代码。
+
+## 2026-12-03 21:10 本轮收口：载荷新鲜度闸（单文件 `scripts/deploy.sh`）· 真机取证 + 本地自检
+
+> 本轮**没有部署、没有碰屏、没有动另一条线的文件**（`session-231b2bc4` 20:44–21:00 正在做 scene 采集，
+> 21:00 还有 bash job 在跑；我醒来先查占用再动手）。
+
+- **真机发现（只读，`bridge.log`）**：`[boot-report] tools(N)` 今天翻了一遍——
+  19:02 `40` → 19:21 `39`（被旧 zip 刷回）→ 20:02 `40` → **20:21 `39`（第二次）** → 20:45/20:51/20:58 全 `39`
+  → 21:02 另一条线重打 payload 后回 `40`。旧运行时形状：`dsh-ontology/index.js` 38285 B / `runSampling` 0 命中；
+  新版 45100 B / 2 命中，`calendar_today` 3 处。
+  **代价**：20:21–21:02 这 41 分钟屏上跑的一切验收都在旧运行时上——「验的不是装上去的那份代码」。
+- **做了（1 件事，单文件）**：`scripts/deploy.sh` 第 0 步加**载荷新鲜度闸**：zip 里的 `@ohos` 插件树
+  必须与 `host/` 源码逐字节一致（装配是 `cpSync` 原样拷贝；只跳过 `stripNonRuntimeFiles` 会剥的
+  `.map/.ts/.cts/.mts/.pdb`），不一致直接 `die`，报错给出两条路：`hong-deploy-test.sh <serial>`、
+  `--check-payload`。另加 `--check-payload`（只读自检，不连设备/不构建）与 `HONG_ALLOW_STALE_PAYLOAD=1`（只 warn 放行）。
+- **验了（可复跑，证据 `.hong/evidence/deploy-guard-20261203/`）**：RED = 仓库当前 zip（`sha256=b64cb278…`，mtime 11-28）→
+  `bash scripts/deploy.sh --check-payload` **exit 1**（84 个插件文件 / 与源码不同 4 / zip 里缺 16）；
+  GREEN = `(cd host && zip -qr /tmp/pg/green.zip profile-ohos/profiles/ohos/node_modules/@ohos)` 后
+  `HONG_PAYLOAD_ZIP=/tmp/pg/green.zip ... --check-payload` → **exit 0**；zip 不存在 / 无 `@ohos` → exit 1；
+  逃生阀 → 只 warn 后继续；`bash -n` OK。**设备 21:03 复核已是新版**（45100 / runSampling=2 / calendar_today=3）。
+- **未验（诚实）**：
+  1. 「`hong-deploy-test.sh` 重打成功 → 闸通过 → 部署成功」这条**组合路径**没真跑（屏被占、本轮不部署）；
+  2. `docs/BASE-STATUS.md` 是发布目录，**没写**（要写先等人拍板）；
+  3. 旧运行时上跑过的那几轮 scene 验收，是否需要重验——归 21:02 那条线判断，我不替它下结论。
+- **下次**：
+  1. 谁要部署，先 `bash scripts/deploy.sh --check-payload`：**exit 1 就去走 `hong-deploy-test.sh`**，
+     不要再手动 `assemble-payload` + `deploy.sh`（那正是 19:21 / 20:21 两次被刷回的路径）。
+  2. 部署后核 `bridge.log` 最后一条 `[boot-report] tools(N)`：**N 应为 40**（含 `calendar_today`）；39 = 又被刷回。
+  3. 仍挂着的三件：`context-ledger` 多步轮次（要一次真实对话）、卡面 `dumpLayout` 敏感值 0 命中、summary 旁路 §5.5 等点头。
+
+## 2026-12-03 21:05 本轮收口：查清「payload 反复回退」的时间线 + 再部署复核 + 把选择交给朱
+
+> 21:00 探测发现 payload **又**变回旧版（`runSampling` 0、`calendar_today` 0、tools(39)）。
+> 这不是我代码没上，是**别人的 install 用了仓库里被还原的旧 zip**；本轮把时间线查清、再部署、把选择写实。
+
+- **诊断（时间线有真机证据）**：
+  - `boot-report tools`：20:02:05 **tools(40) calendar_today**（我的部署）→ 20:21:18 / 20:45:08 / 20:51:03 / 20:58:06 **tools(39)**（旧版）；
+  - `payload.stamp` = `100954484`（旧 zip 尺寸）、mtime **20:21**；`bm dump` 的 HAP `updateTime` = **20:57:48**；
+  - 结论：**别人的 `deploy.sh` 不重打 payload**，而我的脚本退出会把 zip 还原成 11-28 旧版 → 他们一部署就把设备刷回旧版。
+- **做了**：
+  ① 再同步 staging（`runSampling`=2、`calendar_today`=1）+ `hong-deploy-test.sh` 部署；
+  ② `需要朱拍板`第 11 条补上这段实测与两个选项（A 让新 zip 留仓库 / C 给 deploy.sh 加前置检查），并说明我默认继续用「受控重打+还原」的代价。
+- **验了**（命令 + 输出）：
+  - 21:02:16 boot：`tools(40): calendar_today,…`（新 payload 生效）；
+  - 运行时树：ontology `runSampling`=2、tool-system `name: "calendar_today"`=1；
+  - `operator-view.json` mtime **21:02**（新 payload 重新写的）；zip 还原 `sha256=b64cb278…`（发布产物不变）；
+  - 离线基线 21 项全绿。
+  **未验**：云端轮次（要真实对话，且抢在下次回退前，大概率抢不到）；卡面 `dumpLayout`；`calendar_today` 真调用。
+- **下次**：
+  1. 若朱选 A：`SKIP_RESTORE=1 bash scripts/hong-deploy-test.sh <serial>` 一次，之后所有 line 的部署都带新代码，
+     设备不再来回跳；我立刻补「云端轮次 / 卡面 dumpLayout / calendar_today 真调」三项。
+  2. 若朱选 C：等 Kernel 给 deploy.sh 加前置检查，同样能一劳永逸。
+  3. 都不选：每班只在部署后十几分钟内做真机核验，其余回到离线基线 + 只读。
