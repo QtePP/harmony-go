@@ -45,6 +45,9 @@
 > 部署后**无条件还原**原 zip（脚本退出时复核），仓库发布产物逐字节不变。
 > 另外：hdc shell 是 uid 2000、无 su，**写不进 App 沙箱**（已验证 `touch` 被 Permission denied）——
 > 所以「把 lib 文件 push 进设备」这条路不存在，只有重打 zip 一条路。
+> **2026-12-03 20:00 实测踩过的回退陷阱**：`hong-deploy-test.sh` 退出会把 zip 还原成旧版，于是**任何人在此之后
+> 跑 `scripts/deploy.sh` 都会把设备刷回旧 payload**（19:21 就这样发生过：tools 从 40 掉回 39、`calendar_today` 消失、
+> `runSampling` 0 命中）。要在设备上验新代码，必须先 `assemble-payload --skip-install` 或直接跑本脚本。
 
 ```bash
 cd /Users/apple/dshharmony

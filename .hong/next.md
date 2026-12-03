@@ -1267,3 +1267,31 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 他下次对话后核 `context-ledger` 有多步轮次（证明 P0 真修好）+ 回读 `ontology/behavior`（采样已验，跳过重复）。
   2. 取卡面布局（先 `aa force-stop` 关窗再回桌面/负一屏 dumpLayout），grep 真实敏感值 0 命中。
   3. summary 旁路 §5.5 等陈景翀对方案 A 点头。
+
+## 2026-12-03 20:05 本轮收口：设备 payload 被「还原 zip 的副作用」刷回旧版——已重部署并写清陷阱
+
+> 20:00 探测发现设备在跑**旧 payload**：`tools(39)`（无 `calendar_today`）、运行时 ontology 38285 B、`runSampling` 0 命中、
+> behavior 停在 18:04。原因不是我没修，是 19:21 有一次**别人的 deploy** 用了仓库里已被我「还原」的旧 zip。
+
+- **根因（我自己机制的副作用）**：`hong-deploy-test.sh` 退出时把 zip 还原成 11-28 旧版（为了满足「不动 zip」）；
+  之后任何人跑 `scripts/deploy.sh`（它不重打 payload）都会把设备刷回旧 payload。19:21 就是这么被刷回去的。
+- **做了**（3 文件，一条 commit）：
+  ① 重新 `assemble-payload --skip-install --skip-pack` 同步 staging（`runSampling`=2、`calendar_today`=1）→ `hong-deploy-test.sh` 重部署；
+  ② `scripts/hong-deploy-test.sh` 末尾加**显眼警告**：还原后仓库 zip 是旧的，验新代码必须先 `assemble-payload --skip-install`；
+  ③ `docs/BASE-STATUS.md` §3 记「回退陷阱」与 19:21 的实测形状。
+- **验了**（命令 + 输出，证据 `.hong/evidence/device-20261203/payload-revert-2026.log`）：
+  - 重部署后 boot：`tools(40)` 首项 = **`calendar_today`**（20:02:05）；
+  - 运行时树：`dsh-home/profiles/.../dsh-ontology/index.js` **45100 B、`runSampling` 2、`last-sample.json` 2**；
+    `dsh-tool-system/index.js` 有 `name: "calendar_today"`（1）；
+  - `operator-view.json` = `{ "memoryCount": 2, "name": "陈景翀" }`；
+  - zip 还原 `sha256=b64cb278…`（发布产物仍逐字节不变）；
+  - 更正证据里一条自相矛盾的行：20:00 的 38285 B/0 是 transcript 读数，20:04 补采的是**重部署后**的 45100 B/2，已标注，不用后者冒充前者。
+- **未验**：
+  1. 云端轮次是否恢复（要一次真实对话；`context-ledger` 出现 step>1）；
+  2. sampler 诚实性修复这次**上了设备**（运行时 2 命中），但要等下一次 pre-step 才能看 `last-sample.reason` 是否如实；
+  3. 卡面 `dumpLayout`、`calendar_today` 真调用。
+- **下次**：
+  1. 他下次对话后核 `context-ledger` 多步轮次 + `behavior/last-sample.json` 的 `reason`（若同小时跳过应写 `record_failed` 而不是 `recorded`）。
+  2. 卡面布局（先 `aa force-stop` 关窗）；`calendar_today` 真调。
+  3. 与其它 line 的对齐：**设备上验新代码前必须重打 payload**；我已把这条写进脚本警告与 BASE-STATUS，
+     但没法阻止别人不读——下次再被发现回退，先查「谁的 deploy 用了旧 zip」而不是先怀疑代码。
