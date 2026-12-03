@@ -295,7 +295,20 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 
 ---
 
-## 8. 真机验收（本轮未做，解锁后补，三档缺一不可）
+## 8. 真机验收（2026-12-03 13:03 首次真机；三档缺一不可）
+
+> **2026-12-03 13:03 真机结果（设备 `6MFGK26527000022`，重打 payload 后部署）**：
+> - A 离线：§7 全过（已过）。
+> - **投影落盘 ✅**：设备上 `<dsh-home>/ontology/operator-view.json` = `{ "memoryCount": 2, "name": "陈景翀" }`；
+>   `hong-view-check` 设备分支首次真跑 → `PASS` / exit 0；设备两条真 fact（`name` + `allergy=花生`）里**只有 name 出现**。
+> - **B 活着 ✅（部分）**：`[ontology] ready version=4 facts=2 pinned=2`；`boot-report tools(40)` 含 `calendar.today`。
+> - **C 行为 ⚠️ 未完成**：卡面 `dumpLayout` 非白名单字段 0 命中尚未验（卡片在桌面/负一屏，本轮未取到布局）；
+>   `behavior/` 还没生成（采样只在一次 agent turn 的 pre-step 跑，本轮没往他聊天里塞测试消息）。
+> - **新发现（真机暴露的 R4 缺口）**：`widget/state.json` 的 `summary` = 「记住了：你对花生过敏，我在页面里也标上了。」
+>   ——卡片会渲染 `summary`（模型输出、≤40 字、过 `maskSecrets`），**它不经过受限视图**，于是健康事实从旁路上了桌面。
+>   受限视图 v0 只管 ontology 字段，管不到「模型说的那句话」；这需要单独设计（见下一轮）。
+
+
 
 - **A 离线**：§7.1 / 7.2 / 7.3 全过（现在已过）。
 - **B 活着**：解锁后 `node scripts/hong-backup.mjs` 拉 db → 确认 `facts` 里有 §3 白名单字段

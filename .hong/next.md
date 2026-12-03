@@ -1155,3 +1155,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      并把 zip 的 sha256 前后对比一起报（证明发布产物没变）。
   2. 你答「不行」→ 我把「受限视图真实数据核验」（已做）与 B 线真实 fact 增长（1→2）写进 STATUS 等待模式，继续只读活。
   3. 设备若再次下线：回到离线基线 21 项 + 只读核验，不做写设备动作。
+
+## 2026-12-03 13:10 本轮收口：**真机首次验收**——受限视图落盘 PASS、calendar.today 已注册；暴露 summary 旁路泄漏
+
+> 设备在线未锁。按 `docs/BUILD.md:247` 的文档化构建步骤重打 payload，用 `scripts/hong-deploy-test.sh` 部署并**还原 zip**。
+> 结论：受限视图在新 payload 上真机 PASS；同时真机暴露一个离线测不出的 R4 缺口。
+
+- **做了**：
+  ① `bash scripts/hong-deploy-test.sh 6MFGK26527000022`：备份 zip → `assemble-payload --skip-install` → `deploy.sh` → **退出还原 zip**。
+     日志：`Application start ability successfully. Smoke: PASS`；`OLD_PID=52771 → NEW_PID=53191`；`已还原…zip`。
+  ② 部署后核验（证据 `.hong/evidence/device-20261203/after-deploy.txt`）：设备投影、自检、日志、卡片快照。
+- **验了**（命令 + 输出）：
+  - **zip 还原**：`sha256=b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257`、100954484 B、mtime 仍是 Nov 28 19:14 → **发布产物逐字节不变**。
+  - **投影落盘 PASS**：设备上 `operator-view.json` = `{ "memoryCount": 2, "name": "陈景翀" }`（两条真 fact 里 `allergy=花生` **不出现**）；
+    `node scripts/hong-view-check.mjs`（设备分支，首次真跑）→ `PASS` / **exit 0**。
+  - **工具注册 PASS**：`[boot-report] tools(40)` 含 `calendar.today`。
+  - **ontology 活着**：`[ontology] ready version=4 facts=2 entities=1 pinned=2`。
+  - **未验**：卡面 `dumpLayout` 非白名单 0 命中（卡片在桌面/负一屏，本轮没取到布局）；
+    `behavior/` 未生成——采样只在一次 agent turn 的 pre-step 跑，**我没往他聊天里塞测试消息**（会污染他的会话）。
+- **真机暴露的新缺口（重要）**：`widget/state.json` 的 `summary` = 「记住了：你对花生过敏，我在页面里也标上了。」
+  ——卡片渲染 `summary`（模型输出，≤40 字，过 `maskSecrets`），**它不经过受限视图**，健康事实从旁路上了桌面。
+  受限视图只裁 ontology 字段，管不到「模型说的那句话」。
+- **下次**：
+  1. 设计「summary 旁路」的闸：不复制敏感值的前提下怎么脱敏/降级（候选：卡片只显示非敏感摘要；或摘要生成时禁止复述 health 事实；或卡片在桌面只显示状态不显示摘要）。
+  2. 等他下次真实对话后回读 `behavior/events.jsonl` + `last-sample.json`，验采样 + observe。
+  3. 取一次卡面 `dumpLayout`（桌面/负一屏）验非白名单 0 命中；关日历权限验 `calendar.today` 的第三态。

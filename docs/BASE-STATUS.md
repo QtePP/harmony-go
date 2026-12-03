@@ -15,9 +15,9 @@
 | 层（架构原话） | 代码在哪 | 离线证据（当前） | 真机 | 缺口 |
 |---|---|---|---|---|
 | 统一底座：一份隐私数据 | `ontology.db` + `auto-capture` 抽取 + `ontology` 工具写入 | 端侧 ontology 全包 **129** 条通过（官方门） | ❌ 设备上仍约 1 条 fact（11-30 备份；今日未复验） | 事实增长要真实使用 + 设备 |
-| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策）+ `lib/a2ui.js` 无关 | observe **22** / sampler **7** | ❌ `events.jsonl` 无真实样本 | 数据要设备上跑出来；聚合/派生未做 |
-| 受限视图 | `lib/view.js`（`operatorView` / `operatorContract` / `verifyProjection`） | view **18** / view-store **5**；`hong-view-check` 三码（0/1/2）自测通过 | ❌ | 落盘样本、`dumpLayout` 非白名单 0 命中、失败关闭反例 |
-| 工具注册 | `dsh-tool-system` 注册 `calendar.today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | ❌ | `callBridge` 真调用、真权限拒绝 |
+| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策） | observe **22** / sampler **7** | ❌ 尚无 `behavior/`（采样只在一次 agent turn 的 pre-step 跑；本轮没往他聊天里塞测试消息） | 等一次真实 turn；聚合/派生未做 |
+| 受限视图 | `lib/view.js`（`operatorView` / `operatorContract` / `verifyProjection`） | view **18** / view-store **5**；`hong-view-check` 三码（0/1/2）自测通过 | **部分 ✅（2026-12-03 13:03 真机）**：设备投影 = `{memoryCount:2, name:陈景翀}`，`hong-view-check` 设备分支 **PASS(exit 0)**；无 `allergy` | 卡面 `dumpLayout` 非白名单 0 命中、失败关闭反例 |
+| 工具注册 | `dsh-tool-system` 注册 `calendar.today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | **部分 ✅（13:03 真机）**：`boot-report tools(40)` 里已有 `calendar.today` | 真调用一次、关权限反例 |
 | A2UI（生成可直接渲染） | `lib/a2ui.js`（v1.0 信封 + `validateMessage`）；`lib/surface.js`（`surfaceFromView` 消费受限视图） | a2ui **11** / surface **9**（含 store→投影→surface 全链路 2 条） | ❌ | **无渲染器、无消费者、无 catalog**——「已接通」是假话 |
 | 运营位（FormKit 卡片） | 不在这条线；卡片读 `operator-view.json`（`WidgetState.ets:267`，失败关闭不回落） | arkts 88 文件通过（编译级） | 卡片历史 5 件真机 PASS；本线改动的新读数未真机验 | 真机 |
 
