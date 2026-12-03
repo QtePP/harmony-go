@@ -15,9 +15,9 @@
 | 层（架构原话） | 代码在哪 | 离线证据（当前） | 真机 | 缺口 |
 |---|---|---|---|---|
 | 统一底座：一份隐私数据 | `ontology.db` + `auto-capture` 抽取 + `ontology` 工具写入 | 端侧 ontology 全包 **129** 条通过（官方门） | ❌ 设备上仍约 1 条 fact（11-30 备份；今日未复验） | 事实增长要真实使用 + 设备 |
-| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策） | observe **22** / sampler **7** | ❌ 尚无 `behavior/`（采样只在一次 agent turn 的 pre-step 跑；本轮没往他聊天里塞测试消息） | 等一次真实 turn；聚合/派生未做 |
+| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策） | observe **22** / sampler **7** | **✅（2026-12-03 18:04 真机）**：`<dsh-home>/ontology/behavior/events.jsonl` = `calendar_day_count=0, ref=calendar:2026-12-03`；`last-sample.json` = `recorded:true` | 聚合/派生未做；「上次采样说 recorded 但 events 没写」的诚实性 bug 已修（见 next.md 19:05 段） |
 | 受限视图 | `lib/view.js`（`operatorView` / `operatorContract` / `verifyProjection`） | view **18** / view-store **5**；`hong-view-check` 三码（0/1/2）自测通过 | **部分 ✅（2026-12-03 13:03 真机）**：设备投影 = `{memoryCount:2, name:陈景翀}`，`hong-view-check` 设备分支 **PASS(exit 0)**；无 `allergy` | 卡面 `dumpLayout` 非白名单 0 命中、失败关闭反例 |
-| 工具注册 | `dsh-tool-system` 注册 `calendar.today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | **部分 ✅（13:03 真机）**：`boot-report tools(40)` 里已有 `calendar.today` | 真调用一次、关权限反例 |
+| 工具注册 | `dsh-tool-system` 注册 `calendar_today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | **部分 ✅（13:03 真机）**：`boot-report tools(40)` 里已有 `calendar_today` | 真调用一次、关权限反例 |
 | A2UI（生成可直接渲染） | `lib/a2ui.js`（v1.0 信封 + `validateMessage`）；`lib/surface.js`（`surfaceFromView` 消费受限视图） | a2ui **11** / surface **9**（含 store→投影→surface 全链路 2 条） | ❌ | **无渲染器、无消费者、无 catalog**——「已接通」是假话 |
 | 运营位（FormKit 卡片） | 不在这条线；卡片读 `operator-view.json`（`WidgetState.ets:267`，失败关闭不回落） | arkts 88 文件通过（编译级） | 卡片历史 5 件真机 PASS；本线改动的新读数未真机验 | 真机 |
 
@@ -29,7 +29,12 @@
 - **能证明**：契约在代码里不可配置（白名单/枚举/kind 表）；字段名与真实数据形状对齐（`view-store` 抓过一次「名字当 id」）；
   失败方向是关闭的（投影缺失 → 卡片 0，不回落全量快照）；协议消息能自校验；**接线真的写了**（6 条 grep）。
 - **不能证明**：设备上文件真的落盘、权限拒绝真的走到第三态、卡片上真的没有非白名单字段、
-  `calendar.today` 的 `callBridge` 真的通、采样真的每小时只跑一次。**这些只有真机日志能证明。**
+  `calendar_today` 的 `callBridge` 真的通、采样真的每小时只跑一次。**这些只有真机日志能证明。**
+
+> **路径纠错（2026-12-03 19:05）**：行为的两个目录不是一个东西——
+> 我的采样/事件流在 `<dsh-home>/ontology/behavior/`（`dataDir=ontology`），
+> 另一条线的 `SceneCollector` 写的是 `<dsh-home>/behavior/scene.json`。
+> 12:10 那次「behavior 未生成」是**我查错路径**（少了一层 `ontology/`），不是采样没跑；已改。
 
 ## 3. 设备回来第一步（按序，缺一条不算）
 

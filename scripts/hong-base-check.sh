@@ -66,7 +66,7 @@ check_grep "entry/src/main/ets/common/WidgetState.ets" 'operator-view.json' "读
 check_grep "$ONTO/index.js" 'action === "observe"' "observe 动作已注册"
 check_grep "$ONTO/index.js" 'runSampling()' "采样已接进 pre-step"
 check_grep "$ONTO/index.js" 'last-sample.json' "采样结果落 last-sample.json（静默可查）"
-check_grep "$TOOLS/index.js" 'name: "calendar.today"' "首个工具 calendar.today 已注册"
+check_grep "$TOOLS/index.js" 'name: "calendar_today"' "首个工具 calendar_today 已注册（名字不能带点）"
 check_grep "entry/src/main/ets/common/CardRedact.ets" 'calendarCardLabel' "日历标题不上卡片（CardRedact）"
 
 printf '\n──────────────────────────────────────────\n'

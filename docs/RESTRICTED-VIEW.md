@@ -333,7 +333,9 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 > - A 离线：§7 全过（已过）。
 > - **投影落盘 ✅**：设备上 `<dsh-home>/ontology/operator-view.json` = `{ "memoryCount": 2, "name": "陈景翀" }`；
 >   `hong-view-check` 设备分支首次真跑 → `PASS` / exit 0；设备两条真 fact（`name` + `allergy=花生`）里**只有 name 出现**。
-> - **B 活着 ✅（部分）**：`[ontology] ready version=4 facts=2 pinned=2`；`boot-report tools(40)` 含 `calendar.today`。
+> - **B 活着 ✅（部分）**：`[ontology] ready version=4 facts=2 pinned=2`；`boot-report tools(40)` 含 `calendar_today`（13:03 时叫 `calendar.today`，后因 provider 命名规则改名）；
+  **行为采样真机 ✅（18:04）**：`<dsh-home>/ontology/behavior/events.jsonl` = `{"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-03",...}`，
+  `last-sample.json` = `{"bucket":"2026-12-3T18","recorded":true,"reason":"recorded"}`。
 > - **C 行为 ⚠️ 未完成**：卡面 `dumpLayout` 非白名单字段 0 命中尚未验（卡片在桌面/负一屏，本轮未取到布局）；
 >   `behavior/` 还没生成（采样只在一次 agent turn 的 pre-step 跑，本轮没往他聊天里塞测试消息）。
 > - **新发现（真机暴露的 R4 缺口）**：`widget/state.json` 的 `summary` = 「记住了：你对花生过敏，我在页面里也标上了。」

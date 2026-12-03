@@ -90,7 +90,7 @@
 | 触发器配置 | `sys_triggers`（`dsh-trigger-engine:364`） | ❌ 写配置 | ✅ | ✅ | — | 不做第一 |
 | 画像查询 | ontology `search`/`list` | ✅ | ✅ | ✅ | ✅ 已受受限视图约束 | 已存在，无需「注册」 |
 
-**建议：第一个 = `calendar.today`**——不是新能力，是把已真机 PASS 的日历读取收成一个**有 schema 的工具面**。
+**建议：第一个 = `calendar_today`**——不是新能力，是把已真机 PASS 的日历读取收成一个**有 schema 的工具面**。
 
 - **输入**：`{date?: "YYYY-MM-DD"}`（缺省今天；非法日期 → 错误，不猜）
 - **输出（只这三样）**：`{count:int, busyHour?:0-23, unreadable?:true}`；**永不返回事件标题**
@@ -105,17 +105,17 @@
   - 反例：关掉日历权限 → 必须 `unreadable`，不能 `count:0`
 - **与 A2UI 的关系**：这个工具的输出可以直接成为 `createSurface` 的 `dataModel`（`/count`、`/busyHour`），
   组件只绑定 `@path`，不落标题——**第一张 A2UI surface 就用它**（等有消费者再做，见 §3.2）
-- **已做（2026-12-02 18:2x 自决并落地）**：工具名 `calendar.today`，扩 `@ohos/dsh-tool-system` 的**现有注册表**（不新建第二套）。
+- **已做（2026-12-02 18:2x 自决并落地；12-03 改名 `calendar_today`）**，扩 `@ohos/dsh-tool-system` 的**现有注册表**（不新建第二套）。
   纯投影在 `dsh-tool-system/lib/calendar.js`：`resolveDay(date, now)`（缺省今天；`2026-2-3` / `2026-02-30` 直接抛错不猜）、
   `projectCalendarToday(events)`（只出 `count` + 最忙本地小时，平手取更早小时）、`unreadableToday()`（`{unreadable:true}`，**没有 count**）。
-  工具定义在 `index.js`（`calendar.today`）：权限拒绝 → `unreadable:true`；其他错误照常抛。
+  工具定义在 `index.js`（`calendar_today`）：权限拒绝 → `unreadable:true`；其他错误照常抛。
   **验收**：`node --test` 红→绿（先跑缺模块失败，实现后 10/10）；合跑 ontology 98 + tool-system 10 = **108/108**。
   **未验**：真机 0 行（bridge 分支要设备）；工具名带点号在现有注册表里可注册（`defineTool` 只保留 `run_code`）。
   > **2026-12-02 23:10 补**：bridge 结果的映射也从 `run()` 里抽成纯函数——
   > `mapCalendarListResult(result)`（缺 `events` → count 0；坏事件抛错不静默）与
   > `mapCalendarListError(error)`（`SYS_PERMISSION_DENIED` → `{unreadable:true}`，其余返回 null 让调用方 rethrow）。
   > 这两条以前只能靠设备验，现在离线 2 条单测锁住；`calendar.test.mjs` 12 条。
-- **观测口径**：同一批脱敏（`calendar_day_count` / `calendar_busy_hour`）已在 `lib/observe.js` 里定死；`calendar.today`
+- **观测口径**：同一批脱敏（`calendar_day_count` / `calendar_busy_hour`）已在 `lib/observe.js` 里定死；`calendar_today`
   的输出可直接喂给 A2UI `createSurface` 的 `dataModel`（`/count`、`/busyHour`）。
 
 ---
@@ -178,7 +178,7 @@ grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramewo
 - `2026-12-03T02:10+08:00` **A2UI 生成侧落地**：`lib/surface.js surfaceFromView()`（受限视图 → `createSurface`，
   先 `verifyProjection` 拒绝违规视图，再用 `validateMessage` 自校验；dataModel 只装白名单、组件只做 `@path` 绑定）+ 7 条单测。
   合跑 ontology + tool-system 138/138，官方门 `dsh-ontology (126 通过)`。**无渲染器、无消费者**，真机未验。
-- `2026-12-02T18:20+08:00` **自决并落地**：第一个工具 = `calendar.today`（§3.1），扩 `dsh-tool-system` 现有注册表；
+- `2026-12-02T18:20+08:00` **自决并落地**：第一个工具 = `calendar_today`（§3.1），扩 `dsh-tool-system` 现有注册表；
   新增 `lib/calendar.js` 纯投影 + 10 条红→绿单测；合跑 108/108。设备 `[Empty]`，**真机未验**（bridge 分支未跑）。
 - `2026-12-02T18:10+08:00` 新增 §3.1「第一个注册工具：选型与契约」——候选能力表（只读/端侧/回执/可脱敏，含 file:line）、
   建议 `calendar.today`（只出 `count`/`busyHour`/`unreadable`，永不返标题）、三态语义、离线/真机验收与反例。
@@ -187,3 +187,11 @@ grep -n "agentId: string\|isAgentSupport" "$SDK/hms/ets/api/@hms.ai.AgentFramewo
   全包 98/98。只做协议层，组件属性/catalog/渲染器未做（§3.2 已注明范围）。设备 `[Empty]`，无真机动作。
 - `2026-12-01T20:05+08:00` v0 初稿。证据来自 2026-12-01T18:0x 本地 SDK 实测 + 公开资料引文；
   设备不在线，无真机动作；§3 的三条建议是**设计意图**，代码未实现。
+
+### 3.1.1 工具命名的硬约束（2026-12-03 真机回归）
+
+云端 provider 要求工具名匹配 `^[a-zA-Z0-9_-]+$`（OpenAI 兼容接口的 function name 规则）。
+12-02 落地时用了 `calendar.today`（带点）——13:03 部署后设备上**所有云端轮次**报
+`Invalid 'tools[0].name': string does not match pattern '^[a-zA-Z0-9_-]+$'`（`request_id b24398d9-…`）。
+已改名 `calendar_today`，并加离线守卫 `dsh-tool-system/test/tool-names.test.mjs`
+（读插件源码，断言每个 `name:` 都匹配该正则，且断言不再出现 `calendar.today`）。

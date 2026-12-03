@@ -1228,3 +1228,40 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 修工具名 → `bash scripts/test.sh arkts` / `unit` → deploy → 一句话验「云端轮次能出 step>1」（`context-ledger` 有 `n>0` 的多步）。
   2. 修好后补验 **`turnFinished` 通知**（成功轮次也弹），以及真点桌面图标的负例（本轮用 `aa start` 代替）。
   3. 设备上测试会话 `c2bee278` 留着（两条 `hi`），要清再清。
+
+## 2026-12-03 19:05 本轮收口：修 P0 工具名回归（云端轮次全失败）+ 真机采样式验证 + 两个自我纠错
+
+> 本轮从「device 在线只读」变成**修回归 + 重新部署 + 真机验证**。三件事都比原计划重要。
+
+- **① 修 P0：工具名带点 → 云端轮次全失败（我的 bug）**
+  - 12-02 落地的首个工具叫 `calendar.today`；13:03 部署后设备上**所有云端轮次**报
+    `Invalid 'tools[0].name': string does not match pattern '^[a-zA-Z0-9_-]+$'`（另一条线 18:20 发现，标「本轮不修」）。
+  - 改名 `calendar_today`（`name`+`method`），并加**离线守卫** `dsh-tool-system/test/tool-names.test.mjs`：
+    读插件源码断言每个 `name:` 匹配 provider 正则、且不再出现带点名字（先红：报 `calendar.today` 被拒 → 改后绿）。
+  - 重新部署（`hong-deploy-test.sh`，zip 还原 sha256=`b64cb278…` 逐字节不变）；设备 `boot-report tools(40)` 第一项已是
+    `calendar_today`；**字面 `calendar.today` 命中 0**（注意：第一次用 `grep 'calendar.today'` 数出 1 是假象，`.` 是正则元字符，匹配到了下划线版——用 `grep -F` 才是 0）。
+- **② 真机采样验证 ✅（并纠正我上一轮的错误结论）**
+  - 正确路径是 `<dsh-home>/ontology/behavior/`（我在 12:10 查的是 `<dsh-home>/behavior/`，那是另一条线 `SceneCollector` 的目录）——
+    **「behavior 未生成」是我查错路径，作废**。
+  - 真机文件：`events.jsonl` = `{"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-03","source":"system","status":"proposed","ts":"…T10:04:10Z"}`；
+    `last-sample.json` = `{"bucket":"2026-12-3T18","recorded":true,"reason":"recorded"}`（18:04/18:09）。
+- **③ 真机又抓到一个诚实性 bug（已修）**
+  - 设备上的形状：events 最后写于 **18:04**，而 last-sample 在 **18:09** 写 `recorded:true` —— 说明「采样说记了，事件流没多一行」。
+  - 根因：**双层去重**。sampler 的 `lastBucket` 是进程内状态；进程重启后它为 `""`，于是 sampler 判「可记」，
+    但 `observeEvent` 自己按事件流里的「同 kind 同小时」又跳过了；`runSampling` 把回调当成功 → `last-sample` 说 recorded。
+  - 修法：`runSampling` 的 `record` 回调把 `observeEvent` 的非 `ok` 结果转成 `throw` → sampler 记 `record_failed`，诊断不再说谎。
+  - 这段**只在设备上暴露过**，离线单测覆盖不到（sampler 的 record_failed 分支已有测试，但当时回调没抛）。
+- **验了**（命令 + 输出）：
+  红→绿：`node --test test/tool-names.test.mjs` 先 0/2（`tool names rejected…: calendar.today`）→ 改后 2/2；
+  合跑 ontology + tool-system → `ℹ tests 143 / pass 143 / fail 0`；基线 21 项全绿；
+  部署日志 `Smoke: PASS`、`OLD_PID=59264 → NEW_PID=59350`、zip 还原 `sha256=b64cb278…`；
+  设备：`calendar_today` 在 tools 清单、字面 `calendar.today`=0；`ontology/behavior/` 两文件真实落盘。
+  证据：`.hong/evidence/device-20261203/behavior-verified.txt`。
+- **未验**：
+  1. **云端轮次修好后是否真的能跑**——要等他下一次对话（或 trigger 触发），`context-ledger` 出现 `step>1` 才算；
+  2. 卡面 `dumpLayout` 非白名单 0 命中（卡片取不到布局）；
+  3. `calendar_today` 真调用（同上，要 turn）。
+- **下次**：
+  1. 他下次对话后核 `context-ledger` 有多步轮次（证明 P0 真修好）+ 回读 `ontology/behavior`（采样已验，跳过重复）。
+  2. 取卡面布局（先 `aa force-stop` 关窗再回桌面/负一屏 dumpLayout），grep 真实敏感值 0 命中。
+  3. summary 旁路 §5.5 等陈景翀对方案 A 点头。
