@@ -45,7 +45,12 @@ else
 	no "node --test（log: /tmp/hong-base-tests.log）"
 fi
 
-section "3b. 场景历史统计脚本自测"
+section "3b. 设备探测器自测（场景历史 / 卡面）"
+if node scripts/hong-card-check.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-card-check --selftest（找到/缺失/泄漏/垃圾输入 + 屏幕状态描述）"
+else
+	no "hong-card-check --selftest"
+fi
 if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
 	ok "hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）"
 else

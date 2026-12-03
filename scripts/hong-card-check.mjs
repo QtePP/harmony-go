@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+/**
+ * hong-card-check — 会重试的「卡面验收探测器」（v13：别指望自己仔细，给判断装工具）。
+ *
+ * 为什么要重试：2026-12-04 凌晨我按一次 Home、dump 一次布局没看到卡片，就推演出
+ * 「卡片不在负一屏/前 3 页」——真相是 launcher 有多个主屏页，卡片一直在别的页。
+ * 一次采样当全域，是今晚 17 个错里最常见的一种形状（4 次）。所以这个探测器：
+ *   1. 最多 3 次尝试，每次之间**换页**（Home → 负一屏 → 左右翻页）；
+ *   2. 只在**找到卡片独有文案**时才算成功；
+ *   3. 找不到 = 「未验」（exit 2），**不是**「卡片没了」——没找到只说明这次没找到；
+ *   4. 找到之后再查非白名单字符串（默认 花生/过敏/allergy/relation 等），命中 = FAIL（exit 1）。
+ *
+ * 用法：
+ *   node scripts/hong-card-check.mjs                          # 设备：最多 3 次尝试
+ *   node scripts/hong-card-check.mjs --file <layout.json>     # 离线布局
+ *   node scripts/hong-card-check.mjs --selftest               # 离线断言（进 hong-base-check 基线）
+ *   node scripts/hong-card-check.mjs --forbid 花生,过敏       # 覆盖非白名单词表
+ *
+ * 退出码：0 = 找到且无泄漏；1 = 找到但有泄漏（FAIL）；2 = 未验（无设备/没找到布局文件/3 次都没找到）
+ */
+
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
+const DEVICE_LAYOUT = "/data/local/tmp/hong-card-check.json";
+const DEFAULT_FORBID = ["花生", "过敏", "allergy", "relation", "王芳", "communication_style"];
+
+/** 卡片独有文案：出现任一条即认为「卡片在屏上」。（取自 WidgetState.bindings 的固定串） */
+const CARD_MARKERS = [/记住 \d+ 件事/, /还没记住什么/, /「你记得我什么？」/, /内容更新于/, /过去 \d+ (小时|分钟)/];
+
+/**
+ * 分析一份 dumpLayout JSON。
+ * @param {string} text — `uitest dumpLayout` 输出（可能带 "DumpLayout saved to:" 前导行，容忍）
+ * @param {string[]} [forbid]
+ * @returns {{parsed: boolean, found: boolean, markers: string[], cardLines: string[], leaks: Array<{pattern: string, count: number}>}}
+ */
+export function analyzeLayout(text, forbid = DEFAULT_FORBID) {
+	const body = String(text);
+	const parsed = body.includes("{");
+	let jsonText = body;
+	if (parsed) {
+		const start = body.indexOf("{");
+		jsonText = body.slice(start);
+	}
+	let markers = [];
+	let cardLines = [];
+	if (parsed) {
+		try {
+			const layout = JSON.parse(jsonText);
+			const texts = [];
+			const walk = (node) => {
+				if (node === null || typeof node !== "object") return;
+				if (typeof node.text === "string") texts.push(node.text);
+				for (const value of Object.values(node)) walk(value);
+			};
+			walk(layout);
+			for (const marker of CARD_MARKERS) {
+				const hit = texts.filter((line) => marker.test(line));
+				if (hit.length > 0) {
+					markers.push(String(marker));
+					cardLines.push(...hit);
+				}
+			}
+			cardLines = [...new Set(cardLines)];
+		} catch {
+			/* parsed=false 走下面 */
+		}
+	}
+	const leaks = [];
+	for (const word of forbid) {
+		const count = body.split(word).length - 1;
+		if (count > 0) leaks.push({ pattern: word, count });
+	}
+	return { parsed, found: markers.length > 0, markers, cardLines, leaks };
+}
+
+function selftest() {
+	const card = {
+		type: "root",
+		children: [
+			{ type: "text", text: "空闲" },
+			{ type: "text", text: "过去 1 小时：一直待着，电量最低 100%，Wi-Fi" },
+			{ type: "text", text: "记住 2 件事" },
+			{ type: "text", text: "「你记得我什么？」" },
+			{ type: "text", text: "内容更新于 22:55" },
+		],
+	};
+	const okCase = analyzeLayout(JSON.stringify(card));
+	const leakCase = analyzeLayout(JSON.stringify({ ...card, extra: "你对花生过敏" }));
+	const absentCase = analyzeLayout(JSON.stringify({ children: [{ type: "text", text: "华为视频" }] }));
+	const garbage = analyzeLayout("DumpLayout saved to: /x\nnot json at all");
+	const checks = [
+		["card found", okCase.found, true],
+		["card lines ≥ 3", okCase.cardLines.length >= 3, true],
+		["no leak when clean", okCase.leaks.length, 0],
+		["leak detected (花生+过敏 两个词都命中)", leakCase.leaks.length >= 1, true],
+		["leak words include 花生", leakCase.leaks.some((leak) => leak.pattern === "花生"), true],
+		["absent = not found", absentCase.found, false],
+		["garbage = not found", garbage.found, false],
+		["describe app boot", describeScreen('{"bundleName":"com.qtepp.harmonygo","text":"正在准备运行时"}'), "App 启动屏（还在解包/连桥）"],
+		["describe desktop", describeScreen('{"bundleName":"com.ohos.sceneboard"}'), "桌面（含负一屏）"],
+	];
+	let failed = 0;
+	for (const [label, actual, expected] of checks) {
+		if (actual !== expected) {
+			console.log(`✗ ${label}: ${JSON.stringify(actual)} ≠ ${JSON.stringify(expected)}`);
+			failed += 1;
+		}
+	}
+	if (failed > 0) process.exit(1);
+	console.log(`✓ hong-card-check selftest：${checks.length} 项断言通过（找到/缺失/泄漏/垃圾输入）`);
+}
+
+function hdc(serial, args) {
+	return execFileSync(HDC, ["-t", serial, ...args], { encoding: "utf8", timeout: 60000 });
+}
+
+function deviceSerial() {
+	try {
+		for (const line of execFileSync(HDC, ["list", "targets"], { encoding: "utf8", timeout: 15000 }).split("\n")) {
+			const trimmed = line.trim();
+			if (/^[A-Za-z0-9]{8,}$/.test(trimmed)) return trimmed;
+		}
+	} catch {
+		/* 无设备 */
+	}
+	return "";
+}
+
+/**
+ * 五条**确定**路径（不是「再翻一格」——那样依赖上一步落点，2026-12-04 04:00 就这样 3 次都没找到）：
+ *   0 原地 · 1 Home · 2 Home+左翻1 · 3 Home+左翻2 · 4 Home+右滑（负一屏）
+ * 屏幕 1600×2560，左翻 = 从右往左滑，右滑 = 从左往右滑（负一屏）。
+ */
+const PATHS = [
+	{ label: "原地", actions: [] },
+	{ label: "Home", actions: ["home"] },
+	{ label: "Home+左翻1", actions: ["home", "left"] },
+	{ label: "Home+左翻2", actions: ["home", "left", "left"] },
+	{ label: "Home+右滑(负一屏)", actions: ["home", "right"] },
+];
+
+function gotoPath(serial, path) {
+	for (const action of path.actions) {
+		if (action === "home") hdc(serial, ["shell", "uitest uiInput keyEvent 3"]);
+		if (action === "left") hdc(serial, ["shell", "uitest uiInput swipe 1450 1280 120 1280 400"]);
+		if (action === "right") hdc(serial, ["shell", "uitest uiInput swipe 50 1280 1500 1280 400"]);
+	}
+}
+
+function dumpDeviceLayout(serial) {
+	hdc(serial, ["shell", `uitest dumpLayout -p ${DEVICE_LAYOUT}`]);
+	const text = hdc(serial, ["shell", `cat ${DEVICE_LAYOUT}`]);
+	if (!text.includes("{")) throw new Error("dumpLayout 输出里没有 JSON");
+	return text;
+}
+
+function main(argv) {
+	if (argv.includes("--selftest")) {
+		selftest();
+		return 0;
+	}
+	const forbidIndex = argv.indexOf("--forbid");
+	const forbid = forbidIndex >= 0 ? String(argv[forbidIndex + 1] ?? "").split(",").filter((word) => word.length > 0) : DEFAULT_FORBID;
+	const fileIndex = argv.indexOf("--file");
+	if (fileIndex >= 0) {
+		const path = argv[fileIndex + 1];
+		if (!path || !existsSync(path)) {
+			console.log(`未验  读不到 --file 指定的布局：${path}`);
+			return 2;
+		}
+		const localText = readFileSync(path, "utf8");
+		return report(analyzeLayout(localText, forbid), "本地布局", localText);
+	}
+	const serial = deviceSerial();
+	if (serial.length === 0) {
+		console.log("未验  无设备（hdc list targets 为空）");
+		return 2;
+	}
+	console.log(`设备：${serial}`);
+	if (argv.includes("--force-stop")) {
+		try {
+			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
+			execFileSync("sleep", ["2"], { timeout: 10000 });
+			console.log("已 force-stop App（卡片在桌面/负一屏，App 内时 Home 常不生效）");
+		} catch {
+			/* 失败就照常试 */
+		}
+	}
+	for (let attempt = 0; attempt < PATHS.length; attempt += 1) {
+		const path = PATHS[attempt];
+		try {
+			gotoPath(serial, path);
+			const raw = dumpDeviceLayout(serial);
+			const result = analyzeLayout(raw, forbid);
+			if (result.found) return report(result, `路径「${path.label}」`, raw);
+			console.log(`  路径「${path.label}」：没找到卡片文案`);
+		} catch (error) {
+			console.log(`  路径「${path.label}」：${String(error.message).split("\n")[0]}`);
+		}
+	}
+	console.log(`未验  ${PATHS.length} 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」`);
+	return 2;
+}
+
+/**
+ * 说明「这一屏是什么」——未验时给原因，别让人误读成「卡片没了」。
+ * @param {string} text dumpLayout 原文
+ */
+export function describeScreen(text) {
+	const body = String(text);
+	if (/正在准备运行时|解包 dsh 运行时载荷|正在连接 dsh/.test(body)) return "App 启动屏（还在解包/连桥）";
+	if (body.includes('"bundleName":"com.qtepp.harmonygo')) return "App 内（聊天/设置等）";
+	if (body.includes('"bundleName":"com.ohos.sceneboard')) return "桌面（含负一屏）";
+	return "未知屏";
+}
+
+function report(result, where, rawText) {
+	if (!result.found) {
+		console.log(`未验  ${where} 里没有卡片文案（解析成功=${result.parsed}；这一屏=${describeScreen(rawText ?? "")}）`);
+		return 2;
+	}
+	console.log(`找到  ${where} · 卡片文案 ${result.cardLines.length} 条：`);
+	for (const line of result.cardLines.slice(0, 6)) console.log(`    ${line}`);
+	if (result.leaks.length === 0) {
+		console.log("PASS  非白名单词表 0 命中");
+		return 0;
+	}
+	console.log("FAIL  非白名单命中：" + result.leaks.map((leak) => `${leak.pattern}×${leak.count}`).join(" "));
+	return 1;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+	process.exit(main(process.argv.slice(2)));
+}

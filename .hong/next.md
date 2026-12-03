@@ -1482,3 +1482,37 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 若场景线采纳 §3.2/§3.3：复跑 `hong-scene-stats` 看「同秒重复是否保持 26」「trigger 分布」，把前后数字并排；
   2. 卡面 `memoryLabel` 与投影的同刻一致性：等一次 fact 写入后立刻取卡面（两项不等才有判别力）；
   3. 云轮次：等他下次在 App 里说话，核 `context-ledger` 的 step>1。
+
+## 2026-12-04 04:15 本轮收口：给「卡面验收」装探测器（v13：别指望仔细，给判断装工具）
+
+> 起因：12-04 凌晨我按一次 Home、dump 一次没看到卡片，就推出「卡片不在负一屏/前 3 页」——
+> v13 点名的正是这种「一次采样当全域」。本轮不修说法，修工具。
+
+- **做了**（3 文件，一条 commit）：
+  ① 新增 `scripts/hong-card-check.mjs`：**会重试的卡面探测器**——
+     - 5 条**确定**路径（原地 / Home / Home+左翻1 / Home+左翻2 / Home+右滑负一屏），不是「再翻一格」；
+     - 只在找到卡片独有文案（`记住 N 件事` / `「你记得我什么？」` / `内容更新于` / `过去 N 小时`）时才成功；
+     - **找不到 = 未验 exit 2**（并说明「这一屏是什么」），绝不等于「卡片没了」；
+     - 找到后再查非白名单词表（默认 `花生/过敏/allergy/relation/王芳/…`），命中 = FAIL exit 1；
+     - `--force-stop`：App 在前台时 Home 常不生效，先 `aa force-stop` 再找桌面；
+     - `--file` 离线布局、`--selftest` 9 项断言。
+  ② `scripts/hong-base-check.sh` 加卡面探测器自测（基线 **22→23 项**）。
+  ③ `docs/BASE-STATUS.md`：卡面验收口径改成脚本命令。
+- **验了**（命令 + 输出）：
+  `node scripts/hong-card-check.mjs --selftest` → `✓ 9 项断言通过`（找到/缺失/泄漏/垃圾输入/屏幕描述）；
+  设备：`node scripts/hong-card-check.mjs --force-stop` →
+  `找到 路径「原地」· 卡片文案 3 条：记住 2 件事 / 「你记得我什么？」/ 内容更新于 04:02` → **`PASS 非白名单词表 0 命中` / exit 0**；
+  基线：`底座离线验收：全部通过（23 项）`。
+  **同时纠正上一轮的错**：卡片**一直在**当前页，是我没把 App 赶走——`--force-stop` 后第一次「原地」就找到。
+- **两个旁证（顺手查到的）**：
+  1. 04:02 设备有一次 boot（`tools(40)`）+ payload 重解包 → 别的线又部署了一次；运行时仍是新版（`runSampling`=2、`calendar_today`=1）。
+  2. 聊天界面上那两条「发送失败：Invalid 'tools[0].name'」是 **18:2x 的历史消息**（request_id `b24398d9` 与 18:2x 那条一致），
+     `find -newermt 19:00` 显示 19:00 之后**没有任何会话文件被改**——不是新失败，P0 改名没被推翻。
+- **未验**：
+  1. 云轮次仍要等一次真实对话（19:00 之后没有 turn）；
+  2. 失败关闭反例（删投影→卡片 0）设备上做不了；
+  3. `memoryLabel` vs 投影的同刻判别（要两项不等的时刻）。
+- **下次**：
+  1. 卡面验收以后只跑 `node scripts/hong-card-check.mjs --force-stop`（别再手按 Home 单次判断）；
+  2. 场景历史按 `docs/BEHAVIOR-STORE.md` 的验收项复跑，看场景线是否采纳去重/上界；
+  3. 等他下次在 App 里说话，核 `context-ledger` step>1（P0 的最终真机证据）。
