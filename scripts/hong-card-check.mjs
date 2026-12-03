@@ -29,7 +29,7 @@ const DEVICE_LAYOUT = "/data/local/tmp/hong-card-check.json";
 const DEFAULT_FORBID = ["花生", "过敏", "allergy", "relation", "王芳", "communication_style"];
 
 /** 卡片独有文案：出现任一条即认为「卡片在屏上」。（取自 WidgetState.bindings 的固定串） */
-const CARD_MARKERS = [/记住 \d+ 件事/, /还没记住什么/, /「你记得我什么？」/, /内容更新于/, /过去 \d+ (小时|分钟)/];
+const CARD_MARKERS = [/记住 \d+ 件?事?/, /还没记住什么/, /你记得我什么/, /更新于 \d{1,2}:\d{2}/, /过去 \d+ (小时|分钟)/];
 
 /**
  * 分析一份 dumpLayout JSON。
@@ -77,6 +77,31 @@ export function analyzeLayout(text, forbid = DEFAULT_FORBID) {
 	return { parsed, found: markers.length > 0, markers, cardLines, leaks };
 }
 
+/** `<dsh-home>/widget/forms.json` = 已注册的卡片 id 数组（第二信号：找不到文案但注册表非空 ≠ 卡片没了）。 */
+export function parseFormRegistry(jsonText) {
+	try {
+		const parsed = JSON.parse(String(jsonText));
+		if (!Array.isArray(parsed)) return { ok: false, count: 0 };
+		return { ok: true, count: parsed.length };
+	} catch {
+		return { ok: false, count: 0 };
+	}
+}
+
+/** `card-metrics.jsonl` 末行 = 最后一次卡片推送（时间 + forms 数）。 */
+export function parseLastPush(jsonlTail) {
+	const lines = String(jsonlTail).split("\n").map((line) => line.trim()).filter((line) => line.startsWith("{"));
+	for (let index = lines.length - 1; index >= 0; index -= 1) {
+		try {
+			const entry = JSON.parse(lines[index]);
+			if (Number.isFinite(entry.ts)) return { ok: true, ts: new Date(entry.ts).toISOString(), forms: Number(entry.forms ?? 0), event: String(entry.event ?? "") };
+		} catch {
+			/* 跳过坏行 */
+		}
+	}
+	return { ok: false, ts: null, forms: 0, event: "" };
+}
+
 function selftest() {
 	const card = {
 		type: "root",
@@ -101,6 +126,11 @@ function selftest() {
 		["absent = not found", absentCase.found, false],
 		["garbage = not found", garbage.found, false],
 		["describe app boot", describeScreen('{"bundleName":"com.qtepp.harmonygo","text":"正在准备运行时"}'), "App 启动屏（还在解包/连桥）"],
+		["loose marker (no brackets)", analyzeLayout(JSON.stringify({ text: "你记得我什么？" })).found, true],
+		["loose marker (更新于)", analyzeLayout(JSON.stringify({ text: "更新于 06:01" })).found, true],
+		["forms registry count", parseFormRegistry('["1253384991","105636407"]').count, 2],
+		["forms registry bad json", parseFormRegistry("nope").ok, false],
+		["last push ts", parseLastPush('{"ts":1796335305469,"event":"push","forms":2}\n{"ts":1796335305525,"event":"push","forms":2}').forms, 2],
 		["describe desktop", describeScreen('{"bundleName":"com.ohos.sceneboard"}'), "桌面（含负一屏）"],
 	];
 	let failed = 0;
@@ -181,6 +211,17 @@ function main(argv) {
 		return 2;
 	}
 	console.log(`设备：${serial}`);
+	const deviceFiles = "/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget";
+	const formSignal = { forms: -1, lastPushTs: null };
+	try {
+		const registry = parseFormRegistry(hdc(serial, ["shell", `cat ${deviceFiles}/forms.json`]));
+		const push = parseLastPush(hdc(serial, ["shell", `tail -n 3 ${deviceFiles}/card-metrics.jsonl`]));
+		formSignal.forms = registry.count;
+		formSignal.lastPushTs = push.ts;
+		console.log(`卡片注册表：forms=${registry.ok ? registry.count : "读不到"} · 最后 push ${push.ts ?? "（无）"}${push.ok ? ` (forms=${push.forms})` : ""}`);
+	} catch {
+		/* 读不到注册表不致命：继续按屏幕找 */
+	}
 	if (argv.includes("--force-stop")) {
 		try {
 			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
@@ -202,7 +243,10 @@ function main(argv) {
 			console.log(`  路径「${path.label}」：${String(error.message).split("\n")[0]}`);
 		}
 	}
-	console.log(`未验  ${PATHS.length} 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」`);
+	const registryNote = formSignal.forms > 0
+		? `（注册表里还有 forms=${formSignal.forms}、最后 push ${formSignal.lastPushTs ?? "未知"} → 卡片注册着，只是这些屏没找到文案）`
+		: "（注册表也读不到，无法交叉验证）";
+	console.log(`未验  ${PATHS.length} 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」${registryNote}`);
 	return 2;
 }
 

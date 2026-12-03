@@ -1516,3 +1516,33 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 卡面验收以后只跑 `node scripts/hong-card-check.mjs --force-stop`（别再手按 Home 单次判断）；
   2. 场景历史按 `docs/BEHAVIOR-STORE.md` 的验收项复跑，看场景线是否采纳去重/上界；
   3. 等他下次在 App 里说话，核 `context-ledger` step>1（P0 的最终真机证据）。
+
+## 2026-12-04 06:10 本轮收口：卡片探测器补「第二信号」+ 放宽文案标记（真机 PASS，卡片注册着）
+
+> 04:15 探测器用「记住 N 件事」当唯一标记；06:00 扫了 8 页都没匹配——**先别判卡片没了**，
+> 用注册表交叉验证（`widget/forms.json` + `card-metrics.jsonl`）后发现卡片一直活着。
+
+- **做了**（2 文件，一条 commit）：
+  ① `scripts/hong-card-check.mjs`：
+     - 标记放宽（真机文案会变）：`记住 N 件?事?` / `还没记住什么` / `你记得我什么`（带不带「」都行）/ `更新于 HH:MM` / `过去 N 小时`;
+     - 新增**第二信号**：开跑前读设备 `widget/forms.json`（注册卡片数）与 `card-metrics.jsonl` 末行（最后 push 时间），
+       打印「卡片注册表：forms=2 · 最后 push 06:01:45 (forms=2)」；找不到文案时把它写进未验原因——**注册着 ≠ 这屏找得到**；
+     - 纯函数 `parseFormRegistry` / `parseLastPush` + selftest 5 条断言（共 **14 项**）。
+  ② 本轮记录（下）。
+- **验了**（命令 + 输出）：
+  `node scripts/hong-card-check.mjs --selftest` → `✓ 14 项断言通过`；
+  设备：`node scripts/hong-card-check.mjs --force-stop` →
+  `卡片注册表：forms=2 · 最后 push 2026-12-03T22:01:45.525Z (forms=2)`（= 06:01:45 本地）→
+  `找到 路径「Home」· 记住 2 件事 /「你记得我什么？」/ 内容更新于 06:01` → **PASS 非白名单 0 命中** / exit 0。
+  **注意路径变了**：04:15 是「原地」找到，06:10 是「Home」找到——同一天不同时刻 Home 落点不同，
+  这正是 v13 说的「一次采样当全域」，所以探测器必须多条确定路径。
+- **旁证**：`widget/state.json` 06:01 更新，`summaryKind:"answer"`（模型答句）、`suggest:"你记得我什么？"`；
+  `card-metrics` 06:01 两行 push `forms:2` → 卡片在正常推送，不是失联。
+- **未验**（不变）：
+  1. 云轮次（P0 改名后）仍要等一次真实对话（19:00 后无 turn；04:02 那次 boot 是别人部署，不是聊天）；
+  2. 失败关闭反例（删投影→卡片 0）设备上做不了；
+  3. `memoryLabel` vs 投影的同刻判别（要两项不等的时刻）。
+- **下次**：
+  1. 卡面验收固定用 `node scripts/hong-card-check.mjs --force-stop`（它现在会顺带报注册表）；
+  2. 若 registry forms=0 → 那才是「卡片被移走」，可以直接判；forms>0 而找不到 → 只算未验；
+  3. 等他下次说话后核 `context-ledger` step>1 + `ontology/behavior/last-sample.json` 的 reason。
