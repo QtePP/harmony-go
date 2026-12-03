@@ -5,8 +5,12 @@
 # 用法：
 #   bash scripts/deploy.sh                 # 自动选第一台设备
 #   bash scripts/deploy.sh <serial>        # 指定设备序列号
+#   bash scripts/deploy.sh --check-payload # 只查载荷新鲜度（不连设备、不构建），exit 1 = 旧载荷
 #
 # 前置：手机已开「开发者选项 → USB 调试」，USB 已连接并授权。
+#
+# **载荷新鲜度闸（2026-12-03 加）**：本脚本会拒绝装配「旧的 rawfile/dsh-payload.zip」。
+# 要验新底座/新插件，请走 `bash scripts/hong-deploy-test.sh <serial>`（重打 → 部署 → 自动还原）。
 
 set -euo pipefail
 
@@ -26,10 +30,91 @@ restore_profile() {
 trap restore_profile EXIT
 
 DEVICE="${1:-}"
+CHECK_ONLY=0
+if [ "$DEVICE" = "--check-payload" ]; then
+  # 只查载荷、不碰设备/不构建：给「验新代码前先自检」用，也给 CI/证据复跑用。
+  CHECK_ONLY=1
+  DEVICE="${2:-}"
+fi
 
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[!]\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[x]\033[0m %s\n' "$*" >&2; exit 1; }
+
+# ---- 0. 载荷新鲜度闸 ---------------------------------------------------------
+# 为什么有它（2026-12-03 21:1x · 同一事故今天第二次复发）：
+#   `entry/src/main/resources/rawfile/dsh-payload.zip` 是**发布产物**，不是源码。
+#   要验新底座（受限视图 / observe / 采样 / calendar_today）时由 `hong-deploy-test.sh`
+#   重打一次、退出时无条件还原；于是**任何人直接跑本脚本**，构建出的 HAP 里嵌的都是
+#   11-28 的旧载荷 → 设备运行时退回旧版。真机 boot-report 实测（本机时间）：
+#     19:02 `tools(40)` → 19:21 刷回 `tools(39)` → 20:02 重部署回 40 → 20:21 又刷回 39
+#     → 20:45/20:51/20:58 三次 boot 全是 39 → 21:02 才被另一条线重打 payload 恢复 40。
+#   旧运行时形状：`dsh-ontology/index.js` 38285 B、`runSampling` 0 命中（新版 45100 B / 2 命中）、
+#   `dsh-tool-system` 里 `calendar_today` 0 命中；**20:21–21:02 这 41 分钟里在屏上跑的所有验收都在旧运行时上**。
+# 判据：装配是 `cpSync(host/profile-ohos/profiles → staging)` 原样拷贝，所以 zip 里的
+#   `@ohos` 插件树应与 `host/` 源码**逐字节一致**；只跳过装配会主动剥掉的
+#   `.map/.ts/.cts/.mts/.pdb`（assemble-payload 的 stripNonRuntimeFiles），避免误报。
+# 边界：只读本地 zip 与源码；不联网、不写仓库、不碰设备。
+HONG_ZIP="${HONG_PAYLOAD_ZIP:-$ROOT/entry/src/main/resources/rawfile/dsh-payload.zip}"
+HONG_SRC="$ROOT/host/profile-ohos/profiles/ohos/node_modules/@ohos"
+PAYLOAD_FATAL=""
+
+payload_gate() {
+  PAYLOAD_TOTAL=0
+  PAYLOAD_DIFFER=0
+  PAYLOAD_MISSING=0
+  PAYLOAD_REPORT=""
+  if [ ! -f "$HONG_ZIP" ]; then
+    PAYLOAD_FATAL="找不到载荷 zip：$HONG_ZIP"
+    return 1
+  fi
+  local tmpd
+  tmpd="$(mktemp -d)"
+  unzip -q -o "$HONG_ZIP" 'profile-ohos/profiles/ohos/node_modules/@ohos/*' -d "$tmpd" 2>/dev/null || true
+  local zsrc="$tmpd/profile-ohos/profiles/ohos/node_modules/@ohos"
+  if [ ! -d "$zsrc" ]; then
+    rm -rf "$tmpd"
+    PAYLOAD_FATAL="zip 里没有 @ohos 插件树（这不是一份完整载荷）"
+    return 1
+  fi
+  local f rel
+  while IFS= read -r -d '' f; do
+    rel="${f#"$HONG_SRC"/}"
+    case "$rel" in
+      *.map|*.ts|*.cts|*.mts|*.pdb) continue ;;
+    esac
+    PAYLOAD_TOTAL=$((PAYLOAD_TOTAL + 1))
+    if [ ! -f "$zsrc/$rel" ]; then
+      PAYLOAD_MISSING=$((PAYLOAD_MISSING + 1))
+      if [ "$PAYLOAD_MISSING" -le 5 ]; then PAYLOAD_REPORT="${PAYLOAD_REPORT}      缺：${rel}"$'\n'; fi
+    elif ! cmp -s "$f" "$zsrc/$rel"; then
+      PAYLOAD_DIFFER=$((PAYLOAD_DIFFER + 1))
+      if [ "$PAYLOAD_DIFFER" -le 5 ]; then PAYLOAD_REPORT="${PAYLOAD_REPORT}      异：${rel}"$'\n'; fi
+    fi
+  done < <(find "$HONG_SRC" -type f -print0)
+  rm -rf "$tmpd"
+  if [ "$PAYLOAD_DIFFER" -eq 0 ] && [ "$PAYLOAD_MISSING" -eq 0 ]; then
+    return 0
+  fi
+  return 1
+}
+
+if payload_gate; then
+  say "载荷新鲜：${PAYLOAD_TOTAL} 个插件文件与 host/ 源码逐字节一致"
+  if [ "$CHECK_ONLY" = "1" ]; then exit 0; fi
+else
+  printf '    payload：共 %s 个插件文件 · 与源码不同 %s · zip 里缺 %s\n' \
+    "$PAYLOAD_TOTAL" "$PAYLOAD_DIFFER" "$PAYLOAD_MISSING"
+  if [ -n "$PAYLOAD_FATAL" ]; then printf '    %s\n' "$PAYLOAD_FATAL"; fi
+  if [ -n "$PAYLOAD_REPORT" ]; then printf '%s' "$PAYLOAD_REPORT"; fi
+  if [ "${HONG_ALLOW_STALE_PAYLOAD:-0}" = "1" ] && [ "$CHECK_ONLY" != "1" ]; then
+    warn "载荷是旧的，但 HONG_ALLOW_STALE_PAYLOAD=1 → 放行（设备会退回旧运行时，只用于复现问题）"
+  else
+    die "载荷是旧的，装上去会让设备退回旧运行时（今天 19:21 / 20:21 已各发生一次：tools(40) → tools(39)）。
+  正确姿势：bash scripts/hong-deploy-test.sh ${DEVICE:-<serial>}    # 重打 payload → 部署 → 自动还原
+  只想先查：bash scripts/deploy.sh --check-payload"
+  fi
+fi
 
 # CLI 解析优先级：显式 DEVECO_CLI > 仓库钉死路径 > PATH。
 # 本机装过多份 devecocli（homebrew / DevEco Code 自带 / managed node），PATH 顺序会漂，
