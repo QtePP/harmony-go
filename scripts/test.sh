@@ -441,7 +441,10 @@ suite_visual() {
     return
   fi
   local fail=0 total=0
-  for base in "$base_dir"/*.png; do
+  # 2026-12-03 13:5x 修：只 glob *.png，而 snapshot_display 只写 .jpeg——
+  # 于是 total 恒为 0，下面 `fail==0 → ok` 把「0 对」判成「全在阈值内」。
+  # 这就是「skip 不是通过」的原文复现：**没有一个配对，却报告通过。**
+  for base in "$base_dir"/*.png "$base_dir"/*.jpeg; do
     [ -e "$base" ] || continue
     local name; name=$(basename "$base")
     local cur="$cur_dir/$name"
@@ -458,6 +461,12 @@ suite_visual() {
       fail=$((fail + 1))
     fi
   done
+  # 2026-12-03 13:5x 修：**「0 对」不是通过**——没有配对意味着「什么都没比」，
+  # 把它报成 ok 就是假绿。0 对必须是 SKIP（不挡整轮，但也不给绿）。
+  if [ "$total" -eq 0 ]; then
+    skip "visual（0 对：baseline 和 current 里没有同名文件，什么都没比）"
+    return
+  fi
   if [ "$fail" -eq 0 ]; then ok "visual（$total 对全在阈值内）"; else bad "visual（$fail/$total 对超阈值）"; fi
 }
 
