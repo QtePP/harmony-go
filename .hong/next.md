@@ -1180,3 +1180,27 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 设计「summary 旁路」的闸：不复制敏感值的前提下怎么脱敏/降级（候选：卡片只显示非敏感摘要；或摘要生成时禁止复述 health 事实；或卡片在桌面只显示状态不显示摘要）。
   2. 等他下次真实对话后回读 `behavior/events.jsonl` + `last-sample.json`，验采样 + observe。
   3. 取一次卡面 `dumpLayout`（桌面/负一屏）验非白名单 0 命中；关日历权限验 `calendar.today` 的第三态。
+
+## 2026-12-03 18:20 本轮收口：真机复核（behavior 仍空）+ 把 summary 旁路写成 v1 提案 · 无写设备动作
+
+> 设备 18:00 在线未锁。只读复核：`operator-view.json` 仍是 `{memoryCount:2, name:陈景翀}`（mtime 13:21），
+> `behavior/` **仍不存在**——部署后没有 agent turn（node.log 最后一条 `[ontology] ready` 停在 13:21，之后无新 turn）。
+> 我没往他聊天里塞测试消息，所以采样/observe 的真机验证继续等一次真实对话。
+
+- **做了**（2 文档，一条 commit）：
+  ① `docs/RESTRICTED-VIEW.md` 新增 **§5.5 自由文本旁路**：把上一轮真机发现的「健康事实经 `summary` 上桌面」
+     写成契约提案——事实、真机证据（state.json 原文）、代码位置（`WidgetState.ets:394-396`）、
+     为什么受限视图挡不住（卡片不认识 allergy 的值）、三个候选（A 推荐：卡片不渲染自由文本；B 复制值→违反 R1 不推荐；C 中台生成→后议）、
+     A 的验收（state.json 无 summary / dumpLayout grep 敏感值 0 命中 / 其余槽位不回退）。
+  ② `docs/BASE-STATUS.md` §5 未做/等谁表加一行（真机已证实 + 推荐 A + 等谁）。
+- **验了**（命令 + 输出）：
+  `hdc shell ls .../behavior/` → `No such file or directory`（无 turn，采样未触发——**不是坏了，是没跑**，v11 第 1 条）；
+  `hdc shell cat .../operator-view.json` → `{ "memoryCount": 2, "name": "陈景翀" }`（13:21）；
+  `hdc shell grep 今天的日程 workspace/DEVICE-STATE.md` → `- 今天的日程：无`（若采样跑过，这里会产出 `calendar_day_count=0` 的观测）；
+  代码引用 `WidgetState.ets:394-396` 已回读确认（summary 原样进 bindingData）。
+  **未验**：卡面 `dumpLayout`（Home/右滑都没把 App 窗口移开，负一屏取不到卡片）；`calendar.today` 真调。
+- **下次**：
+  1. 等他下次真实对话 → 回读 `behavior/events.jsonl` + `last-sample.json`（这是采样/observe 的真机验证）；
+     预期 `reason:"recorded"`、`calendar_day_count=0`（DEVICE-STATE 日程=无）。
+  2. 取卡面布局：先 `hdc shell aa force-stop com.qtepp.harmonygo`（关窗）再回桌面/负一屏 dumpLayout，grep 真实敏感值 0 命中。
+  3. summary 旁路：等陈景翀对方案 A 点头（产品取舍），再交卡片线改 `bindingData`。

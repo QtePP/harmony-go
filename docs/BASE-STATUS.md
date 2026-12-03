@@ -70,6 +70,7 @@ hdc -t <serial> shell "uitest dumpLayout -p /data/local/tmp/layout.json"
 |---|---|---|
 | 渲染器 + 第一版 catalog | 未做 | 先定「谁来渲染」（FormKit 卡片仍走 ArkTS，不走 A2UI） |
 | 行为事件 → 受限视图派生 | 未做 | 白名单变更是**边界**（R4），先提案再实施 |
+| **自由文本旁路（summary）** | 真机已证实：健康事实经 `summary` 上桌面（`RESTRICTED-VIEW.md` §5.5） | 方案 A 推荐；产品取舍 + 卡片线实施，等陈景翀 |
 | 全部真机验证 | 未做 | 设备 |
 
 > 本页不是承诺清单：只写「有证据的」和「明确没有的」。新增一条之前，先问它能不能被一条命令复核。

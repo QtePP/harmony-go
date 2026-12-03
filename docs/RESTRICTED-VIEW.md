@@ -106,6 +106,38 @@
 
 ---
 
+## 5.5 自由文本旁路（2026-12-03 18:20 真机发现 · v1 提案，未实施）
+
+**事实**：运营位 #1 的 7 个槽位里，`summary` 是**模型输出的自由文本**（≤40 字、经 `maskSecrets` + `sanitize`），
+它不是 ontology 字段，**不在 §3 白名单内，也从来不受本文件约束**。
+
+**真机证据（2026-12-03 13:03，设备 `6MFGK26527000022`）**：
+
+```text
+# 设备 dsh-home/widget/state.json（卡片渲染来源）
+{"status":"idle","summary":"记住了：你对花生过敏，我在页面里也标上了。","updatedAt":...,"memoryCount":2}
+```
+
+设备上有 `allergy=花生` 这条真实 fact（pinned，§4 明确「永不进桌面」），投影也确实没带它——
+**但模型把说过的话写进 summary，summary 上了卡片**，健康事实从旁路到了桌面。
+代码位置：`entry/src/main/ets/common/WidgetState.ets:394-396`
+（`summary = snapshot.summary === PLACEHOLDER ? cardEmptySummary(...) : snapshot.summary`，之后直接进 bindingData）。
+
+**为什么受限视图挡不住**：卡片进程按设计**不认识** allergy 的值（白名单里没有），所以它无法「按值脱敏」。
+
+**候选（按推荐序）**：
+
+| 方案 | 做法 | 代价 | 判断 |
+|---|---|---|---|
+| **A（推荐）** | 卡片不再渲染自由文本：bindingData 不传 `summary`（或卡片隐藏该行），摘要只在 App 内 | 桌面上少一行「最近结果」——产品变化，需陈景翀拍板 | 不复制画像、不依赖新通道、一处改动 |
+| B | summary 过「事实值黑名单」再上卡 | 要把 allergy 等敏感值复制给卡片进程 | **不推荐**：违反 R1「不复制画像」，且白名单外扩 |
+| C | 摘要改由中台（node 侧）生成并脱敏 | 摘要来自对话输出，node 侧拿不到；要新通道 | 大改，后议 |
+
+**验收（若选 A）**：① `hdc shell cat .../widget/state.json` 里 `summary` 字段消失或为空；
+② `uitest dumpLayout` 里 grep 真实敏感值（如「花生」）**0 命中**；③ 历史 5 件卡片 PASS 的其余槽位不回退。
+
+> 本提案只写契约与证据；**卡片代码由卡片线改**，且「桌面少一行摘要」是产品取舍，等陈景翀点头。
+
 ## 6. 执行点：把边界放在代码里，不放在自觉里
 
 ### 已实现（物理边界，不是约定）
@@ -306,7 +338,7 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 >   `behavior/` 还没生成（采样只在一次 agent turn 的 pre-step 跑，本轮没往他聊天里塞测试消息）。
 > - **新发现（真机暴露的 R4 缺口）**：`widget/state.json` 的 `summary` = 「记住了：你对花生过敏，我在页面里也标上了。」
 >   ——卡片会渲染 `summary`（模型输出、≤40 字、过 `maskSecrets`），**它不经过受限视图**，于是健康事实从旁路上了桌面。
->   受限视图 v0 只管 ontology 字段，管不到「模型说的那句话」；这需要单独设计（见下一轮）。
+>   受限视图 v0 只管 ontology 字段，管不到「模型说的那句话」；**提案见 §5.5**。
 
 
 
