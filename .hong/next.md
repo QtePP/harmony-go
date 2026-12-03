@@ -288,6 +288,13 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
     （Kernel 11-30 也遇到过同一口径问题，当时写「按正常构建步骤理解，若不符就停」）。
     任务硬约束写着「不动 dsh-payload.zip」——**我停在这里等你一句**：重打 payload zip 算正常构建、可以做吗？
     在你答复前我只做只读真机核验（已做：设备 2 条真 fact，受限视图投影在真实数据上只出 `memoryCount+name`，健康事实不出现）。
+    **13:05 补（把问题变成一次点头）**：安全做法已写好 `scripts/hong-deploy-test.sh <serial>`——
+    部署前备份 zip + 记 sha256 → `assemble-payload --skip-install` → `deploy.sh` → **退出时无条件还原原 zip**（复核 sha256），
+    仓库发布产物逐字节不变（还原语义已冒烟验证：改动 zip 后 `cp -p` 还原，sha256 前后相同）。
+    范围：12-01 以来两个包 **17 个文件**变化 + 新增 6 个（`view/observe/sampler/a2ui/surface/a2ui-render`）。
+    **另一条路已排除**：hdc shell = uid 2000、无 su，写不进 App 沙箱（`touch` Permission denied，已验证），
+    所以「push lib 文件做实验」不可行，**只有重打 zip + deploy 一条路**。
+    答「可以」我就跑这一条命令，然后按 §3 四步验；答「不行」我继续只做离线/只读。
 
 ## 循环（以后每次都这样）
 
@@ -1102,3 +1109,49 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 等你答复重打 payload zip 的口径；能打就 `assemble-payload --skip-install` → `deploy.sh <serial>` → 按 `docs/BASE-STATUS.md` §3 四步验。
   2. 若能先用「把改过的 lib 文件 push 进设备沙箱」做实验性验证（不动 zip），我可以先跑一次并把结果标「非发布形态」——等你点头。
   3. 真 fact 已 2 条（name + allergy），B 线有真实进展；下次可把「allergy 不落卡片」作为 R4 的第一个真实样本写进受限视图文档。
+
+## 2026-12-03 12:00 本轮收口：设备回来（离线约 50h 后首见）+ 部署前基线证据 · 没有部署
+
+> 设备 12:00 `hdc list targets` = `6MFGK26527000022`（在线）。**本轮不部署**：12:00 两个鸿定时任务同时唤醒
+> （`schedule-4c9f4a3c` 中台底座 → `session-231b2bc4`；`schedule-d4bcbd4d` 自我构建 → `session-b724c0de`），
+> 对方 12:00 已改 `scripts/hong-view-check.mjs` 并跑了它自己的备份（12:00:53 vs 我 12:00:41）——部署先手归它。
+> 双构建会毁 `.build` 缓存，两次 `force-stop` 会让对方 `dumpLayout` 证据失效，所以本条线只做只读基线。
+
+- **做了**：`.hong/evidence/device-return-20261203/`（`baseline.md` + bm-dump / ls / snapshot / injections / card-metrics 原始件）；
+  `.hong/backup/20261203-120041/`（ontology 5 件，1403.5 KB）。
+- **验了**（两次采样 12:02 / 12:06 结论一致）：设备二进制 **1.1.0(1010000)，`updateTime` 1796051595848 = 11-30 23:13**
+  → **早于 12-01~12-03 的全部 host 改动**；所以设备上 `ontology/operator-view.json` 与 `behavior/` **必然不存在**（12:06 复采确认仍不存在），
+  `node scripts/hong-view-check.mjs` 部署前只能 **exit 2（未验）——不是 FAIL、更不是 PASS**。
+  其它读数：`snapshot.json` `facts=2`（`BASE-STATUS` 写「约 1 条」是 11-30 旧备份的数）；`brain/audit` mtime 11-30 00:06（此后无系统动作）；
+  `card-metrics` 166 行 / open 138（other 37 / widget 38 / icon 56 / quickask 5 / share 2）/ 跨度 3.2 天，**`notification` 与 `shortcut` 都是 0 桶**。
+- **下次（中台底座线接手，按序）**：部署 → `hong-view-check`（0 才算投影对）→ `uitest dumpLayout` 非白名单 0 命中 →
+  删 `operator-view.json` 反例（卡片「记住」掉 0）→ `calendar.today` 真调用（关日历权限应为 `unreadable:true` 而非 `count:0`）→
+  回读 `behavior/last-sample.json` 的 `reason`。**7 天窗口判据仍到 12-06**（台账首 ts ≈ 11-29，今天只跨 3.2 天，窗口 == 全量是预期不是 bug）。
+- **待陈景翀（记录不动）**：两个鸿定时任务在 12:00 撞车（中台底座每 2h + 自我构建 12/21 点），且自我构建 prompt 里
+  「让卡片能点开」是 11-29 的旧指令（`capabilities.md` §3.1 已真机 PASS）。合并/改写定时任务属他的权限，我只记录。
+
+## 2026-12-03 13:05 本轮收口：确认 deploy 唯一路径 + 写好「可还原 zip」的一键部署 · 无写设备动作
+
+> 设备在线未锁（13:00 探测）。本轮不再空转问「能不能 deploy」，而是**把问题变成一个可执行的按钮**：
+> 写好 `scripts/hong-deploy-test.sh`（备份→重打→部署→**退出时还原 zip**），并排除了另一条路。
+
+- **做了**（3 文件，一条 commit）：
+  ① 新增 `scripts/hong-deploy-test.sh`：部署前备份 `entry/src/main/resources/rawfile/dsh-payload.zip` + 记 sha256；
+     `node scripts/assemble-payload.mjs --skip-install` 重打；`bash scripts/deploy.sh <serial>`；
+     **trap 退出时无条件还原**原 zip 并复核 sha256（`SKIP_RESTORE=1` 仅调试用，会违反原约束）。
+     `bash -n` 通过；还原语义冒烟：改动 zip 后 `cp -p` 还原，**sha256 前后相同**（`b64cb278…`）。
+  ② `docs/BASE-STATUS.md` §3 加前置说明：设备是 11-28 旧 payload；12-01 以来两个包 **17 个文件**变化 + 新增 6 个；
+     并记录「hdc shell 是 uid 2000、无 su、写不进 App 沙箱」——**push 文件那条路不存在**。
+  ③ `.hong/next.md` 需要朱第 11 条：把「要不要重打 zip」变成「答可以 → 我跑一条命令」。
+- **验了**（命令 + 输出）：
+  `bash -n scripts/hong-deploy-test.sh` → syntax OK；
+  还原语义：`before=b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257`，
+  `after =b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257` → 备份/还原 OK；
+  `hdc -t 6MFGK26527000022 shell id` → `uid=2000(shell)`；`touch <files>/payload/.__wtest` → `Permission denied`；
+  设备两个树（`payload/profile-ohos` 与 `dsh-home/profiles`）里 `dsh-ontology/index.js` 都是 38285 B / 11-28 19:15（旧）。
+  **未验**：真机新版行为（要等你对 zip 口径的答复）；本轮**没有写设备**，只读。
+- **下次**：
+  1. 你答「可以重打」→ 我跑 `bash scripts/hong-deploy-test.sh 6MFGK26527000022` → 按 `docs/BASE-STATUS.md` §3 四步验，
+     并把 zip 的 sha256 前后对比一起报（证明发布产物没变）。
+  2. 你答「不行」→ 我把「受限视图真实数据核验」（已做）与 B 线真实 fact 增长（1→2）写进 STATUS 等待模式，继续只读活。
+  3. 设备若再次下线：回到离线基线 21 项 + 只读核验，不做写设备动作。

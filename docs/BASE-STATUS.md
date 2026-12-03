@@ -33,6 +33,14 @@
 
 ## 3. 设备回来第一步（按序，缺一条不算）
 
+> **前置（2026-12-03 13:05 补）**：设备上跑的还是 11-28 19:14 的旧 payload（`dsh-payload.zip`）。
+> 12-01 以来这条线在两个包里改了 **17 个文件**、新增 6 个（`view/observe/sampler/a2ui/surface/a2ui-render`），
+> 不重打 payload 就**无法**验任何新代码。任务硬约束写着「不动 dsh-payload.zip」——
+> 现成的安全做法：`bash scripts/hong-deploy-test.sh <serial>`：部署前备份 zip + 记录 sha256，
+> 部署后**无条件还原**原 zip（脚本退出时复核），仓库发布产物逐字节不变。
+> 另外：hdc shell 是 uid 2000、无 su，**写不进 App 沙箱**（已验证 `touch` 被 Permission denied）——
+> 所以「把 lib 文件 push 进设备」这条路不存在，只有重打 zip 一条路。
+
 ```bash
 cd /Users/apple/dshharmony
 # 1) 投影：0 才算对（1=违反白名单；2=未验/文件没落盘）
