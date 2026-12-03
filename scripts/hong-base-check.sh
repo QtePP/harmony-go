@@ -45,6 +45,13 @@ else
 	no "node --test（log: /tmp/hong-base-tests.log）"
 fi
 
+section "3b. 场景历史统计脚本自测"
+if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）"
+else
+	no "hong-scene-stats --selftest（log: node scripts/hong-scene-stats.mjs --selftest）"
+fi
+
 section "4. 投影自检脚本：三码（PASS/FAIL/未验）"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
