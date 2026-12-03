@@ -1,0 +1,2 @@
+12-03 18:10:27.860 34109 34109 I A00000/com.qtepp.harmonygo/testTag: Ability opened source=notification
+12-03 18:10:27.867 34109 34109 I A00000/com.qtepp.harmonygo/testTag: Ability onNewWant

@@ -1204,3 +1204,27 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      预期 `reason:"recorded"`、`calendar_day_count=0`（DEVICE-STATE 日程=无）。
   2. 取卡面布局：先 `hdc shell aa force-stop com.qtepp.harmonygo`（关窗）再回桌面/负一屏 dumpLayout，grep 真实敏感值 0 命中。
   3. summary 旁路：等陈景翀对方案 A 点头（产品取舍），再交卡片线改 `bindingData`。
+
+## 2026-12-03 18:20 本轮收口：通知桶真机 PASS + 抓到「云端轮次全失败」的命名 bug（未修）
+
+> 定时指令（schedule-33705d54）：设备回来，验 12-02 21:06 留的通知桶，边界是「不重建/不部署、只读 + 设备操作、证据落 .hong/evidence/」。
+
+- **做了**（零代码改动、零部署；设备操作 + 只读）：
+  1. 新会话（`c2bee278`）发 `hi` → **前台等台账出现 `{"event":"push","status":"running"}` 那一拍**立刻按 Home；
+  2. 轮次在后台失败 → 系统通知「本轮出错」；点通知（通知中心坐标 600,2360）→ App 到前台；
+  3. 回读台账/hilog/截图三件 → 见证据目录。
+- **验了**（可复跑，证据 `.hong/evidence/notification-bucket-20261203/evidence.md`）：
+  `tail -1 card-metrics.jsonl` → `{"ts":1796292627858,"event":"open","source":"notification"}`；
+  `hilog -x | grep 'Ability opened source'` → `18:10:27.860 ... Ability opened source=notification` + `Ability onNewWant`；
+  182 行台账里 `"source":"notification"` **恰好 1 条**；同轮 `aa start` 三次仍落 `source=icon`；17:39 两行 `source=widget` 未变。
+- **时序（可复现，不是运气）**：第 1 次 Home 太晚（失败时仍前台→按设计不弹）；第 2/3 次 Home 太早（提交被吞、轮次没起来）；
+  只有「等 running 再 Home」成立，窗口 0.9–1.3s。`aa force-stop` 一次用于恢复空白页面（**不是部署**）。
+- **阻塞发现（下一条该修的；本轮不修，超边界）**：设备上**云端轮次全失败**
+  `Invalid 'tools[0].name': string does not match pattern '^[a-zA-Z0-9_-]+$'`（request_id b24398d9-…）。
+  现行 boot 清单第 1 个工具 = `calendar.today`（**名字带点**）。旁证：`context-ledger` 最后一次多步轮次停在 **12-02 上午**
+  （`fbe8d1ef` turn 3），之后全是 `step 1 / ms≈600 / n=0`；本地「本机规则」兜底回复让界面看起来正常。
+  修法：工具名去点（`calendar_today`）或注册时保留显示名、请求时映射；**改完必须重新部署**。
+- **下次**（按序）：
+  1. 修工具名 → `bash scripts/test.sh arkts` / `unit` → deploy → 一句话验「云端轮次能出 step>1」（`context-ledger` 有 `n>0` 的多步）。
+  2. 修好后补验 **`turnFinished` 通知**（成功轮次也弹），以及真点桌面图标的负例（本轮用 `aa start` 代替）。
+  3. 设备上测试会话 `c2bee278` 留着（两条 `hi`），要清再清。

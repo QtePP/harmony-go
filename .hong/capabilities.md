@@ -68,10 +68,14 @@
   入库 `965b8e0`，证据 `.hong/evidence/card-metrics-7d-20261130/`。
   **仍不完整**：真台账仅 ~1.5 天 → 窗口 == 全量、排除 0 → **口径已接、窗口未被真数据区分（不是 PASS）**；
   约 12-06 后台账自然跨 7 天再判过滤（窗口数必须 < 全量）。页与脚本必须同口径（D-010）。
-- **（2026-12-02 21:3x 已接代码，真机未验）通知来源单列 `notification` 桶（wantAgent）**：判据 = 点通知落 `notification`、
+- **（2026-12-03 18:10 真机 PASS）通知来源单列 `notification` 桶（wantAgent）**：判据 = 点通知落 `notification`、
   点图标仍落 `icon`、`aa start` → `icon`。落地：`common/Notify.ets` 的 `publish` 给 `NotificationRequest` 加 `wantAgent`
   （`params.from='notification'`，建失败不阻塞通知）；桶逻辑抽到 `common/LaunchSource.ets`（纯函数，host 侧全分支可测）；
-  `EntryAbility.openSource` 只转发。**未验**：设备上通知出现/点击这一段（设备 `[Empty]`）；做不出就只写「wantAgent 已接、真机未验」。
+  `EntryAbility.openSource` 只转发。
+  **真机 PASS**（2026-12-03 18:10，设备 6MFGK26527000022，未重建/未部署）：点「本轮出错」通知 → 台账
+  `{"event":"open","source":"notification"}`（182 行里第 1 条）+ hilog `Ability opened source=notification`；
+  同轮 `aa start` 三次仍落 `source=icon`。证据 `.hong/evidence/notification-bucket-20261203/evidence.md`。
+  **小缺口**：只验了 `turnFailed` 通知路径（成功轮次的 `turnFinished` 路径未验——云端故障下造不出成功轮次）。
 - 卡片「数据新鲜度」：App 被系统挂起后卡片会挂着旧结论，用户看不出过期。**但静态卡片不会自己刷新**
   （`updateEnabled:false` 是有意设计），所以「过期标记」只能在下次推送时算——不能自己变。要做先想清楚它到底改变什么。
 

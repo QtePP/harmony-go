@@ -312,3 +312,19 @@
   （我第一次跑仍报 87 文件 = 旧数，`git add` 后才是 88）。所以「arkts ✓」要先确认文件数变了，否则是假绿。
 - 未验：真机 0 行——通知要在设备上真的出现并被点；台账 `source=notification` 尚未产生。反例（点图标仍 `icon`、`aa start` → `icon`）同样未跑。
 - 入库：逐文件 `git commit -o`（4 个源码/测试文件 + 1 个新文件）；commit message 写明「真机未验」。
+
+## 2026-12-03 18:02–18:12（第 N 次醒来 · 设备在线 · **通知桶真机 PASS** + 抓到一个阻塞云端的产品 bug）
+
+- 醒来：设备 `6MFGK26527000022` 在线（约 20h 后回来），App 在前台（`上下文` 面板开着）。**没有重新构建/部署**（按定时指令的边界）。
+- 做（1 件事）：验 `c0ac749` 的通知桶真机落点——新会话发 `hi` → 等台账出现 `status=running` 那一拍立刻 Home（App 进后台）→
+  轮次失败 → 系统通知「本轮出错」→ 点通知 → **台账落 `source=notification`** + hilog `Ability opened source=notification`。
+- 验（可复跑，证据 `.hong/evidence/notification-bucket-20261203/`）：`tail -1 card-metrics.jsonl` 末行
+  `{"ts":1796292627858,"event":"open","source":"notification"}`；`hilog-tap.txt` 两行（`Ability opened source=notification` / `onNewWant`）；
+  `grep -c '"source":"notification"'` = **1**（182 行台账里的第一条）。反例：`aa start` 三次都落 `source=icon`（没吞桶）；17:39 两行 `source=widget` 未变。
+- **时序坑（下次直接用）**：第 1 次发送后 1.5s 才按 Home，轮次 0.9s 就失败 → 失败时 App 还在前台 → 通知按设计不弹；
+  第 2/3 次发送后 0.5s 就 Home → 提交被吞、轮次没起来（中途 force-stop 一次才恢复页面）。可行 = 前台发送、等 `status=running` 再 Home。
+- **附带发现（不是本轮范围，未修，重要）**：设备上**云端轮次全失败** ——
+  `Invalid 'tools[0].name': string does not match pattern. Expected a string that matches the pattern '^[a-zA-Z0-9_-]+$'`
+  （request_id b24398d9-…）。现行 boot 清单第 1 个工具是 `calendar.today`（**名字带点**），模型 API 不允许点 → 高度可疑就是它；
+  旁证：`context-ledger` 最后一次多步轮次停在 **12-02 上午**，之后全是 `step 1 / ms≈600 / n=0`。修法要改工具名 + 重新部署，超出本轮边界。
+- 设备状态：留了一个测试会话 `c2bee278`（`hi`/`hi2` + 本机规则回复，**没删**）；App 现在在前台。

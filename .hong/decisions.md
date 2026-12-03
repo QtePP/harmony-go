@@ -138,3 +138,17 @@
   **真机未验**（设备 `[Empty]`），不许写 PASS；做不出通知前置就只写「wantAgent 已接、真机未验」。
 - 重新考虑：若真机上点通知的 want 不带参（系统覆盖 want），先看 hilog `Ability opened source=…` 与 `aa dump`；
   `source=icon` 是安全的旧行为，不需要回滚。若产品不再要「按来源」这个数，删 `LAUNCH_SOURCES` 一桶即可（其余桶合并不需要动数据）。
+
+**D-014 · 通知桶真机 PASS（2026-12-03 18:10）· 顺带定性一个阻塞云端的产品 bug（不修）**
+- 背景：12-02 21:06 落的 `c0ac749`（`Notify.publish` 挂 wantAgent + `LaunchSource` 纯分类器）只有离线证据；
+  本轮设备回来，定时指令要求「发通知、点通知、看台账」，不许只看单测。
+- 结论：**PASS**。点通知 → 台账 `{"event":"open","source":"notification"}` + hilog `Ability opened source=notification`；
+  `aa start` 三次同轮落 `icon`（对照）。证据 `.hong/evidence/notification-bucket-20261203/`。
+- **可复现的时序（决定方法，不是运气）**：`Notify.publish` 只看前台——App 在前台时失败/完成**不弹**。
+  后台化太早（发送后 0.5s）会把这次提交吞掉（轮次根本没起来）；太晚（1.5s）会错过 0.9s 的失败窗口。
+  可行做法 = 前台发送 → 轮询台账等 `status=running` → 立刻 Home。实测窗口 0.9–1.3s。
+- 附带发现（**不修，超出「只读 + 设备操作」边界**）：设备上云端轮次全失败，
+  `Invalid 'tools[0].name'`（要求 `^[a-zA-Z0-9_-]+$`）；boot 清单第 1 个工具是 `calendar.today`（带点）。
+  这是 12-02 18:20 离线注册、从未真机验过的工具。**「本机规则」兜底回复让 App 看起来能聊，实际一轮云端也没跑成**——
+  这类「看着能用其实没通」正是真机验收要抓的。修法：工具名去点 or 注册时映射；改代码 + 重新部署，下一班/陈景翀排期。
+- 重新考虑：若下一班把工具名修好并重新部署，补验 `turnFinished`（成功轮次）也弹通知；本桶不受影响。
