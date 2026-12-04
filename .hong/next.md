@@ -1859,3 +1859,19 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 下一拍回读：确认出现 `ref=calendar:2026-12-05` 与新的 `scene_state`（跨日正确换日）；
   2. 场景历史按 BEHAVIOR-STORE 复跑；
   3. 把 FAIL-CLOSED-PROBE 交卡片线。
+
+## 2026-12-05 02:05 本轮收口：跨日换日验收 ✅（ref 切成 2026-12-05）
+
+- **验了**（证据 `.hong/evidence/device-20261204/cross-day-rollover.txt`，设备原文）：
+  - 本地 **00:05:45** 与 **01:05:45** 两拍：`calendar_day_count` 的 `ref` 已从 `calendar:2026-12-04`
+    切到 **`calendar:2026-12-05`**（换日正确，不是沿用昨天的 ref）；
+  - `scene_state` 也各一行（总数 **4 条**，仍每小时一条）；桶 `00`/`01` 不重复；
+  - 两个 `last-sample*.json` 都指向 `2026-12-5T1`、`recorded:true`，与 events 末行（01:05:45）一致。
+  - 累计：`calendar_day_count` 15 条、`scene_state` 4 条，跨 12-03 18:04 → 12-05 01:05（约 31 小时）**0 同小时重复**。
+- **改了**（2 文档）：`docs/BASE-SIGNALS.md` §3 补跨日样本；`docs/BASE-STATUS.md` 行为行加「跨日 ✅」。
+- **未验**：`record_failed` 真机样本（判难遇）；失败关闭反例（等卡片线开关，提议 `FAIL-CLOSED-PROBE.md`）；
+  卡面 `memoryLabel` 同刻判别。
+- **下次**：
+  1. 场景历史按 `BEHAVIOR-STORE.md` 复跑（S5，看场景线是否采纳去重/上界）；
+  2. 把 FAIL-CLOSED-PROBE 交卡片线；
+  3. 卡面 `--no-nav` 每周至少一次做回归（验证投影仍只出白名单）。

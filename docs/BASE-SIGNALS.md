@@ -150,6 +150,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `calendar_day_count` 13 条落在 13 个不同小时桶、`scene_state` 2 条落在 2 个不同小时桶，**同 kind 同小时重复 0**；
    两个 `last-sample*.json` 都指向最后一个新桶（`recorded:true`），与 events 最后一行（23:05:45）一致。
    证据 `.hong/evidence/device-20261204/observation-dedupe-verified.txt`。
+   **跨日 ✅（2026-12-05 02:00）**：本地 00:05:45 与 01:05:45 两拍，`ref` 已从 `calendar:2026-12-04` 切到
+   `calendar:2026-12-05`（换日正确）；`scene_state` 也各一行（共 4 条）；00/01 桶不重复；
+   两个 `last-sample*.json` 均指向 `2026-12-5T1`、`recorded:true`。
+   证据 `.hong/evidence/device-20261204/cross-day-rollover.txt`。
 5. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
 
 ## 6. 验收（怎么算「做了」，缺一档不算）
