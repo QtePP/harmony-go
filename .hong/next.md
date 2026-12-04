@@ -1615,3 +1615,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 从 `forms.json` 的 formId（`1253384991`/`105636407`）去 launcher 配置里找**卡片绑定在哪个页面**（比盲翻省事）；
   2. 把「同小时重启 → pre-step」的场景造一次（等下一小时行 + 重启 + hidden ACP 会话），取 `record_failed` 真机样本；
   3. 场景历史按 `BEHAVIOR-STORE.md` 复跑。
+
+## 2026-12-04 13:10 本轮收口：诚实性另一半——try 造真机样本，结论「大概率不可观测」
+
+> 目标：让 last-sample 在「同小时跳过」时写 `record_failed`。试了，得到一个有用但反直觉的结论。
+
+- **试了**（证据 `.hong/evidence/device-20261204/skip-case-attempt.txt`）：
+  - 13:00:14 重启 App（hour 13 尚无行）→ **13:01:20 有一轮 advisory turn**（context-ledger `b76e67a8`）→
+    13:01:16 采样写第 7 行、last-sample `recorded:true`（与行一致，真话）；
+  - 13:03 同小时内**第二次**重启 → 到 13:08:40 都没有新 turn（events 仍 7 行、last-sample 仍 13:01:16）——
+    **advisory 不是「每次启动都跑」**，所以同小时第二次采样触发不了。
+- **结论**：`record_failed` 的真机自然样本**大概率不可观测**——它要求「同小时已有事件行 + 重启 + 该小时内再来一次 pre-step」，
+  而设备上触发 pre-step 的间隔 >1 小时（跨小时就换桶）。这一半交给**离线组合测试**（`test/sampler.test.mjs`，
+  9/9：sampler + `recordViaObserver` + 跳过型 observer 断言 `recorded:false, reason:"record_failed"`）；
+  真机负责「写成功时一致」那一半（08:02:38、13:01:16 两例）。
+- **做了**（2 文件，一条 commit）：`docs/BASE-SIGNALS.md` §5.3 写清「两半各由谁验、为什么」；next.md 记本节。
+- **验了**（命令 + 输出）：见上时间线（`context-ledger` 13:01:20 / `events` 第 7 行 / `last-sample` 13:01:16）；
+  离线：`node --test test/sampler.test.mjs` → 9/9；基线 23 项全绿。
+- **未验**：
+  1. `record_failed` 真机样本（已解释为什么难，不再空等）；
+  2. 卡片落位（`forms=2` 但 7 条路径没找到；下一步用 formId 查 launcher 绑定）；
+  3. 卡面 `memoryLabel` 同刻判别、失败关闭反例。
+- **下次**：
+  1. 用 `forms.json` 的 formId（`1253384991`/`105636407`）从 launcher 侧（`hidumper -s FormMgrService` 或 sceneboard 配置）找绑定页；
+  2. 场景历史按 `BEHAVIOR-STORE.md` 复跑（白天档第二样本）；
+  3. 把「重启 → advisory turn → tick」这条设备操作流程写进 BASE-STATUS §3，别人也能造样本。

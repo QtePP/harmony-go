@@ -123,6 +123,11 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    > `{ok:true, recorded:false}`** → `last-sample.json` 在 06:34 写 `recorded:true` 而 `events.jsonl` 最后一行是 06:28（同小时，其实没写）。
    > 现收进 `lib/sampler.js recordViaObserver(observation, observer)`：**`ok===true` 且 `recorded===true` 才算写成功**，否则抛错记
    > `record_failed`；8 条单测。部署后 08:02:38 那拍 events 真多一行、last-sample 也 `recorded:true` → 两者首次一致。
+   > **2026-12-04 13:10 补（诚实性的两半，谁能验什么）**：①「写成功时 events 与 last-sample 一致」——
+   > 真机可验（08:02:38、13:01:16 两例）；②「被跳过时写 record_failed」——真机**大概率不可观测**：
+   > 需要「同小时已有事件行 + 进程重启 + 该小时内再来一次 pre-step」，而设备上触发 pre-step 的
+   > advisory 会话间隔 >1 小时（13:00 重启触发了 13:01 一轮，13:03 再重启到 13:08 都没再触发）。
+   > 所以这一半由离线组合测试负责（`test/sampler.test.mjs`：sampler + recordViaObserver + 跳过型 observer）。
    > **2026-12-03 04:20 补**：采样是 best-effort 静默的，「还没有事件」和「采样一直失败」看起来一样——
    > 每次 tick 把 `{bucket, recorded, reason}` 写到 `ontology/behavior/last-sample.json`（同小时节流时不写），
    > 于是 `reason:"no_file"` 能回答「App 根本没写 DEVICE-STATE.md」，而不是被误读成「今天没有日程」。
