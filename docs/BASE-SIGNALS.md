@@ -17,13 +17,13 @@
 2. 所以「行为特征」不是写个观察器就行，先要定**放哪**：
    - **方案 A：扩谓词**（如 `routine` / `activity`）→ 进 fact 图，可注入、可检索；
      代价：改 `vocab.js` 会牵动 pinned 决策、prompt 注入、迁移、受限视图白名单、`describe` 输出。
-   - **方案 B：另建事件流** `<dsh-home>/behavior/events.jsonl`（一次观测一行、只存派生值/封闭枚举）→
+   - **方案 B：另建事件流** `<dsh-home>/ontology/behavior/events.jsonl`（一次观测一行、只存派生值/封闭枚举）→
      **不进 fact 图、不进 prompt**；受限视图只消费**聚合特征**（如「近 7 天 9–11 点最常做的事」）。
      代价：多一个存储与查询面，但噪声不会污染画像。
 3. **推荐 B 起步、A 等真数据**：行为是高频、易噪声的；先在事件流里量，哪类行为稳定出现再考虑升成谓词。
    **但这是数据模型的选择，必须陈景翀拍板**（§7 三条）。
 4. **`observe` 入口已落地（2026-12-02 19:10，数据模型 B 已自决）**：ontology 工具新增 `action="observe"`，
-   观测**只追加到事件流** `<dsh-home>/behavior/events.jsonl`、**不写 fact**（同 kind 同小时一条）。
+   观测**只追加到事件流** `<dsh-home>/ontology/behavior/events.jsonl`、**不写 fact**（同 kind 同小时一条）。
    观测契约在 `lib/observe.js`（白名单 kind、有界值、必填 `ref`、恒 `proposed+system`），入口在 `index.js`。
    **未做**：把事件流聚合进受限视图（要不要上卡片，另算白名单变更）、真机验证。
 
@@ -63,7 +63,22 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 3. 方案 B 的最小形状（推荐，离线可实现、可单测）
 
-存储：`<dsh-home>/behavior/events.jsonl`（append-only，一行一个观测）
+> **⚠️ 两份 `events.jsonl`，别读错（2026-12-04 06:5x 加，B3）**
+>
+> | 流 | 路径 | 写者 | 语义 |
+> |---|---|---|---|
+> | **观测流**（本文档讲的就是它） | `<dsh-home>/ontology/behavior/events.jsonl` | `@ohos/dsh-ontology`（`index.js:204`，`dataDir=join(harnessHome(),"ontology")` @`:553`） | 一行一个**观测值**（`kind`/`value`/`ref`），同 kind 同小时一条 |
+> | **场景流**（本文档**不**讲它） | `<dsh-home>/behavior/events.jsonl` | `SceneCollector.ets:362` | 一行一次**场景快照**（设备/电池/网络/运动/时间/位置），5 分钟一条 |
+>
+> **误读的后果**：按旧文档去 `<dsh-home>/behavior/events.jsonl` 读「观测」，
+> 读到的是**场景快照**——字段名对不上，解析出来是 `motion:unknown / hour:0` 这种假值。
+> 真机实证（2026-12-04 01:47）：`behavior/events.jsonl` 71,429 B（场景流，5 分钟一条），
+> `ontology/behavior/events.jsonl` 144 B（观测流，很少触发）。
+>
+> **判据**：**两份流不该合并**——语义不同（派生观测 vs 原始场景）；
+> 但**必须各有一个唯一坐标，且坐标写进文档**。同名不同目录是最坏的一种：路径看起来对，内容全错。
+
+存储：`<dsh-home>/ontology/behavior/events.jsonl`（append-only，一行一个观测）
 
 ```json
 {"v":1,"ts":"2026-12-02T00:00:00.000Z","kind":"calendar_day_count","value":3,"ref":"calendar:2026-12-02","source":"system"}
@@ -94,7 +109,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    **存储与 fact 映射仍未实现**——那一步等 §7 的 A/B 拍板。
 2. **`observe` 入口——已实现（2026-12-02 19:10）**：ontology 工具新增 `action="observe"`，
    参数 `kind` / `value` / `ref`（证据坐标）/ 可选 `ts`；经 `lib/observe.js` 的 `normalizeObservation` 校验后
-   **追加**到 `<dsh-home>/behavior/events.jsonl`（一行一观测，0600）。
+   **追加**到 `<dsh-home>/ontology/behavior/events.jsonl`（一行一观测，0600）。
    **它不写 fact**——行为留在事件流里（数据模型 B，已自决）；**同 kind 同本地小时最多一条**（`shouldRecord`）；
    非法观测返回原因码（`unknown_kind` / `value_not_in_enum` / `missing_ref` / …），不猜。
    > 修正了本节早先的写法：「内部走 `propose`」是 A 路线的做法；B 路线下观测**不进 fact 图**，只进事件流。
@@ -104,8 +119,12 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `observeEvent()` 写进事件流。小时桶与去重共用 `lib/observe.js hourBucket()`（**一处定义**）。
    采样失败**静默**（best-effort，不许让 turn 失败）。事件驱动（`sys_triggers`）仍保留为后续入口。
    **明确排除**：常驻监听剪贴板（`docs/OS-INTEGRATION.md:112`「任何后台常驻监听剪贴板（耗电 + 隐私红线）」）。
+   > **2026-12-04 08:20 补（v14：判断工具本身出错）**：上一版守卫只判 `observeEvent.ok !== true`，而它**跳过时返回
+   > `{ok:true, recorded:false}`** → `last-sample.json` 在 06:34 写 `recorded:true` 而 `events.jsonl` 最后一行是 06:28（同小时，其实没写）。
+   > 现收进 `lib/sampler.js recordViaObserver(observation, observer)`：**`ok===true` 且 `recorded===true` 才算写成功**，否则抛错记
+   > `record_failed`；8 条单测。部署后 08:02:38 那拍 events 真多一行、last-sample 也 `recorded:true` → 两者首次一致。
    > **2026-12-03 04:20 补**：采样是 best-effort 静默的，「还没有事件」和「采样一直失败」看起来一样——
-   > 每次 tick 把 `{bucket, recorded, reason}` 写到 `behavior/last-sample.json`（同小时节流时不写），
+   > 每次 tick 把 `{bucket, recorded, reason}` 写到 `ontology/behavior/last-sample.json`（同小时节流时不写），
    > 于是 `reason:"no_file"` 能回答「App 根本没写 DEVICE-STATE.md」，而不是被误读成「今天没有日程」。
    > **2026-12-02 21:10 补**：采样决策逻辑抽到 `lib/sampler.js`（`sampleDeviceState({now,lastBucket,readDeviceState,record})`），
    > 六个分支有单测：计数落盘 / 同小时先跳过（连文件都不读）/ 无文件 / 读不到（不写成 0）/ 未知形状 / 记录抛错不外溢且不重复刷同小时。
@@ -126,7 +145,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
   后续（存储映射）仍要求：**测试的 shape 必须等于生产的 shape**（教训：`view-store.test.mjs` 抓到过「名字当 id」）。
 - **真机（等设备）**：`ontology action=list` 的 `pending` 增加且 `source_kind=system`；
   `设置→它知道什么` 能看到、能逐条接受/忽略；**任何情况下都不自动 confirmed**。
-- **反例**：同一观测重复 3 次 → 只有 1 条候选；`behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
+- **反例**：同一观测重复 3 次 → 只有 1 条候选；`ontology/behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
 
 ## 7. 待陈景翀拍板（3 条，边界由他划）
 
@@ -137,7 +156,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 ## 8. 变更历史
 
 - `2026-12-03T04:20+08:00` **静默可查**：`lib/sampler.js` 新增 `sampleState(result, nowMs)`；`index.js` 每次非节流 tick 写
-  `<dsh-home>/behavior/last-sample.json`（`{v,ts,bucket,recorded,reason}`）；sampler 单测 7 条。
+  `<dsh-home>/ontology/behavior/last-sample.json`（`{v,ts,bucket,recorded,reason}`）；sampler 单测 7 条。
   合跑 ontology + tool-system **139/139**，官方门 `dsh-ontology (127 通过)`。真机未验（要设备上真跑出一次 tick 才有文件）。
 - `2026-12-02T21:10+08:00` **采样决策可测**：抽出 `lib/sampler.js`（`sampleDeviceState`，边依赖注入）+ `test/sampler.test.mjs` 6 条
   （同小时跳过时不读文件、无文件/读不到/未知形状/记录抛错各有 reason、坏时钟 bad_time）；
@@ -146,7 +165,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
   新增纯解析函数（5 条测试：计数/`无`/未授权/未知形状/缺行）+ `hourBucket` 导出（1 条测试）。
   observe 22 条；合跑 ontology + tool-system **120/120**。**真机未验**（采样要 App 先写 `DEVICE-STATE.md`）。
 - `2026-12-02T19:10+08:00` **`observe` 入口落地**：ontology 工具新增 `action="observe"` → 追加
-  `<dsh-home>/behavior/events.jsonl`（不写 fact）；`shouldRecord()` 实现「同 kind 同小时一条」；
+  `<dsh-home>/ontology/behavior/events.jsonl`（不写 fact）；`shouldRecord()` 实现「同 kind 同小时一条」；
   `coerceObservationValue()` 处理工具参数的字符串数字（只认 `^-?\d+$`，其余交给校验拒绝）。
   单测：observe 17 条；合跑 ontology + tool-system **115/115**。**真机未验**（要设备上真调一次 observe）。
 - `2026-12-02T06:12+08:00` **观测契约落地**：新增 `lib/observe.js`（`normalizeObservation()` / `rejectionOf()`，

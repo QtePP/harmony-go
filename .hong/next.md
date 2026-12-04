@@ -1546,3 +1546,34 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 卡面验收固定用 `node scripts/hong-card-check.mjs --force-stop`（它现在会顺带报注册表）；
   2. 若 registry forms=0 → 那才是「卡片被移走」，可以直接判；forms>0 而找不到 → 只算未验；
   3. 等他下次说话后核 `context-ledger` step>1 + `ontology/behavior/last-sample.json` 的 reason。
+
+## 2026-12-04 08:20 本轮收口：v14 现场——我的守卫判错了字段（recorded vs ok），修好并上设备验证
+
+> 上一轮我说「诚实性 bug 已修」。08:00 一看设备：`events.jsonl` 最后一行 **06:28**，`last-sample.json` **06:34 `recorded:true`**——
+> 还是谎报。读代码发现：`observeEvent` 跳过时返回 `{ok:true, recorded:false}`（把跳过当正常返回），
+> 而我的守卫只判 `ok !== true` → 漏掉。**这正是 v14 说的：错的是判断工具，不是被测对象。**
+
+- **做了**（6 文件，一条 commit）：
+  ① 先写红测试（`recordViaObserver` 不存在 → 失败）。
+  ② `lib/sampler.js` 新增 `recordViaObserver(observation, observer)`：**`ok===true` 且 `recorded===true`** 才算写成功，否则抛错；
+     `index.js` 的 record 回调改用它（原来内联的 `if (result.ok !== true) throw` 删掉）。
+  ③ `docs/BASE-SIGNALS.md` §5.3、`docs/BASE-STATUS.md` 写明「修了两次」与 08:02 的一致样本。
+  ④ 部署（`hong-deploy-test.sh`，zip 还原 sha256 不变）。
+- **验了**（命令 + 输出）：
+  红→绿：`node --test test/sampler.test.mjs` → **8/8**（新增 1 条：ok:true/recorded:false 必须抛）；
+  合跑：ontology + tool-system → `ℹ tests 144 / pass 144 / fail 0`；官方门 `dsh-ontology (130 通过)`；
+  离线基线 23 项全绿；部署日志 `EXIT=0`、zip 还原 `sha256=b64cb278…`；
+  设备运行时含新代码（`recordViaObserver` 命中 3 处）；
+  **部署后 08:02:38 那拍**：`events.jsonl` 新增行 `ts=2026-12-04T00:02:38.610Z`，`last-sample` `ts=…612Z recorded:true`
+  → **events 与 last-sample 首次一致**（不再谎报）。
+- **顺带把挂了很久的 P0 尾巴验了**：`context-ledger` 08:02:40 有一轮 hidden ACP 会话
+  `p=deepseek-official / m=deepseek-flash / ctx=12038 / tools=9250` —— **云端轮次跑通了**，没有 `Invalid tools[0].name`；
+  说明 `calendar.today→calendar_today` 改名真实生效（这条从 12-03 19:04 挂到现在）。
+- **未验**：
+  1. 「同小时重启后再采样」应写 `record_failed` 的场景**还没在设备上自然出现过**（要 hour 行 + 重启 + 一次 pre-step）；
+     这次验到的是「写成功时两者一致」，不是「跳过时说真话」。
+  2. 卡面 `memoryLabel` vs 投影同刻判别；失败关闭反例。
+- **下次**：
+  1. 造「同小时重启 → 再采样」：部署/重启 App 后等一次 pre-step，看 `last-sample.reason` 是否为 `record_failed`（这是诚实性的另一半）；
+  2. 卡面验收继续用 `hong-card-check --force-stop`；
+  3. 场景历史按 `BEHAVIOR-STORE.md` 复跑，看场景线是否采纳去重/上界。
