@@ -1796,3 +1796,18 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      `last-sample-scene.json`（`recorded:true` 或 `record_failed`）；
   2. 若真机行出现：把「场景快照 → 底座观测」写进 BASE-STATUS 真机列；
   3. 失败关闭反例提议（App 诊断页「模拟投影缺失」开关）仍待写。
+
+### 22:25 补：真机首跑抓到我的路径 bug（`scene_state` 第一次 tick 记 `no_file`）——已修并再部署
+
+- **真机证据**：部署后 22:04 有一拍，`last-sample-scene.json` =
+  `{"bucket":"2026-12-4T22","recorded":false,"reason":"no_file"}`；`events.jsonl` 只有 12 条 `calendar_day_count`。
+  **注意：仪器是对的**——它如实说「没读到场景文件」，错的是我给的路径。
+- **根因**：我写成了 `join(workspaceRoot(), "behavior", "events.jsonl")`，但场景历史在
+  `<dsh-home>/behavior/events.jsonl`（`workspaceRoot()` 是 `<dsh-home>/workspace`，`DEVICE-STATE.md` 才在那里）。
+  改成 `join(harnessHome(), "behavior", "events.jsonl")`。
+- **验了**：`node --check` OK；staging 同步后 `.build/payload/.../index.js` 命中新路径；
+  重部署 `EXIT=0`、zip 还原 sha256 不变；设备运行时 `grep 'harnessHome(), "behavior"'` = 1。
+  **未验**：`scene_state` 真机第一行——部署后到 22:30 仍没有新 turn（`context-ledger` 最后一条是 22:04），
+  采样只在 pre-step 跑，所以 `last-sample-scene.json` 还是 22:04 那份 `no_file`（=「还没跑」，不是坏了）。
+- **下次**：下次任一 turn 后回读 `last-sample-scene.json` 与 `events.jsonl` 的 `scene_state` 行；
+  若仍 `no_file`，再查 `<dsh-home>/behavior/events.jsonl` 是否存在（场景线可能改名/搬家）。
