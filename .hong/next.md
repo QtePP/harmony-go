@@ -1687,3 +1687,27 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 卡面验收固定 `node scripts/hong-card-check.mjs --no-nav`（单页、非破坏）；要覆盖多页再 `--force-stop`；
   2. 别在验证后把 App 关着——验收脚本之后补 `aa start` 或用完之后手动拉起（本轮已拉起）；
   3. 场景历史按 BEHAVIOR-STORE 复跑（白天/夜间双样本）。
+
+## 2026-12-04 20:05 本轮收口：把「卡面验收」的文档口径改对（验收标准不能再写 dumpLayout）
+
+> 18:30 已证明 `uitest dumpLayout` 看不到卡片文字。但契约与 runbook 里还写着「dumpLayout grep 非白名单 0 命中」——
+> 照文档做会永远「验不到」。本轮只改文档，并把改后的命令按原文跑了一遍。
+
+- **改了**（2 文档）：
+  ① `docs/RESTRICTED-VIEW.md`：
+     - §5.5 方案 A 的验收 ② 从「`uitest dumpLayout` grep 0 命中」改成「**截图 OCR** 0 命中，命令 `hong-card-check --no-nav`」，
+       并注明「dumpLayout 看不到 FormKit 卡片文字（12-04 18:0x 同刻对照过）」；
+     - §8 C 档改成「23:00 真机 + **19:01 用 OCR 脚本复验**」，并补方法更正。
+  ② `docs/BASE-STATUS.md`：
+     - §3 runbook 第 4 步：`uitest dumpLayout` → `node scripts/hong-card-check.mjs --no-nav`（附退出码含义）；
+     - 受限视图行：卡面口径改「OCR 复验」。
+- **验了**（命令 + 输出）：
+  按改后的 §3 第 4 步**原文**跑：`node scripts/hong-card-check.mjs --no-nav` →
+  `卡片注册表：forms=2 · 最后 push …11:21:40Z` → `找到 路径「当前桌面页(不翻页)」+OCR · 记住2件事 / 内容更新于19:21`
+  → **`PASS 非白名单词表 0 命中` / exit 0**；随后 `aa start` 把 App 拉起（不留在关闭状态）。
+  基线 23 项全绿。
+- **未验**（不变）：`memoryLabel` 同刻判别；失败关闭反例（hdc uid 2000 写不进沙箱）；`record_failed` 真机样本（已判不可观测）。
+- **下次**：
+  1. 卡面验收一律 `--no-nav`；多页才 `--force-stop`；
+  2. 场景历史按 BEHAVIOR-STORE 复跑（如果要看场景线是否采纳去重/上界）；
+  3. 失败关闭反例：可考虑在 App 诊断页加一个「模拟投影缺失」开关（属卡片线/App 改动，先写提议不改）。
