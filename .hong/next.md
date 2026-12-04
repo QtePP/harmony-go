@@ -1730,3 +1730,26 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 场景线若采纳去重/滚动，复跑 S5 对比「同秒重复是否仍 26」「目录总量是否不再单增」；
   2. 失败关闭反例：写「App 诊断页加『模拟投影缺失』开关」的一页提议（不改代码）；
   3. 卡面 `memoryLabel` 同刻判别等两项不等的时刻。
+
+## 2026-12-04 21:10 本轮收口：成功轮次 `turnFinished` 通知路径真机 PASS——补上最后一条「未验」通知分支
+
+> 来源：`.hong/capabilities.md` §3.3「小缺口：只验了 turnFailed」。08:02 云端轮次恢复后这条才能验。
+> 本轮**不构建、不部署、不改代码**（`aa start` / `uitest uiInput` / 读台账 / 截图 OCR）；开工前查过占用：21:00 那条线刚提交 `fe580ac`（场景 S4），之后无人在屏。
+
+- **做了（1 件，真机操作 + 证据落盘）**：预填（`--ps quickAskText`，prefill-only）→ `uitest uiInput click` 点「发送」→
+  轮询 `widget/state.json` 到 `running` 立刻 `uinput -K -d 1 -u 1`（Home）→ 回合在**后台**成功结束 → 下拉通知中心 → 点通知。
+- **验了**（可复跑，证据 `.hong/evidence/device-20261204/turnfinished/`）：
+  21:02:14 云端一步 `deepseek-official/deepseek-flash, out=292, n=0`（真云端，不是「本机规则」兜底）→
+  21:02:17 `push idle`（后台 turn/end，`Notify.turnFinished` 发布）→ 通知中心「回答已完成」+正文
+  （JPEG 截图 + `dumpLayout` + `read-image.sh` OCR **三件同刻**）→ 21:02:47 点击 →
+  `card-metrics` `{"event":"open","source":"notification"}`（604 行里第 2 条）+ hilog `Ability opened source=notification`。
+  顺手踩到并记下：`snapshot_display` **不带 `-t jpeg` 报 `filename invalid`**（上轮是「写不出来但不解释」，本轮写进 evidence.md 复跑段）。
+- **附带发现（未改代码，等人拍板）**：通知正文 = 模型答案原文，`maskSecrets` 只遮「像凭据」的串 → 本轮正文含「对花生过敏」。
+  卡片已用「场景摘要」绕开 `summary` 旁路，但**通知这条旁路没被 `RESTRICTED-VIEW.md` §5.5 覆盖**；
+  通知中心/锁屏是旁人可见面，建议并入 §5.5 方案 A，或「通知只显示『回答已完成』不带正文」二选一。
+- **未验**：锁屏可见性；长回答的通知正文长度（`Notify.turnFinished(latestAnswerLine())` 未见截断）；
+  HAP 锚不完整（本机型 `bm dump` 无 `updateTime`，只有 `versionName 1.1.0` / `firstInstallTime`）。
+- **下次**：
+  1. 失败关闭反例（删投影→卡片掉 0）：写「App 诊断页加『模拟投影缺失』开关」一页提议（21:05 也列了，仍未写）；
+  2. 通知旁路并进 §5.5 的取舍等陈景翀；期间只读查「通知正文有没有长度上限」；
+  3. 场景线采纳去重/上界后复跑 S5。

@@ -75,7 +75,12 @@
   **真机 PASS**（2026-12-03 18:10，设备 6MFGK26527000022，未重建/未部署）：点「本轮出错」通知 → 台账
   `{"event":"open","source":"notification"}`（182 行里第 1 条）+ hilog `Ability opened source=notification`；
   同轮 `aa start` 三次仍落 `source=icon`。证据 `.hong/evidence/notification-bucket-20261203/evidence.md`。
-  **小缺口**：只验了 `turnFailed` 通知路径（成功轮次的 `turnFinished` 路径未验——云端故障下造不出成功轮次）。
+  **两条路径都已真机 PASS**（2026-12-04 21:02 补上成功路径，云端恢复后）：前台发一句 → 见 `running` 立刻 Home →
+  回合在后台成功结束 → 通知中心「回答已完成」+ 正文（截图 JPEG / layout / OCR 三件同刻）→ 点它 →
+  台账 `{"event":"open","source":"notification"}` + hilog `Ability opened source=notification`。
+  证据 `.hong/evidence/device-20261204/turnfinished/evidence.md`。
+  **新发现（本轮未改代码，待拍板）**：通知正文 = 模型答案原文，只过 `maskSecrets`（只遮凭据样式）；
+  本轮正文含「对花生过敏」→ 通知中心/锁屏是另一种「自由文本旁路」，`docs/RESTRICTED-VIEW.md` §5.5 尚未覆盖它。
 - 卡片「数据新鲜度」：App 被系统挂起后卡片会挂着旧结论，用户看不出过期。**但静态卡片不会自己刷新**
   （`updateEnabled:false` 是有意设计），所以「过期标记」只能在下次推送时算——不能自己变。要做先想清楚它到底改变什么。
 

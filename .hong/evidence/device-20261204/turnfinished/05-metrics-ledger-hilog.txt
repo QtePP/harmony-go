@@ -1,0 +1,26 @@
+--- card-metrics tail -6 (after click) ---
+{"ts":1796389319469,"event":"push","status":"idle","forms":2}
+{"ts":1796389334429,"event":"push","status":"idle","forms":2}
+{"ts":1796389334704,"event":"push","status":"running","forms":2}
+{"ts":1796389337310,"event":"push","status":"idle","forms":2}
+{"ts":1796389367932,"event":"open","source":"notification"}
+{"ts":1796389383394,"event":"push","status":"idle","forms":2}
+
+--- context-ledger: my turn rows (cloud step) ---
+{"v":2,"k":"e","t":1796389331554,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","seq":9,"turn":1,"step":1,"kind":"inject","label":"agent-instructions","d":310}
+{"v":2,"k":"e","t":1796389331555,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","seq":10,"turn":1,"step":1,"kind":"inject","label":"runtime-context","d":189}
+{"v":2,"k":"e","t":1796389331556,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","seq":11,"turn":1,"step":1,"kind":"inject","label":"skill-catalog","d":249}
+{"v":2,"k":"e","t":1796389331557,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","seq":12,"turn":1,"step":1,"kind":"inject","label":"@ohos/dsh-findings-inject","d":264}
+{"v":2,"k":"e","t":1796389331558,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","seq":13,"turn":1,"step":1,"kind":"inject","label":"ontology","d":61}
+{"v":2,"k":"e","t":1796389331559,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","seq":14,"turn":1,"step":1,"kind":"inject","label":"time-context","d":74}
+{"v":1,"t":1796389334380,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","turn":1,"step":1,"seq":19,"p":"deepseek-official","m":"deepseek-flash","ctx":12377,"win":1048576,"sys":913,"tools":9277,"msg":1411,"inp":2009,"out":292,"cr":10368,"cw":0,"rs":0,"u":37,"au":227,"tr":0,"ij":1147,"thr":727040,"rsv":256000}
+{"v":2,"k":"s","t":1796389334391,"s":"d06c6bb2-027e-4af5-9c70-cada9154fba5","turn":1,"step":1,"ms":2850,"tool":0,"n":0}
+
+--- hilog Ability opened source ---
+12-04 21:02:47.933 47814 47814 I A00000/com.qtepp.harmonygo/testTag: Ability opened source=notification
+
+--- bunqile anchor ---
+        "versionName": "1.1.0"
+    "firstInstallTime": 1795413350059,
+            "firstInstallTime": 1795413350059,
+    "versionName": "1.1.0"
