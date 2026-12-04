@@ -1577,3 +1577,41 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 造「同小时重启 → 再采样」：部署/重启 App 后等一次 pre-step，看 `last-sample.reason` 是否为 `record_failed`（这是诚实性的另一半）；
   2. 卡面验收继续用 `hong-card-check --force-stop`；
   3. 场景历史按 `BEHAVIOR-STORE.md` 复跑，看场景线是否采纳去重/上界。
+
+## 2026-12-04 12:0x 本轮收口：场景历史 S3 + 提案采纳状态（只读；不代改场景线）
+
+> 占用：11:21–12:01 另一条线在动 `host/` 与屏（12:00 `hong-card-check --force-stop` + `uitest swipe`），本轮只做只读量测，**0 屏操作 / 0 部署 / 0 代码改动**。
+> 数字与判据在 `today.md`，证据 `.hong/evidence/device-20261204/scene-stats-s3.txt`。
+
+- **S3（白天档，12:02:51）**：245 行 / 916.9 min / 中位 0.8 min / 均值 3.8 min / 最大 130.1 min / 同秒重复 26（与 S1/S2 相同）/ ~385 行·191 KB 每天 / location 无效 220/245。
+- **采纳状态**：同秒**去重已采纳**（`SceneCollector.ets:382`，26 条全是 12-03 22:1x 前遗留，最晚 21:28:43）；**上界 / 节拍注释 / location 未采纳**；**双流只写进代码注释、文件名未改**（`SceneCollector.ets:360-362`）。
+- **新发现**：最大空窗 130.1 min（本地 08:21→10:31）＝ App 进程不在时事件流停写 → 「时空连续」现状不连续，属**底座级缺口**（不是采样密度问题）。
+
+**下次（一句话）**：把「App 进程死 → 事件流断写（三个 62–130 min 空窗）」列为底座级待决项等人拍板，不靠调采样频率假装连续；卡面/采样反例两项仍等设备空窗。
+
+## 2026-12-04 12:10 本轮收口：v14 又抓一次——探测器把聊天窗当卡片（假 FAIL）；顺手补诚实性组合测试
+
+> 上一轮修了采样守卫判错字段；这轮扩卡面探测器路径时，它报 `FAIL 非白名单命中：花生×2 过敏×2`——
+> 但那些字在 **App 聊天窗**里（旧对话），不是卡片。**工具又错了，被测对象一直是好的。**
+
+- **做了**（4 文件，一条 commit）：
+  ① `scripts/hong-card-check.mjs` 改成**按窗口归属取文本**：只认 `com.ohos.sceneboard`（桌面/负一屏）里的 text；
+     泄漏词表也只在 launcher 文本里查（聊天历史里的「花生/过敏」不再算泄漏）。
+     selftest +2 条：「聊天窗里的『你记得我什么？』不算卡片」「聊天窗里的花生不算泄漏」（**16 项**）；
+     路径从 5 条扩到 7 条（左翻 3/4）。
+  ② `test/sampler.test.mjs` +1 条**组合测试**：sampler + `recordViaObserver` + 「ok:true 但没写」的 observer
+     → 断言 `recorded:false, reason:"record_failed"`（诚实性的另一半，离线锁死，不等自然样本）。
+  ③ 证据 `.hong/evidence/device-20261204/card-check-false-fail.txt`（修复前原样输出）。
+  ④ `docs/BASE-STATUS.md` 卡面验收口径补「按窗口归属只认 launcher 文本」。
+- **验了**（命令 + 输出）：
+  `hong-card-check --selftest` → `✓ 16 项断言通过`；
+  `node --test test/sampler.test.mjs` → **9/9**（含组合测试）；
+  合跑 ontology + tool-system → `ℹ tests 145 / pass 145 / fail 0`；官方门 `dsh-ontology (131 通过)`；基线 23 项全绿。
+  **未验（诚实）**：
+  1. 设备上 7 条路径这轮都没找到卡片（`forms=2`、最后 push 12:01:13 → 注册着）——**卡片在哪个屏还没定位到**，
+     说明「launcher 页数/文件夹」还没覆盖完；继续加路径纯属碰运气，下一步应找 launcher 的卡片落位配置（forms 的 `formId` → 页面绑定）。
+  2. `record_failed` 的真机自然样本仍未出现（离线组合测试已覆盖逻辑）。
+- **下次**：
+  1. 从 `forms.json` 的 formId（`1253384991`/`105636407`）去 launcher 配置里找**卡片绑定在哪个页面**（比盲翻省事）；
+  2. 把「同小时重启 → pre-step」的场景造一次（等下一小时行 + 重启 + hidden ACP 会话），取 `record_failed` 真机样本；
+  3. 场景历史按 `BEHAVIOR-STORE.md` 复跑。

@@ -47,16 +47,22 @@ export function analyzeLayout(text, forbid = DEFAULT_FORBID) {
 	}
 	let markers = [];
 	let cardLines = [];
+	let launcherTexts = [];
 	if (parsed) {
 		try {
 			const layout = JSON.parse(jsonText);
+			// 2026-12-04 12:0x 真机误报（v14）：把 App 聊天窗里的「你记得我什么？」和旧对话里的
+			// 「花生/过敏」当成了卡片内容 → 假 FAIL。卡片在 launcher 窗口里，聊天在 com.qtepp 窗口里，
+			// 所以按**窗口归属**取文本：只认 `com.ohos.sceneboard`（桌面/负一屏）里的文本。
 			const texts = [];
-			const walk = (node) => {
+			const walk = (node, bundle) => {
 				if (node === null || typeof node !== "object") return;
-				if (typeof node.text === "string") texts.push(node.text);
-				for (const value of Object.values(node)) walk(value);
+				const own = typeof node.bundleName === "string" ? node.bundleName : bundle;
+				if (typeof node.text === "string" && own === "com.ohos.sceneboard") texts.push(node.text);
+				for (const value of Object.values(node)) walk(value, own);
 			};
-			walk(layout);
+			walk(layout, null);
+			launcherTexts = texts;
 			for (const marker of CARD_MARKERS) {
 				const hit = texts.filter((line) => marker.test(line));
 				if (hit.length > 0) {
@@ -69,12 +75,13 @@ export function analyzeLayout(text, forbid = DEFAULT_FORBID) {
 			/* parsed=false 走下面 */
 		}
 	}
+	const leakSource = launcherTexts.join("\n");
 	const leaks = [];
 	for (const word of forbid) {
-		const count = body.split(word).length - 1;
+		const count = leakSource.split(word).length - 1;
 		if (count > 0) leaks.push({ pattern: word, count });
 	}
-	return { parsed, found: markers.length > 0, markers, cardLines, leaks };
+	return { parsed, found: markers.length > 0, markers, cardLines, leaks, launcherTexts };
 }
 
 /** `<dsh-home>/widget/forms.json` = 已注册的卡片 id 数组（第二信号：找不到文案但注册表非空 ≠ 卡片没了）。 */
@@ -103,19 +110,19 @@ export function parseLastPush(jsonlTail) {
 }
 
 function selftest() {
-	const card = {
-		type: "root",
-		children: [
+	const window = (bundle, children) => ({ type: "root", bundleName: bundle, children });
+	const card = window("com.ohos.sceneboard", [
+		{ type: "root", children: [
 			{ type: "text", text: "空闲" },
 			{ type: "text", text: "过去 1 小时：一直待着，电量最低 100%，Wi-Fi" },
 			{ type: "text", text: "记住 2 件事" },
 			{ type: "text", text: "「你记得我什么？」" },
 			{ type: "text", text: "内容更新于 22:55" },
-		],
-	};
+		] },
+	]);
 	const okCase = analyzeLayout(JSON.stringify(card));
-	const leakCase = analyzeLayout(JSON.stringify({ ...card, extra: "你对花生过敏" }));
-	const absentCase = analyzeLayout(JSON.stringify({ children: [{ type: "text", text: "华为视频" }] }));
+	const leakCase = analyzeLayout(JSON.stringify(window("com.ohos.sceneboard", [{ type: "text", text: "记住 2 件事" }, { type: "text", text: "你对花生过敏" }])));
+	const absentCase = analyzeLayout(JSON.stringify(window("com.ohos.sceneboard", [{ type: "text", text: "华为视频" }])));
 	const garbage = analyzeLayout("DumpLayout saved to: /x\nnot json at all");
 	const checks = [
 		["card found", okCase.found, true],
@@ -126,8 +133,10 @@ function selftest() {
 		["absent = not found", absentCase.found, false],
 		["garbage = not found", garbage.found, false],
 		["describe app boot", describeScreen('{"bundleName":"com.qtepp.harmonygo","text":"正在准备运行时"}'), "App 启动屏（还在解包/连桥）"],
-		["loose marker (no brackets)", analyzeLayout(JSON.stringify({ text: "你记得我什么？" })).found, true],
-		["loose marker (更新于)", analyzeLayout(JSON.stringify({ text: "更新于 06:01" })).found, true],
+		["chat window is NOT the card", analyzeLayout(JSON.stringify(window("com.qtepp.harmonygo", [{ type: "text", text: "你记得我什么？" }, { type: "text", text: "你对花生过敏" }]))).found, false],
+		["chat window leaks are ignored", analyzeLayout(JSON.stringify(window("com.qtepp.harmonygo", [{ type: "text", text: "记住 2 件事" }, { type: "text", text: "你对花生过敏" }]))).leaks.length, 0],
+		["loose marker (no brackets)", analyzeLayout(JSON.stringify({ bundleName: "com.ohos.sceneboard", text: "你记得我什么？" })).found, true],
+		["loose marker (更新于)", analyzeLayout(JSON.stringify({ bundleName: "com.ohos.sceneboard", text: "更新于 06:01" })).found, true],
 		["forms registry count", parseFormRegistry('["1253384991","105636407"]').count, 2],
 		["forms registry bad json", parseFormRegistry("nope").ok, false],
 		["last push ts", parseLastPush('{"ts":1796335305469,"event":"push","forms":2}\n{"ts":1796335305525,"event":"push","forms":2}').forms, 2],
@@ -171,6 +180,8 @@ const PATHS = [
 	{ label: "Home+左翻1", actions: ["home", "left"] },
 	{ label: "Home+左翻2", actions: ["home", "left", "left"] },
 	{ label: "Home+右滑(负一屏)", actions: ["home", "right"] },
+	{ label: "Home+左翻3", actions: ["home", "left", "left", "left"] },
+	{ label: "Home+左翻4", actions: ["home", "left", "left", "left", "left"] },
 ];
 
 function gotoPath(serial, path) {
