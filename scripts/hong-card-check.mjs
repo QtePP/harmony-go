@@ -29,7 +29,15 @@ const DEVICE_LAYOUT = "/data/local/tmp/hong-card-check.json";
 const DEFAULT_FORBID = ["花生", "过敏", "allergy", "relation", "王芳", "communication_style"];
 
 /** 卡片独有文案：出现任一条即认为「卡片在屏上」。（取自 WidgetState.bindings 的固定串） */
-const CARD_MARKERS = [/记住 \d+ 件?事?/, /还没记住什么/, /你记得我什么/, /更新于 \d{1,2}:\d{2}/, /过去 \d+ (小时|分钟)/];
+// 2026-12-04 19:0x：OCR 会吞空格、把冒号读成全角——标记必须容忍这两种形变
+// （「记住2件事」「内容更新于：19:00」），否则 OCR 明明读到了卡片却判成没找到。
+const CARD_MARKERS = [
+	/记住\s*\d+\s*件?事?/,
+	/还没记住什么/,
+	/你记得我什么/,
+	/更新于\s*[：:]?\s*\d{1,2}\s*[：:]\s*\d{2}/,
+	/过去\s*\d+\s*(小时|分钟)/,
+];
 
 /**
  * 分析一份 dumpLayout JSON。
@@ -133,7 +141,7 @@ function selftest() {
 		["absent = not found", absentCase.found, false],
 		["garbage = not found", garbage.found, false],
 		["describe app boot", describeScreen('{"bundleName":"com.qtepp.harmonygo","text":"正在准备运行时"}'), "App 启动屏（还在解包/连桥）"],
-		["OCR finds card", analyzeText("06:01旺 9\n空闲\n还是那两条，没多也没少：\n记住2件事\n内容更新于 18:01").found, true],
+		["OCR finds card (no spaces / full-width colon)", analyzeText("06:01旺 9\n空闲\n还是那两条，没多也没少：\n记住2件事\n内容更新于：19:00\n「趁现在有空，给家人打个电话」").found, true],
 		["OCR detects sensitive words", analyzeText("空闲\n你对花生过敏").leaks.length >= 1, true],
 		["OCR no card when only icons", analyzeText("HarmonyGo\nCube Agent\n99+").found, false],
 		["chat window is NOT the card", analyzeLayout(JSON.stringify(window("com.qtepp.harmonygo", [{ type: "text", text: "你记得我什么？" }, { type: "text", text: "你对花生过敏" }]))).found, false],
@@ -245,6 +253,7 @@ function main(argv) {
 		return 2;
 	}
 	console.log(`设备：${serial}`);
+	const noNav = argv.includes("--no-nav");
 	const deviceFiles = "/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget";
 	const formSignal = { forms: -1, lastPushTs: null };
 	try {
@@ -256,7 +265,7 @@ function main(argv) {
 	} catch {
 		/* 读不到注册表不致命：继续按屏幕找 */
 	}
-	if (argv.includes("--force-stop")) {
+	if (argv.includes("--force-stop") || noNav) {
 		try {
 			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
 			execFileSync("sleep", ["2"], { timeout: 10000 });
@@ -265,7 +274,7 @@ function main(argv) {
 			/* 失败就照常试 */
 		}
 	}
-	const paths = argv.includes("--no-nav") ? PATHS.slice(0, 1) : PATHS;
+	const paths = noNav ? [{ label: "当前桌面页(不翻页)", actions: ["home"] }] : PATHS;
 	for (let attempt = 0; attempt < paths.length; attempt += 1) {
 		const path = paths[attempt];
 		try {

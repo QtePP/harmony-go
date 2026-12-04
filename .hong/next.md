@@ -1666,3 +1666,24 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 下次开拍**先用 `node scripts/hong-card-check.mjs --no-nav`**（不翻页，看陈景翀停在哪一屏），别一上来就翻页；
   2. 若要覆盖多页，先 `--no-nav` 失败再 `--force-stop`，且只在最后一次翻页前记录「原始页」；
   3. 采样 `record_failed` 真机样本已判不可观测；场景历史按 BEHAVIOR-STORE 复跑。
+
+## 2026-12-04 19:05 本轮收口：卡面验收终于「一次就成」——`--no-nav` + OCR 宽容标记（真机 PASS）
+
+> 上一轮定位到 dumpLayout 看不到卡片、要改用 OCR。这轮把 `--no-nav` 的语义改对，并把 OCR 标记改宽容。
+
+- **三件小事串起来才有 PASS**：
+  1. `--no-nav` 语义 = **`aa force-stop`（去掉 App 窗口）+ Home + 不翻页 + OCR 当前桌面页**——
+     之前它只是「原地 dump」，App 窗口还在，OCR 会混进聊天文本（假泄漏）；翻页则会把他停着的卡片页翻走。
+  2. **OCR 标记容忍形变**（v14 又一次）：OCR 读成 `记住2件事`（无空格）、`内容更新于：19:00`（全角冒号），
+     旧标记要求 `记住 2 件事` / `更新于 19:00` → 明明读到却判没找到。现用 `/记住\s*\d+\s*件?事?/`、`/更新于\s*[：:]?…/`。
+  3. `--force-stop` 保留为多页扫描用；单页验收用 `--no-nav`。
+- **验了**（命令 + 输出，证据 `.hong/evidence/device-20261204/card-check-pass-19.txt`）：
+  `node scripts/hong-card-check.mjs --no-nav` →
+  `卡片注册表：forms=2 · 最后 push 2026-12-04T11:01:33Z` →
+  `找到 路径「当前桌面页(不翻页)」+OCR · 记住2件事 / 内容更新于：19:00` → **PASS 非白名单词表 0 命中**；selftest 19 项。
+  另：上一轮我连续 force-stop 把 App 关了约 1 小时（`pidof` 为空）——本轮已 `aa start` 恢复。
+- **未验**：`memoryLabel` 同刻判别；失败关闭反例；`record_failed` 真机样本（已判不可观测）。
+- **下次**：
+  1. 卡面验收固定 `node scripts/hong-card-check.mjs --no-nav`（单页、非破坏）；要覆盖多页再 `--force-stop`；
+  2. 别在验证后把 App 关着——验收脚本之后补 `aa start` 或用完之后手动拉起（本轮已拉起）；
+  3. 场景历史按 BEHAVIOR-STORE 复跑（白天/夜间双样本）。

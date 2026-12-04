@@ -71,7 +71,10 @@ hdc -t <serial> shell "uitest dumpLayout -p /data/local/tmp/layout.json"
 - **`uitest dumpLayout` 看不到 FormKit 卡片里的文字**：18:0x 同一刻，截图 OCR 明确有
   「记住2件事 / 内容更新于 18:01 /「你记得我什么？」」，而 dumpLayout 的文本节点只有 13 个（全是桌面图标）。
   所以「dumpLayout grep 非白名单字段」对卡片**不可靠**；卡面验收以 **截图 + OCR** 为准。
-- 命令：`node scripts/hong-card-check.mjs --no-nav`（只看当前屏，不翻页——翻页会把陈景翀原本停着的卡片页翻走）；
+- **OCR 标记必须容忍形变**（2026-12-04 19:0x 又踩一次）：OCR 会把 `记住 2 件事` 读成 `记住2件事`、把冒号读成全角
+  `内容更新于：19:00`；标记不宽容就会「明明读到了却判没找到」。现用 `/记住\s*\d+\s*件?事?/`、`/更新于\s*[：:]?…/`。
+- 命令：`node scripts/hong-card-check.mjs --no-nav`（≈ `aa force-stop` + Home + **不翻页**，只 OCR 当前桌面页——
+  翻页会把陈景翀原本停着的卡片页翻走）；真机 19:01 用它拿到 **PASS**（「记住2件事 / 内容更新于：19:00」，0 泄漏）。
   找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
   判定：**找到且非白名单 0 命中 = PASS；找不到 = 未验 exit 2**（注册表 forms=2 说明卡片还注册着）。
 - 采样样本的造法：重启 App → 常有一轮 advisory turn → pre-step 触发采样；
