@@ -1828,3 +1828,14 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 过几小时回读：`scene_state` 应每小时最多一条（看 `last-sample-scene.json` 的 `same_hour`/`recorded` 交替）；
   2. 写「模拟投影缺失」的一页提议；
   3. 场景历史按 BEHAVIOR-STORE 复跑（看场景线是否采纳去重/上界）。
+
+## 2026-12-04 23:15 补：失败关闭反例的可执行前提写成提议 `docs/FAIL-CLOSED-PROBE.md`
+
+- **背景**：受限视图最后一项未验收是「投影缺失时卡片必须掉 0、不回落到 snapshot」。真机做不了——
+  `hdc shell` 是 `uid=2000`、无 `su`，写不进 App 沙箱（12-03 实测 `touch` Permission denied）。
+- **做了**（1 提议页 + BASE-STATUS 指针，一条 commit）：提议在 App「设置→诊断」加**「模拟投影缺失」开关**（默认关、仅调试可见）：
+  打开时 `readMemoryCount/readOperatorName` 走「读不到」分支（**不删文件**，可关掉恢复），并写 hilog `probe: projection-missing=true/false`；
+  验收写成三条命令（`hong-card-check --no-nav` 三次：基线「记住 N 件事」→ 打开后「还没记住什么」→ 关掉恢复）。
+  并列了三种替代（换 payload / 卸载重装 / 保持只标「未真机验」）与推荐。
+- **未验**：开关本身没实施（属卡片线/App 改动，只写提议）；提议里三条验收命令要在开关实现后才能跑。
+- **下次**：把提议交给卡片线；开关落地后按 §3 三条命令验收，并在 BASE-STATUS 把「失败关闭反例」从「未做」改「✅」。
