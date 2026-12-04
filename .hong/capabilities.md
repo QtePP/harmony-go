@@ -55,8 +55,14 @@
 - **21:05 已补：来源分细**（`today.md` 21:00–21:05 / `decisions.md` D-007）——
   `other` 拆成 `widget` / `quickask` / `shortcut` / `share` / `icon` 五桶，互斥、一次打开一行；
   真机四例：卡片→widget、`aa start`→icon、`--ps quickAskText`→quickask、`-A sendData -U file://`→share。
-- **仍不完整**：①**通知点击不可区分**（`Notify.publish` 没带 wantAgent → 落 `icon`，与点图标同形，未验不写 PASS）；
-  ②`shortcut` 桶没被真机点过（只有分类代码）；③旧台账 37 行 `source=other` 保留原样（上一版证据）。
+- **仍不完整 → 2026-12-04 22:0x 重扫（这行曾与下面 §3.3 自相矛盾，被抓出来）**：
+  ①「通知点击不可区分」是**旧状态，已清零**——`Notify.publish` 12-02 加了 wantAgent；12-03 18:10 失败路径、
+  12-04 21:02 成功路径都在真机落 `source=notification`（见 §3.3 同条）。**别再照这句判「未验」**。
+  ②`shortcut` 桶：**逻辑 PASS（合成 want）**——`aa start --ps shortcutId new_chat` → 台账
+  `{"event":"open","source":"shortcut"}`（12-04 22:0x，证据 `.hong/evidence/device-20261204/shortcut-bucket/`）；
+  **但启动器没有真入口**：长按图标菜单只有「卡片 / 添加应用锁 / 卸载」，不显示声明的「新对话」
+  （与 `docs/DSH-GO-PARITY.md:119` 一致）→ 缺的是系统入口，不是分类逻辑，两者分开记。
+  ③旧台账 37 行 `source=other` 保留原样（历史，不重算）。
 
 ### 3.3 再往后（候选，还没挑）
 
