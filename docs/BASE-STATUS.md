@@ -66,6 +66,17 @@ hdc -t <serial> shell "uitest dumpLayout -p /data/local/tmp/layout.json"
 ② 关日历权限 → `calendar.today` 返回 `unreadable:true` 而**不是** `count:0`；
 ③ 看 `behavior/last-sample.json` 的 `reason` 能区分「采样没跑」（`no_file`）与「跑了没数据」（`recorded:true`）。
 
+## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
+
+- **`uitest dumpLayout` 看不到 FormKit 卡片里的文字**：18:0x 同一刻，截图 OCR 明确有
+  「记住2件事 / 内容更新于 18:01 /「你记得我什么？」」，而 dumpLayout 的文本节点只有 13 个（全是桌面图标）。
+  所以「dumpLayout grep 非白名单字段」对卡片**不可靠**；卡面验收以 **截图 + OCR** 为准。
+- 命令：`node scripts/hong-card-check.mjs --no-nav`（只看当前屏，不翻页——翻页会把陈景翀原本停着的卡片页翻走）；
+  找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
+  判定：**找到且非白名单 0 命中 = PASS；找不到 = 未验 exit 2**（注册表 forms=2 说明卡片还注册着）。
+- 采样样本的造法：重启 App → 常有一轮 advisory turn → pre-step 触发采样；
+  `last-sample.reason` 与 `events.jsonl` 新增行必须一致（见 `docs/BASE-SIGNALS.md` §5.3）。
+
 ## 4. 这条线的提交索引（倒序，12-01 起）
 
 `2780bf2` 采样静默可查文档补正 · `0cbe4d0` last-sample.json · `8b8ce75` A2UI 生成侧 ·

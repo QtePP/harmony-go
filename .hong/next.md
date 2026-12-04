@@ -1640,3 +1640,29 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 用 `forms.json` 的 formId（`1253384991`/`105636407`）从 launcher 侧（`hidumper -s FormMgrService` 或 sceneboard 配置）找绑定页；
   2. 场景历史按 `BEHAVIOR-STORE.md` 复跑（白天档第二样本）；
   3. 把「重启 → advisory turn → tick」这条设备操作流程写进 BASE-STATUS §3，别人也能造样本。
+
+## 2026-12-04 18:30 本轮收口：v14 第三次——**dumpLayout 根本看不到卡片文字**（截图 OCR 看得见）
+
+> 上一轮说「7 条路径都没找到卡片」。这轮交叉验证发现不是卡片没了，是**仪器盲区**。
+
+- **真机现场**（证据 `.hong/evidence/device-20261204/card-dumplayout-blind.txt`）：
+  同一刻，`real-device-verify` 的截图 OCR 明确读到卡片：`•空闲 / 还是那两条，没多也没少： / 记住2件事 /
+  内容更新于 18:01 / 「你记得我什么？」`；而 `uitest dumpLayout` 的文本节点只有 **13 个**（全是桌面图标）。
+  → **dumpLayout 不覆盖 FormKit 卡片**，「用 dumpLayout grep 非白名单字段」这条路对卡片不可靠。
+- **做了**（2 文件 + 证据，一条 commit）：
+  ① `scripts/hong-card-check.mjs` 加 **OCR 路径**：`snapshot_display` 截图 → 大肥鱼 `read-image.sh` OCR →
+     与 dumpLayout 同一套标记/词表判；每条路径 dump 失败后用 OCR 再判，OCR 失败再等 700ms 重截一次；
+     路径间 `settle` 等动画落定（否则 dump 到上一屏）；新增 `--no-nav`（只看当前屏，不翻页）；
+     selftest **19 项**（含 OCR 找到/无卡片/敏感词）。
+  ② `docs/BASE-STATUS.md` 新增 §3.5「卡面验收的正确姿势」：OCR 为准 + 命令 + 判定 + 采样样本造法。
+  ③ 证据：`card-dumplayout-blind.txt`。
+- **验了**（命令 + 输出）：
+  `hong-card-check --selftest` → `✓ 19 项断言通过`；
+  设备：`--force-stop` 7 条路径 + 每条 OCR 2 次仍未找到（当前屏被前面几轮翻走了）→ **未验 exit 2**，带
+  「注册表 forms=2、最后 push 17:41:42」的第二信号；`--no-nav` 同样未验（诚实）。
+- **未验**：卡片此刻是否在某个我们没翻到的页（`forms=2` 说明还注册着；`--no-nav` 首跑是正确姿势，本轮已被自己破坏）；
+  卡面 memoryLabel 同刻判别；失败关闭反例。
+- **下次**：
+  1. 下次开拍**先用 `node scripts/hong-card-check.mjs --no-nav`**（不翻页，看陈景翀停在哪一屏），别一上来就翻页；
+  2. 若要覆盖多页，先 `--no-nav` 失败再 `--force-stop`，且只在最后一次翻页前记录「原始页」；
+  3. 采样 `record_failed` 真机样本已判不可观测；场景历史按 BEHAVIOR-STORE 复跑。

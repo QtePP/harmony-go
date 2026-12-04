@@ -133,6 +133,9 @@ function selftest() {
 		["absent = not found", absentCase.found, false],
 		["garbage = not found", garbage.found, false],
 		["describe app boot", describeScreen('{"bundleName":"com.qtepp.harmonygo","text":"正在准备运行时"}'), "App 启动屏（还在解包/连桥）"],
+		["OCR finds card", analyzeText("06:01旺 9\n空闲\n还是那两条，没多也没少：\n记住2件事\n内容更新于 18:01").found, true],
+		["OCR detects sensitive words", analyzeText("空闲\n你对花生过敏").leaks.length >= 1, true],
+		["OCR no card when only icons", analyzeText("HarmonyGo\nCube Agent\n99+").found, false],
 		["chat window is NOT the card", analyzeLayout(JSON.stringify(window("com.qtepp.harmonygo", [{ type: "text", text: "你记得我什么？" }, { type: "text", text: "你对花生过敏" }]))).found, false],
 		["chat window leaks are ignored", analyzeLayout(JSON.stringify(window("com.qtepp.harmonygo", [{ type: "text", text: "记住 2 件事" }, { type: "text", text: "你对花生过敏" }]))).leaks.length, 0],
 		["loose marker (no brackets)", analyzeLayout(JSON.stringify({ bundleName: "com.ohos.sceneboard", text: "你记得我什么？" })).found, true],
@@ -184,12 +187,32 @@ const PATHS = [
 	{ label: "Home+左翻4", actions: ["home", "left", "left", "left", "left"] },
 ];
 
+const settle = (ms) => execFileSync("sleep", [(ms / 1000).toFixed(1)], { timeout: ms + 5000 });
+
 function gotoPath(serial, path) {
 	for (const action of path.actions) {
 		if (action === "home") hdc(serial, ["shell", "uitest uiInput keyEvent 3"]);
 		if (action === "left") hdc(serial, ["shell", "uitest uiInput swipe 1450 1280 120 1280 400"]);
 		if (action === "right") hdc(serial, ["shell", "uitest uiInput swipe 50 1280 1500 1280 400"]);
+		settle(600); // 2026-12-04 18:2x：不等动画落定会 dump 到上一屏（图标页），假「未找到」
 	}
+	settle(400);
+}
+
+/**
+ * 截图 + OCR（复用大肥鱼的 read-image.sh；路径可用 HONG_OCR 覆盖）。
+ * @returns {string} OCR 文本
+ */
+function captureScreenshotAndOcr(serial) {
+	const deviceShot = "/data/local/tmp/hong-card-check.jpeg";
+	const localShot = join(mkdtempSync(join(tmpdir(), "hong-card-")), "shot.jpeg");
+	hdc(serial, ["shell", `snapshot_display -f ${deviceShot}`]);
+	const transfer = hdc(serial, ["file", "recv", deviceShot, localShot]);
+	if (!existsSync(localShot) || !readFileSync(localShot).length) {
+		throw new Error(`截图没落地（hdc: ${String(transfer).trim().split("\n")[0]}）`);
+	}
+	const ocrScript = process.env.HONG_OCR ?? "/Users/apple/大肥鱼/scripts/read-image.sh";
+	return execFileSync("bash", [ocrScript, localShot], { encoding: "utf8", timeout: 120000 });
 }
 
 function dumpDeviceLayout(serial) {
@@ -242,14 +265,28 @@ function main(argv) {
 			/* 失败就照常试 */
 		}
 	}
-	for (let attempt = 0; attempt < PATHS.length; attempt += 1) {
-		const path = PATHS[attempt];
+	const paths = argv.includes("--no-nav") ? PATHS.slice(0, 1) : PATHS;
+	for (let attempt = 0; attempt < paths.length; attempt += 1) {
+		const path = paths[attempt];
 		try {
 			gotoPath(serial, path);
 			const raw = dumpDeviceLayout(serial);
 			const result = analyzeLayout(raw, forbid);
 			if (result.found) return report(result, `路径「${path.label}」`, raw);
-			console.log(`  路径「${path.label}」：没找到卡片文案`);
+			// dumpLayout 看不到 FormKit 卡片里的文字（2026-12-04 18:0x 真机）→ 同一屏截图 OCR 再判
+			try {
+				let ocr = captureScreenshotAndOcr(serial);
+				let ocrResult = analyzeText(ocr, forbid);
+				if (!ocrResult.found) {
+					settle(700); // 卡片可能还在重绘：再截一次
+					ocr = captureScreenshotAndOcr(serial);
+					ocrResult = analyzeText(ocr, forbid);
+				}
+				if (ocrResult.found) return report(ocrResult, `路径「${path.label}」+OCR`, ocr);
+				console.log(`  路径「${path.label}」：dumpLayout 与 OCR（2 次）都没找到卡片文案`);
+			} catch (error) {
+				console.log(`  路径「${path.label}」：dumpLayout 没找到、OCR 失败（${String(error.message).split("\n")[0]}）`);
+			}
 		} catch (error) {
 			console.log(`  路径「${path.label}」：${String(error.message).split("\n")[0]}`);
 		}
@@ -257,8 +294,37 @@ function main(argv) {
 	const registryNote = formSignal.forms > 0
 		? `（注册表里还有 forms=${formSignal.forms}、最后 push ${formSignal.lastPushTs ?? "未知"} → 卡片注册着，只是这些屏没找到文案）`
 		: "（注册表也读不到，无法交叉验证）";
-	console.log(`未验  ${PATHS.length} 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」${registryNote}`);
+	console.log(`未验  ${paths.length} 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」${registryNote}`);
 	return 2;
+}
+
+/**
+ * 分析一段**纯文本**（OCR 结果）——与 analyzeLayout 用同一套标记/词表。
+ *
+ * 为什么需要它：2026-12-04 18:0x 真机发现 `uitest dumpLayout` **看不到 FormKit 卡片里的文字**
+ * （截图 OCR 明明有「记住2件事」，同刻 dumpLayout 只有 13 个文本节点、全是图标）。
+ * 所以卡面验收不能只靠 dumpLayout，必须有 OCR 这一路。
+ *
+ * @param {string} text OCR 文本
+ * @param {string[]} [forbid]
+ */
+export function analyzeText(text, forbid = DEFAULT_FORBID) {
+	const lines = String(text).split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+	const markers = [];
+	const cardLines = [];
+	for (const marker of CARD_MARKERS) {
+		const hit = lines.filter((line) => marker.test(line));
+		if (hit.length > 0) {
+			markers.push(String(marker));
+			cardLines.push(...hit);
+		}
+	}
+	const leaks = [];
+	for (const word of forbid) {
+		const count = lines.join("\n").split(word).length - 1;
+		if (count > 0) leaks.push({ pattern: word, count });
+	}
+	return { found: markers.length > 0, markers, cardLines: [...new Set(cardLines)], leaks };
 }
 
 /**
@@ -275,7 +341,7 @@ export function describeScreen(text) {
 
 function report(result, where, rawText) {
 	if (!result.found) {
-		console.log(`未验  ${where} 里没有卡片文案（解析成功=${result.parsed}；这一屏=${describeScreen(rawText ?? "")}）`);
+		console.log(`未验  ${where} 里没有卡片文案（解析成功=${result.parsed ?? "OCR"}；这一屏=${describeScreen(rawText ?? "")}）`);
 		return 2;
 	}
 	console.log(`找到  ${where} · 卡片文案 ${result.cardLines.length} 条：`);
