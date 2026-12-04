@@ -21,8 +21,9 @@ node scripts/hong-scene-stats.mjs --selftest      # 离线断言（已在 hong-b
 | S1 | 12-04 00:04 | 89 | 194.4 min | 0.1 min | 2.2 min | 39.6 min | 0 | **26** | ~497 B | ~659 行/天 ≈ 320 KB/天 |
 | S2 | 12-04 02:05 | 151 | 313.7 min | 0.55 min | 2.1 min | 39.6 min | 0 | **26** | ~504 B | ~693 行/天 ≈ 341 KB/天 |
 | S4 | 12-04 21:00 | 271 | 1396.5 min（23.3h） | 0.9 min | 5.2 min | **130.1 min** | 0 | **26** | ~509 B | ~279 行/天 ≈ **139 KB/天** |
+| S5 | 12-05 04:00 | 362 | 1870.4 min（31.2h） | 2.8 min | 5.2 min | 130.1 min | 0 | **26** | ~511 B | ~279 行/天 ≈ **139 KB/天** |
 
-字段覆盖（S4）：`ts/device/battery/network/display/motion/time/app` 各 271 条全有；`location` 246 条，其中**246 条都是无效值**
+字段覆盖（S5）：`ts/device/battery/network/display/motion/time/app` 各 362 条全有；`location` 337 条，其中**337 条都是无效值（93%）**
 （`lat=-999, lon=-999, accuracy=-1`）；motion `still 143 / walking 6 / unknown 2`；network `wifi 134 / available 17`；电量 99–100。
 
 ## 3. 四个待决项（按影响排序）
