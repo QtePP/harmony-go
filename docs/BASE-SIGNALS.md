@@ -26,6 +26,13 @@
    观测**只追加到事件流** `<dsh-home>/ontology/behavior/events.jsonl`、**不写 fact**（同 kind 同小时一条）。
    观测契约在 `lib/observe.js`（白名单 kind、有界值、必填 `ref`、恒 `proposed+system`），入口在 `index.js`。
    **未做**：把事件流聚合进受限视图（要不要上卡片，另算白名单变更）、真机验证。
+5. **`scene_state` 第 5 个 kind（2026-12-04 22:0x，把「场景历史」接进底座）**：另一条线已把端侧快照写进
+   `<dsh-home>/behavior/events.jsonl`（时空连续数据的来源），但那是文件、底座读不到「行为」。
+   现在 `lib/scene-observe.js` 把**最新一条快照压成一个有界观测**：`scene_state` ∈
+   `{still,walking,driving,unknown} × {on,off}` 共 8 个取值，`ref="scene:<快照 ts>"`；
+   原始数值（加速度方差、亮度、坐标）**不出函数**。`sampleScene()` 每小时最多一条、失败静默、reason 可区分
+   （`no_file` / `unreadable` / `unknown_shape` / `record_failed`），诊断落 `last-sample-scene.json`。
+   观测事件流与场景历史**分两个文件**：`ontology/behavior/events.jsonl`（类型化观测）vs `behavior/events.jsonl`（原始快照）。
 
 ---
 

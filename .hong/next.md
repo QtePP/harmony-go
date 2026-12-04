@@ -1753,3 +1753,46 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 失败关闭反例（删投影→卡片掉 0）：写「App 诊断页加『模拟投影缺失』开关」一页提议（21:05 也列了，仍未写）；
   2. 通知旁路并进 §5.5 的取舍等陈景翀；期间只读查「通知正文有没有长度上限」；
   3. 场景线采纳去重/上界后复跑 S5。
+
+## 2026-12-04 22:0x 更正：21:10 那句「capabilities 去缺口」只对了一条，另两处被点名
+
+> 被追问：`.hong/capabilities.md` §3.2 仍写「通知点击不可区分…未验不写 PASS」，而 12-03 18:10 的 wantAgent PASS
+> 就写在下面十来行；同段 ② 的 shortcut 桶也没点过。问「你说的缺口按哪一条数的」。
+
+- **认错（口径不精确）**：我数的是 §3.3 那条 `小缺口`（`turnFinished` 成功路径），**只去了那一条**；
+  commit 里写「capabilities 去缺口」把范围说大了。而且我改了 §3.3 却没回头扫同文件其它「未验/不完整」字样——
+  同文件两处互相矛盾（§3.2 ① 说「不可区分」，§3.3 说 PASS）。这是「只改被问到的那一处」的老毛病。
+- **已修**（`.hong/capabilities.md` §3.2「仍不完整」整段重写）：① 标「旧状态已清零」并指回 §3.3 的 12-03/12-04 证据；
+  ② 拆成「逻辑 PASS（合成 want）/ 真入口不存在」两件事；③ 历史台账 37 行 `source=other` 不动。
+- **顺手把 ② 从「没点过」升级成「点了」**（真机 22:0x，证据 `.hong/evidence/device-20261204/shortcut-bucket/`）：
+  长按图标（打在 `AppIcon_Image` bounds 中心）→ 菜单只有「卡片 / 添加应用锁 / 卸载」，**没有声明的「新对话」**
+  （与 `docs/DSH-GO-PARITY.md:119` 一致，不是新 bug，是已知未深究的启动器行为）；
+  合成 want `aa start --ps shortcutId new_chat` → 台账 `{"event":"open","source":"shortcut"}` = **桶逻辑 PASS**。
+  踩坑：`longClick` 打在图标**标签**区会被当点击直接启动（落 `source=icon`）；must 打 `AppIcon_Image` 中心。
+- **下次行为（换成可执行判据）**：报「某文件去缺口」之前，先 `grep -n '未验\|未做\|不完整\|待查' <该文件>` 逐条判
+  「是否已被后来的证据推翻」，报数必须带定位（§号/行号）；笼统的「已去缺口」不许再说。
+
+## 2026-12-04 22:15 本轮收口：把「场景历史」接进底座——新增第 5 个观测 kind `scene_state`
+
+> 陈景翀 12-03 20:44 问「时空连续数据是不是太少、没存起来」。场景线已经把快照存成
+> `<dsh-home>/behavior/events.jsonl`，但**底座读不到「行为」**（它只是文件）。这轮把它压成一个有界观测。
+
+- **做了**（6 文件，一条 commit）：
+  ① `lib/observe.js`：kind 白名单**有意扩第 5 个** `scene_state` ∈ `{still,walking,driving,unknown}×{on,off}`（8 取值）；
+     `test/observe.test.mjs` 的「kind 集合冻结」测试同步改——偷偷多一个 kind 会离线红。
+  ② 新增 `lib/scene-observe.js observationFromScene(snapshot)`：只读 `motion.state` 与 `display.isOn`，
+     形状不对/缺 ts → `null`（fail closed）；**原始数值（加速度方差/亮度/坐标）不出函数**。
+  ③ `lib/sampler.js sampleScene({now,lastBucket,readScene,record})`：读场景历史**最后一行**、每小时最多一条、
+     reason 可区分 `no_file/unreadable/unknown_shape/record_failed/bad_time`。
+  ④ `index.js` 接线：`runSampling` 里并行采场景，诊断落 `last-sample-scene.json`（与 `last-sample.json` 同口径）。
+  ⑤ 测试：`test/scene-observe.test.mjs` 6 条 + `test/sampler.test.mjs` +4 条（共 19 条本文件）。
+- **验了**（命令 + 输出）：
+  合跑 ontology + tool-system → `ℹ tests 155 / pass 155 / fail 0`；官方门 `dsh-ontology (141 通过)`；
+  部署 `EXIT=0`、zip 还原 `sha256=b64cb278…`；设备运行时含新代码（`sampleScene` 命中 2、`scene-observe` 命中 1）。
+- **未验（诚实）**：`scene_state` 的真机**第一行**还没出现——采样只在 pre-step 跑，部署后还没有新 turn；
+  `last-sample-scene.json` 不存在 = 「还没跑」，不是「坏了」。下次任一 turn 后回读两个文件即可。
+- **下次**：
+  1. 下次 turn 后回读 `ontology/behavior/events.jsonl` 是否出现 `"kind":"scene_state"` +
+     `last-sample-scene.json`（`recorded:true` 或 `record_failed`）；
+  2. 若真机行出现：把「场景快照 → 底座观测」写进 BASE-STATUS 真机列；
+  3. 失败关闭反例提议（App 诊断页「模拟投影缺失」开关）仍待写。
