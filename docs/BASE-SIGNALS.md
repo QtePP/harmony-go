@@ -33,6 +33,10 @@
    原始数值（加速度方差、亮度、坐标）**不出函数**。`sampleScene()` 每小时最多一条、失败静默、reason 可区分
    （`no_file` / `unreadable` / `unknown_shape` / `record_failed`），诊断落 `last-sample-scene.json`。
    观测事件流与场景历史**分两个文件**：`ontology/behavior/events.jsonl`（类型化观测）vs `behavior/events.jsonl`（原始快照）。
+   **真机 ✅（2026-12-04 22:35）**：`ontology/behavior/events.jsonl` 出现第一行
+   `{"kind":"scene_state","value":"still/on","ref":"scene:2026-12-04T14:35:15.765Z","source":"system","status":"proposed"}`；
+   同刻 `last-sample-scene.json` = `recorded:true`。22:04 同一管线曾记 `no_file`——是我把路径写成
+   `<workspace>/behavior`（应为 `<dsh-home>/behavior`），仪器如实报错、修完即通。
 
 ---
 

@@ -1811,3 +1811,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   采样只在 pre-step 跑，所以 `last-sample-scene.json` 还是 22:04 那份 `no_file`（=「还没跑」，不是坏了）。
 - **下次**：下次任一 turn 后回读 `last-sample-scene.json` 与 `events.jsonl` 的 `scene_state` 行；
   若仍 `no_file`，再查 `<dsh-home>/behavior/events.jsonl` 是否存在（场景线可能改名/搬家）。
+
+## 2026-12-04 23:05 本轮收口：`scene_state` 真机第一行到了——场景历史已接进底座（真机 ✅）
+
+- **验了**（证据 `.hong/evidence/device-20261204/scene-state-first-row.txt`）：
+  - `<dsh-home>/ontology/behavior/events.jsonl`：`calendar_day_count` ×12 + **`scene_state` ×1**；
+    那行 = `{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-04T14:35:15.765Z","source":"system","status":"proposed","ts":"…"}`
+  - `<dsh-home>/ontology/behavior/last-sample-scene.json` = `{"bucket":"2026-12-4T22","recorded":true,"reason":"recorded"}`
+  - 触发轮次：22:35:50 `context-ledger`（`f72cc2b4`）；pre-step 里 `sampleScene` 读场景历史最后一行 → 派生 `still/on` → 落类型化观测流。
+  - **对照**：22:04 同一管线 `reason:no_file`（我把路径写成 `<workspace>/behavior`）→ 修成 `<dsh-home>/behavior` 后这次 `recorded:true`。
+    「同一仪器、同一管线，先如实报错、修完如实通过」——这就是 reason 字段该有的行为。
+- **改了**（2 文档）：`docs/BASE-STATUS.md` 行为行真机列换成 12+1 两种 kind；`docs/BASE-SIGNALS.md` §0.5 补真机证据。
+- **未验**：`scene_state` 的小时去重与 `record_failed` 分支（真机自然样本仍难遇，离线已覆盖）；
+  失败关闭反例（App 诊断页开关）仍待提议。
+- **下次**：
+  1. 过几小时回读：`scene_state` 应每小时最多一条（看 `last-sample-scene.json` 的 `same_hour`/`recorded` 交替）；
+  2. 写「模拟投影缺失」的一页提议；
+  3. 场景历史按 BEHAVIOR-STORE 复跑（看场景线是否采纳去重/上界）。
