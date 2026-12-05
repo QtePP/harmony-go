@@ -98,6 +98,9 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   所以「dumpLayout grep 非白名单字段」对卡片**不可靠**；卡面验收以 **截图 + OCR** 为准。
 - **OCR 标记必须容忍形变**（2026-12-04 19:0x 又踩一次）：OCR 会把 `记住 2 件事` 读成 `记住2件事`、把冒号读成全角
   `内容更新于：19:00`；标记不宽容就会「明明读到了却判没找到」。现用 `/记住\s*\d+\s*件?事?/`、`/更新于\s*[：:]?…/`。
+- **验收不该改变用户设备状态**（2026-12-05 20:1x 改）：`--no-nav` 现在**只在 App 窗口真在前台时**才 force-stop；
+  App 不在前台就跳过；若我们杀过且它原本在跑，收尾自动 `aa start` 还回去（真机验过 pid 3920→4245）；
+  App 本来没跑时不会替你打开。
 - 命令：`node scripts/hong-card-check.mjs --no-nav`（≈ `aa force-stop` + Home + **不翻页**，只 OCR 当前桌面页——
   翻页会把陈景翀原本停着的卡片页翻走）；真机 19:01 用它拿到 **PASS**（「记住2件事 / 内容更新于：19:00」，0 泄漏）。
   找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
