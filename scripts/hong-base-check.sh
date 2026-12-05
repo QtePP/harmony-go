@@ -56,6 +56,11 @@ if node scripts/lib/hong-device.mjs --selftest >/dev/null 2>&1; then
 else
 	no "hong-device --selftest"
 fi
+if node scripts/hong-surface-render.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-surface-render --selftest（@path 绑定解析/缺失/悬空 child）"
+else
+	no "hong-surface-render --selftest"
+fi
 if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
 	ok "hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）"
 else

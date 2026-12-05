@@ -2123,3 +2123,26 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 若做 A2UI 消费者：先定「谁来渲染」（`HTML-COMPONENTS.md` 子集 / 卡片 ArkTS 仍不走 A2UI）；
   2. 卡面位置等他指点；失败关闭提议（`FAIL-CLOSED-PROBE.md`）等卡片线；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-06 00:05 本轮收口：给 A2UI 下发产物装「可渲染性」判据（参考渲染器解 @path）
+
+> 上一轮 `surface.json` 落盘、`hong-view-check` 结构 PASS。但「文件在」≠「可渲染」。这轮补上可渲染性验证。
+
+- **做了**（4 文件，一条 commit）：
+  ① 新增 `scripts/hong-surface-render.mjs`：**参考渲染器**——`validateMessage` 过之后走组件树，
+     把每个 `{"@path":"/x"}` 从 `dataModel` 解析出来，打印「渲染结果」；**有解析不了的绑定或悬空 child = FAIL**；
+     支持 `--file` / 设备自动拉取 / `--selftest`（8 项）。
+  ② `scripts/hong-base-check.sh` 3b 段加它的 selftest（**27→28 项**）；
+  ③ `docs/TOOL-REG-AND-A2UI.md` §3.2.1 补「验收②：可渲染性」；④ `docs/BASE-STATUS.md` A2UI 行补真机结果。
+- **验了**（命令 + 输出）：
+  `node scripts/hong-surface-render.mjs --selftest` → **8 项断言通过**；
+  设备实跑 → `Column#root / Text#memoryCount { text=2 } / Text#name { text="陈景翀" }` →
+  **`PASS 设备 surface.json（所有 @path 绑定都能从 dataModel 解析）` / exit 0**；
+  基线 **28 项全绿**；合跑 155/155；门 141。
+- **边界（别读错）**：这是**参考渲染器**，不是 ArkTS 渲染器；卡面仍走 ArkTS 读 `operator-view.json`。
+  它证明的是「这份 A2UI 消息是可渲染的」，不证明「有运营位在渲染它」。
+- **未验**：卡面位置（等他指点）；失败关闭反例（等卡片线）；`record_failed` 真机样本；新手机是否装 App。
+- **下次**：
+  1. 若真要 A2UI 消费者：拿这个参考渲染器当验收尺，先定「谁渲染」；
+  2. 卡面位置/失败关闭提议等外部条件；
+  3. 场景历史 S6（等场景线有改动）。

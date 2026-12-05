@@ -197,10 +197,16 @@ A2UI 之前只有「信封构造 + 生成侧单测」，没有任何**下发产�
 | `<dsh-home>/ontology/operator-view.json` | 扁平投影 `{memoryCount, name?, language?, communicationStyle?}` | 卡片（ArkTS `WidgetState`） |
 | `<dsh-home>/ontology/surface.json` | A2UI v1.0 `createSurface`（dataModel 只装白名单、组件只做 `@path` 绑定） | **还没有消费者**（渲染器未做） |
 
-验收：`node scripts/hong-view-check.mjs` 设备分支现在**两份都验**——投影走 `verifyProjection()`，
+验收①（结构）：`node scripts/hong-view-check.mjs` 设备分支现在**两份都验**——投影走 `verifyProjection()`，
 surface 走 `validateMessage()` + `dataModel` 键 ⊆ 白名单；真机 2026-12-05 23:02 两份都 `PASS`（exit 0）。
 证据 `.hong/evidence/device-20261205-surface-json.txt`。**边界**：有产物 ≠ A2UI 接通（无渲染器/无消费者），
 别把这条当「A2UI 完成」。
+
+验收②（可渲染性，2026-12-05 23:5x 加）：`node scripts/hong-surface-render.mjs`——**参考渲染器**，
+按 A2UI 的 `@path` 约定把组件树走一遍、从 `dataModel` 解析每条绑定；解析不了的绑定 = FAIL。
+真机 2026-12-05 23:5x 输出：
+`Column#root / Text#memoryCount { text=2 } / Text#name { text="陈景翀" }` → **PASS**。
+它不画界面（渲染器仍未做），只证明「这份 JSON 是可渲染的」，把「文件在就算通了」变成一条可复跑判据。
 
 ### 3.1.1 工具命名的硬约束（2026-12-03 真机回归）
 
