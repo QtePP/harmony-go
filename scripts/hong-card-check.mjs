@@ -15,8 +15,13 @@
  *   node scripts/hong-card-check.mjs --file <layout.json>     # 离线布局
  *   node scripts/hong-card-check.mjs --selftest               # 离线断言（进 hong-base-check 基线）
  *   node scripts/hong-card-check.mjs --forbid 花生,过敏       # 覆盖非白名单词表
+ *   node scripts/hong-card-check.mjs --wake                   # 屏幕熄屏时先唤醒（验完自动再熄屏，2026-12-05）
  *
- * 退出码：0 = 找到且无泄漏；1 = 找到但有泄漏（FAIL）；2 = 未验（无设备/没找到布局文件/3 次都没找到）
+ * 退出码：0 = 找到且无泄漏；1 = 找到但有泄漏（FAIL）；2 = 未验（无设备/没找到布局文件/所有路径都没找到）
+ *
+ * 2026-12-05 加「屏幕状态闸」：真机实测 `PowerManagerService` = SLEEP 时，FormMgr 里**所有** form 都是
+ * `INVISIBLE` + `RECYCLED`、`hasFormVisible=0`——launcher 熄屏根本不渲染卡片。那几轮「7 条路径都没找到」
+ * 不是卡片被移走，是屏幕没亮。所以先问屏幕、再问 FormMgr 位置（DESKTOP / NEGATIVE_SCREEN），最后才翻页。
  */
 
 import { execFileSync } from "node:child_process";
@@ -117,6 +122,56 @@ export function parseLastPush(jsonlTail) {
 	return { ok: false, ts: null, forms: 0, event: "" };
 }
 
+/** `hidumper -s PowerManagerService -a -s` → 屏幕是否亮着。
+ *
+ * 2026-12-05 真机：`Current State: SLEEP` 时 launcher 不渲染卡片（FormMgr 全部 INVISIBLE/RECYCLED），
+ * 「找不到卡片」必须先排除「屏幕根本没亮」——否则会把熄屏误读成「卡片被移走」。
+ */
+export function parsePowerState(dumpText) {
+	const match = /Current State:\s*([A-Z_]+)/.exec(String(dumpText));
+	if (!match) return { ok: false, state: null, screenOn: null, overrideTimeoutMs: null };
+	const state = match[1];
+	// SLEEP = 熄屏；DOZE = 打盹（屏幕暗）；AWAKE/INACTIVE = 亮屏。拿不准时只把 SLEEP 当熄屏（宁可少判）。
+	const override = /OverrideTimeout=(-?\d+)ms/.exec(String(dumpText));
+	return {
+		ok: true,
+		state,
+		screenOn: state !== "SLEEP",
+		// 唤醒后屏幕可能很快又睡（本机 2026-12-05 实测 override=10s）→ 唤醒前临时改长，验完恢复成原值
+		overrideTimeoutMs: override ? Number(override[1]) : null,
+	};
+}
+
+/** `hidumper -s FormMgr -a -r` → 每张已绑定卡片的**落位**（DESKTOP / NEGATIVE_SCREEN / AI_SUGGESTION…）。
+ *
+ * 2026-12-05 实测本机两张卡：`105636407=DESKTOP`、`1253384991=NEGATIVE_SCREEN`。
+ * 知道该去哪一屏，比「盲翻 7 页」省事；`visibility/status` 用来区分「注册着但没渲染」和「真的没了」。
+ */
+export function parseFormLocations(dumpText) {
+	const out = [];
+	// 注意：`-a -r` 的输出里 "RunningFormInfo" 表头只出现一次、下面连着 N 个 block，
+	// 所以按 "FormId [" 切块，不能按表头切（2026-12-05 自己踩：按表头切只解析出第 1 张卡）。
+	for (const part of String(dumpText).split(/FormId \[/).slice(1)) {
+		const [idPart, ...restParts] = part.split("]");
+		const formId = /^\s*(\d+)\s*$/.exec(idPart);
+		if (!formId) continue;
+		const block = restParts.join("]");
+		const grab = (key) => {
+			const match = new RegExp(`${key}\\s*\\[\\s*([^\\]]*?)\\s*\\]`).exec(block);
+			return match ? match[1] : null;
+		};
+		out.push({
+			formId: formId[1],
+			bundleName: grab("bundleName"),
+			formName: grab("formName"),
+			location: grab("formLocation"),
+			visibility: grab("formVisibility"),
+			status: grab("formStatus"),
+		});
+	}
+	return out;
+}
+
 function selftest() {
 	const window = (bundle, children) => ({ type: "root", bundleName: bundle, children });
 	const card = window("com.ohos.sceneboard", [
@@ -132,6 +187,23 @@ function selftest() {
 	const leakCase = analyzeLayout(JSON.stringify(window("com.ohos.sceneboard", [{ type: "text", text: "记住 2 件事" }, { type: "text", text: "你对花生过敏" }])));
 	const absentCase = analyzeLayout(JSON.stringify(window("com.ohos.sceneboard", [{ type: "text", text: "华为视频" }])));
 	const garbage = analyzeLayout("DumpLayout saved to: /x\nnot json at all");
+	// 2026-12-05 真机原文缩样（hidumper -s FormMgr -a -r 的两张卡）
+	const formSample = [
+		"  ================RunningFormInfo=================",
+		"  FormId [ 105636407 ] ",
+		"    formName [ harmonygo_status ] ",
+		"    bundleName [ com.qtepp.harmonygo ] ",
+		"    formVisibility [ INVISIBLE ] ",
+		"    formLocation [ DESKTOP ]",
+		"    formStatus [ RECYCLED ]",
+		"  FormId [ 1253384991 ] ",
+		"    formName [ harmonygo_status ] ",
+		"    bundleName [ com.qtepp.harmonygo ] ",
+		"    formVisibility [ INVISIBLE ] ",
+		"    formLocation [ NEGATIVE_SCREEN ]",
+		"    formStatus [ RECYCLED ]",
+	].join("\n");
+	const formLocations = parseFormLocations(formSample);
 	const checks = [
 		["card found", okCase.found, true],
 		["card lines ≥ 3", okCase.cardLines.length >= 3, true],
@@ -152,6 +224,16 @@ function selftest() {
 		["forms registry bad json", parseFormRegistry("nope").ok, false],
 		["last push ts", parseLastPush('{"ts":1796335305469,"event":"push","forms":2}\n{"ts":1796335305525,"event":"push","forms":2}').forms, 2],
 		["describe desktop", describeScreen('{"bundleName":"com.ohos.sceneboard"}'), "桌面（含负一屏）"],
+		["describe lock screen", describeScreen('{"type":"LockRootComponent","children":[]}'), "锁屏（设备已锁屏，桌面/卡片未加载）"],
+		["OCR lock screen detected", isLockScreenText("现在时间\n12:04\n12/05 星期六"), true],
+		["OCR desktop is not lock screen", isLockScreenText("HarmonyGo\n空闲\n记住 2 件事"), false],
+		["power SLEEP → 熄屏", parsePowerState("POWER STATE DUMP:\nCurrent State: SLEEP  Reason: 12  Time: 265262537").screenOn, false],
+		["power AWAKE → 亮屏", parsePowerState("Current State: AWAKE   Reason: REFRESH   Time: 1").screenOn, true],
+		["power 读不到 ≠ 熄屏", parsePowerState("no state line").ok, false],
+		["power override=10000 读出", parsePowerState("Current State: SLEEP\nScreenOffTime: Timeout=-1ms  OverrideTimeout=10000ms").overrideTimeoutMs, 10000],
+		["form locations 2 张（表头只出现一次也要全解析）", formLocations.length, 2],
+		["form 105636407 在 DESKTOP", formLocations[0].location, "DESKTOP"],
+		["form 1253384991 在 NEGATIVE_SCREEN", formLocations[1].location, "NEGATIVE_SCREEN"],
 	];
 	let failed = 0;
 	for (const [label, actual, expected] of checks) {
@@ -265,6 +347,66 @@ function main(argv) {
 	} catch {
 		/* 读不到注册表不致命：继续按屏幕找 */
 	}
+	// 2026-12-05：先问「屏幕亮着吗」「卡片落在哪一屏」，再翻页。熄屏时 launcher 不渲染卡片，
+	// 那几轮「7 条路径都没找到」是屏幕没亮，不是卡片被移走（见文件头注释）。
+	let cards = [];
+	try {
+		cards = parseFormLocations(hdc(serial, ["shell", "hidumper -s FormMgr -a -r"])).filter((card) => card.bundleName === "com.qtepp.harmonygo");
+	} catch {
+		/* 读不到 FormMgr 不致命：退回翻页 */
+	}
+	if (cards.length > 0) {
+		console.log(`卡片落位：${cards.map((card) => `${card.formId}=${card.location}(${card.visibility}/${card.status})`).join(" · ")}`);
+	}
+	let power = { ok: false, state: null, screenOn: null };
+	try {
+		power = parsePowerState(hdc(serial, ["shell", "hidumper -s PowerManagerService -a -s"]));
+	} catch {
+		/* 读不到电源状态就照常验，不阻断 */
+	}
+	let wokeByUs = false;
+	let previousOverride = null;
+	const done = (code) => {
+		if (wokeByUs) {
+			try {
+				hdc(serial, ["shell", previousOverride && previousOverride > 0 ? `power-shell timeout -o ${previousOverride}` : "power-shell timeout -r"]);
+			} catch {
+				/* 恢复失败不致命 */
+			}
+			try {
+				hdc(serial, ["shell", "power-shell suspend"]);
+				console.log("（屏幕是我们用 --wake 唤醒的：超时已还原、屏幕已重新熄屏）");
+			} catch {
+				/* 恢复失败不致命 */
+			}
+		}
+		return code;
+	};
+	if (power.ok && power.screenOn === false) {
+		if (!argv.includes("--wake")) {
+			console.log(`未验  屏幕熄屏（PowerManagerService = ${power.state}）：熄屏时 launcher 不渲染卡片`
+				+ `（FormMgr 里 ${cards.length > 0 ? `${cards.length} 张卡都是 INVISIBLE/RECYCLED` : "所有 form 都是 INVISIBLE/RECYCLED"}、hasFormVisible=0）。`
+				+ "这不是「卡片被移走」；要真机验收请加 --wake（验完自动熄屏）。");
+			return done(2);
+		}
+		try {
+			previousOverride = power.overrideTimeoutMs;
+			hdc(serial, ["shell", "power-shell timeout -o 90000"]);
+			hdc(serial, ["shell", "power-shell wakeup"]);
+			wokeByUs = true;
+			settle(2500);
+			power = parsePowerState(hdc(serial, ["shell", "hidumper -s PowerManagerService -a -s"]));
+		} catch {
+			/* 走下面的再判 */
+		}
+		if (!power.ok || power.screenOn === false) {
+			console.log(`未验  唤醒失败（power-shell wakeup 后仍是 ${power.state ?? "读不到状态"}）→ 本轮没有屏可验`);
+			return done(2);
+		}
+		console.log(`已唤醒屏幕（power-shell wakeup）→ 当前 ${power.state}`);
+	} else if (power.ok) {
+		console.log(`屏幕：${power.state}`);
+	}
 	if (argv.includes("--force-stop") || noNav) {
 		try {
 			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
@@ -280,18 +422,28 @@ function main(argv) {
 		try {
 			gotoPath(serial, path);
 			const raw = dumpDeviceLayout(serial);
+			const screenKind = describeScreen(raw);
+			if (screenKind.startsWith("锁屏")) {
+				console.log(`未验  ${screenKind}——我没有解锁凭据、也不应该尝试解锁；`
+					+ "请陈景翀把手机解锁（桌面可见）后再跑，单屏用 --no-nav 即可。");
+				return done(2);
+			}
 			const result = analyzeLayout(raw, forbid);
-			if (result.found) return report(result, `路径「${path.label}」`, raw);
+			if (result.found) return done(report(result, `路径「${path.label}」`, raw));
 			// dumpLayout 看不到 FormKit 卡片里的文字（2026-12-04 18:0x 真机）→ 同一屏截图 OCR 再判
 			try {
 				let ocr = captureScreenshotAndOcr(serial);
+				if (isLockScreenText(ocr)) {
+					console.log("未验  截图 OCR 是锁屏（现在时间/解锁字样）：桌面没加载，不是卡片没了");
+					return done(2);
+				}
 				let ocrResult = analyzeText(ocr, forbid);
 				if (!ocrResult.found) {
 					settle(700); // 卡片可能还在重绘：再截一次
 					ocr = captureScreenshotAndOcr(serial);
 					ocrResult = analyzeText(ocr, forbid);
 				}
-				if (ocrResult.found) return report(ocrResult, `路径「${path.label}」+OCR`, ocr);
+				if (ocrResult.found) return done(report(ocrResult, `路径「${path.label}」+OCR`, ocr));
 				console.log(`  路径「${path.label}」：dumpLayout 与 OCR（2 次）都没找到卡片文案`);
 			} catch (error) {
 				console.log(`  路径「${path.label}」：dumpLayout 没找到、OCR 失败（${String(error.message).split("\n")[0]}）`);
@@ -304,7 +456,7 @@ function main(argv) {
 		? `（注册表里还有 forms=${formSignal.forms}、最后 push ${formSignal.lastPushTs ?? "未知"} → 卡片注册着，只是这些屏没找到文案）`
 		: "（注册表也读不到，无法交叉验证）";
 	console.log(`未验  ${paths.length} 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」${registryNote}`);
-	return 2;
+	return done(2);
 }
 
 /**
@@ -336,12 +488,20 @@ export function analyzeText(text, forbid = DEFAULT_FORBID) {
 	return { found: markers.length > 0, markers, cardLines: [...new Set(cardLines)], leaks };
 }
 
+/** OCR 文本是否像**锁屏**（dumpLayout 失败、只剩截图时用）。 */
+export function isLockScreenText(text) {
+	return /现在时间|滑动解锁|输入密码|指纹解锁|上滑解锁/.test(String(text));
+}
+
 /**
  * 说明「这一屏是什么」——未验时给原因，别让人误读成「卡片没了」。
  * @param {string} text dumpLayout 原文
  */
 export function describeScreen(text) {
 	const body = String(text);
+	// 2026-12-05 真机：熄屏后 `power-shell wakeup` 只到**锁屏**（LockRootComponent/LockWidgetView），
+	// 桌面根本没加载——那几轮「7 条路径都没找到」扫的是锁屏。仪器必须先认出自己看的是哪一屏。
+	if (/LockRootComponent|LockWidgetView/.test(body)) return "锁屏（设备已锁屏，桌面/卡片未加载）";
 	if (/正在准备运行时|解包 dsh 运行时载荷|正在连接 dsh/.test(body)) return "App 启动屏（还在解包/连桥）";
 	if (body.includes('"bundleName":"com.qtepp.harmonygo')) return "App 内（聊天/设置等）";
 	if (body.includes('"bundleName":"com.ohos.sceneboard')) return "桌面（含负一屏）";
