@@ -47,7 +47,7 @@ devecocli run --device <serial> --skip-build
 
 ### 载荷相关改动
 
-若修改了 `host/` 或依赖版本，必须重新装配并跑完三段本地验证（见 AGENTS.md §8.4）：
+若修改了 `host/` 或依赖版本，必须重新装配并跑完三段本地验证（见 `AGENTS.md#verify`）：
 
 ```bash
 # 单测（必须在载荷树内跑）

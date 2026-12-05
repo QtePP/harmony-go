@@ -49,11 +49,13 @@ gate_open {
 | 隐私状态机 / `docs/tla/**` | `tla` | `["bash","scripts/test.sh","tla"]` | 0 |
 | 载荷依赖 / 装配脚本 | `assemble` | `["node","scripts/assemble-payload.mjs","--skip-install"]` | 0 |
 | 开源卫生（新增/改动入口文档、LICENSE、链接） | `oss` | `["node","scripts/check-oss-hygiene.mjs"]` | 0 |
+| 文档引用（改 AGENTS.md / docs/** 的标题或编号时） | `refs` | `["node","scripts/check-doc-refs.mjs"]` | 0 |
 | 交付产物（HAP / 载荷 zip） | `artifact` | — | `{"mode":"file","path":"build/outputs/default/...hap"}` |
 
 追加说明：
 
 - `unit` 实测 **≈9 秒**（15 个插件套件 + `--jitless` 复跑），适合每次收尾都跑；CI 的 `payload.yml` 跑的是同一条。
+- `refs` 闸把「引用还能解析」变成机器判据：`AGENTS.md §N.M` 必须对应真实小节 id（含 `- **8.4 …**` 这类显式编号），`AGENTS.md#` + 锚点名的引用必须命中 `<a id=…>`，`docs/*.md` 路径必须存在；跨仓路径在脚本 `FOREIGN_DOC_PATHS` 里显式列出。**跨文件引用优先用锚点形式：`AGENTS.md#` + 锚点名**（如 `AGENTS.md#gate`），比 `§8.8` 稳定，插条不会错位。
 - `arkts` 配方自 2026-12-04 起自动包含**未跟踪**的 `.ets`（`git ls-files` + `git ls-files --others --exclude-standard`）：只查已跟踪文件会静默漏掉新文件，而新文件最容易藏 error（当天 7 个新 `.ets` 就是这么漏的，`bash scripts/test.sh arkts` 输出里的文件数会从 88 变成 95）。
 - `arkts` / `local` 需要本机 DevEco 工具链与 `devecocli`（`.deveco-cli-path` 钉死那份），耗时分钟级；门禁命令超时默认 180 秒，超时会在台账里记 `timedOut: true`，**不计通过**。
 - `bash scripts/test.sh device` 无设备时 **exit 3**。不要把它写成 `expectExit: 3` 来「通过」——那是在证明「设备确实不在」，不是验收。真机验收要么接设备跑 0，要么不开这条义务。

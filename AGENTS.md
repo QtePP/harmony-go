@@ -18,6 +18,8 @@
 
 ## 2. 统一语言（紧凑索引，详情见 `docs/GLOSSARY.md`）
 
+<a id="user-profile"></a>
+
 | 术语 | 一句话口径 | 锚点 |
 |---|---|---|
 | **dsh** | 唯一大脑：npm `@deepseek-ai/dsh` **0.2.2-rc.5**（依赖 676 包）；会话/工具/插件/模型/持久化全来自它，本仓不含 AI 能力 | 载荷 node_modules |
@@ -74,6 +76,7 @@
 - 事件信封 `{type, seq, time, data}`，**字段在 `data` 下**（读扁平 = 永远空列表）；空 `reasoning` 块必须跳过。
 - 会话打开：`Index.ensureSessionOpen` 先 `resume`（"not found" 静默走新建）；非默认项目在首次 prompt 前先 `working-directory/set`。
 
+<a id="protocol-acp"></a>
 ### 4.2 ACP（首启推荐，9 方法 + 流式 + 服务端审批）
 
 `initialize`（可重复；`{protocolVersion:1, clientCapabilities}`）、`session/new`（服务端生成 id + `configOptions`）、`session/list`（只含已关闭/已持久化）、`session/resume`（活跃会话报 `already active`）、`session/close`、`session/prompt`（→`{stopReason}`）、`session/set_config_option`、`session/cancel`。服务端通知 `session/update`：`agent_message_chunk` / `agent_thought_chunk` / `tool_call` / `tool_call_update` / `usage_update`；服务端请求 **`session/request_permission`**（snake_case）。`session/prompt` 的 stopReason 为 `end_turn` / `cancelled`。profile 由 `DSH_PROFILE=sdk`（默认）/ `DSH_PROFILE=acp`（首启推荐）选择；`session/set_config_option` 的 configId 取 `model` / `reasoning_effort`。
@@ -113,23 +116,56 @@
 
 ## 7. 当前状态（摘要，逐域详情见 `docs/CURRENT-STATE.md` 与 `docs/STATUS.md`）
 
+<a id="status-working"></a>
+### 7.1 现在跑通
+
 - 运行时：同进程 Node 24.2.0 + dsh 0.2.2-rc.5 + ohos profile；**十三个自研插件**；boot-report `tools(39)`（Python 关）/ 41（开）。
 - 对话/会话/文件：流式+思考折叠+工具轨迹、插话队列、待办/目标条、上下文小环与原生面板（含每轮回执）、长按菜单三处统一、文件预览/分享/导出、HTML A2UI 产物、项目与会话同步（TCP + 星闪双机验成）。
 - 端侧能力：记忆回执、本体（SQLite v3，真机闭环）、Office docx/xlsx（真机验成）、Python（Pyodide spike，默认关）、本机窄意图 gate、语音输入/朗读（离线引擎验成）。
 - 安全/OS：四层沙箱 + 权限三档（均真机闭环）、隐私加固（读围栏/审批超时/凭据/同步闸门，2026-11-28 真机 A2/A1/K2/S1/S2/S5/S6 过）、桌面 2×2 服务卡片；意图框架进包但真机触发 **BLOCKED**。
-- 未成/卡平台：系统通知卡片（`invalid creatorUserId`）、宿主 schedule（缺 session-controller）、ACP 无 steering、端侧 OWL 推理、本体无静态加密、`.credentials.yaml` 首启 644。
+
+<a id="status-blocked"></a>
+### 7.2 没成 / 卡在平台上
+
+- 系统通知卡片（`invalid creatorUserId`）、宿主 schedule（缺 session-controller）、ACP 无 steering、端侧 OWL 推理、本体无静态加密、`.credentials.yaml` 首启 644。
 - 签名/发布口径、已知边界原文见 `docs/CURRENT-STATE.md`；真机验收记录写 `docs/STATUS.md`。
 
 ## 8. Agent 工作流约定
 
-1. **顺序**：改 `.ets` → `devecocli check arkts [files...]`（需 CLI ≥1.3.10，一次传全部改动；旧版退 `check lint`）→ `devecocli build` → `devecocli run --skip-build --device <serial>`。构建成功前任务不算完成。
-2. **载荷迭代**（仅 `host/` 或依赖变化）：`node scripts/assemble-payload.mjs`（`--skip-install` 复用 staging）→ 再 build。
-3. **部署**：`bash scripts/deploy.sh [serial]`（查设备→登录→签名缺失时生成→构建→装+启动，结束还原签名口径）。CLI 优先级：`DEVECO_CLI` > 仓库内 `.deveco-cli-path` > PATH；**本机多份 devecocli，PATH 会漂**，需要时钉死一份。
-4. **验证**：本地三段（装机前全绿再部署），一条命令全跑 `bash scripts/test.sh`；子集 `unit` / `arkts` / `local` / `device` / `ui "<计划>"` / `tla` / `card` / `ohosTest`。**同一个 `unit` 也在 CI 跑**（`.github/workflows/payload.yml`，`host/**`/`scripts/**` 变更触发）：`assemble-payload.mjs --skip-pack` 装钉死 dsh 后跑插件套件 + `--dump-config` 行 id 校验（`config.mode: native`，`tool-bash`/`tool-pwsh`/`tool-jobs`/`tool-fs-search`/`ptc-runtime` 为 `disabled: true`）；不需要 DevEco/设备/签名。脚本内部各段原始命令见 `scripts/test.sh` 自身。**两个坑**：(1) `hvigorw test` 断言失败**仍 exit 0**，失败只体现在日志 `ERROR: Error in <用例>`；(2) 恢复 `build-profile.json5` **只能用 `git checkout`**（文件备份会把已注入密码写回）。插件单测必须在载荷树内跑（插件 `index.js` 依赖 `@deepseek-ai/schemastery` 等包，仓库源目录直跑会 `ERR_MODULE_NOT_FOUND`）；启动冒烟应得到 `agentInfo.name = deepseek-harness-acp`（管道喂帧，`spawn` 发帧偶发零帧）。开源卫生闸：`node scripts/check-oss-hygiene.mjs`。钉 CLI：`echo /path/to/devecocli > .deveco-cli-path`。
-5. **安全红线**：`secrets.json`、签名材料、设备序列号不进公开仓库；公开文档不出现密钥；发现泄漏立即提醒轮换。
-6. **口径同步**：改协议/架构/流程，必须同一 commit 更新本文件与相关 docs/。
-7. **Token 预算**：**无上限**；详细探索、多轮验证、完整取证优先于省 Token。
-8. **交付门禁（2026-12-04 起，强制）**：改 `entry/**` / `host/**` / `scripts/**` / `AGENTS.md` / `docs/**` 的任务，收尾前必须开 `gate_*` 门禁并 `gate_verify(close:true)` 拿到 PASS（工具 = desktop profile 的 `@local/dsh-gate`，源码 `/Users/apple/大肥鱼/dsh-gate`，公开仓 <https://github.com/QtePP/dsh-gate>）。配方（改什么跑哪条 argv）、判据与失败处理见 `docs/GATES.md`。工具面 `gate_open` / `gate_prove` / `gate_verify` / `gate_retire` / `gate_status`；台账落工作区 `.dsh-gate/`（gitignored），插件命名 `@ohos/dsh-*`（随载荷）与自研 `@local/*`（桌面）分开。**「做完了」以台账里的 exit code 与 sha256 为准，自述与过期证据不通过**；设备闸在开单时明知无设备就不要开真机义务，汇报里写 BLOCKED。
+### 8.1 顺序
+
+改 `.ets` → `devecocli check arkts [files...]`（需 CLI ≥1.3.10，一次传全部改动；旧版退 `check lint`）→ `devecocli build` → `devecocli run --skip-build --device <serial>`。构建成功前任务不算完成。
+
+### 8.2 载荷迭代
+
+仅 `host/` 或依赖变化：`node scripts/assemble-payload.mjs`（`--skip-install` 复用 staging）→ 再 build。
+
+### 8.3 部署
+
+`bash scripts/deploy.sh [serial]`（查设备→登录→签名缺失时生成→构建→装+启动，结束还原签名口径）。CLI 优先级：`DEVECO_CLI` > 仓库内 `.deveco-cli-path` > PATH；**本机多份 devecocli，PATH 会漂**，需要时钉死一份。
+
+<a id="verify"></a>
+### 8.4 验证
+
+本地三段（装机前全绿再部署），一条命令全跑 `bash scripts/test.sh`；子集 `unit` / `arkts` / `local` / `device` / `ui "<计划>"` / `tla` / `card` / `ohosTest`。**同一个 `unit` 也在 CI 跑**（`.github/workflows/payload.yml`，`host/**`/`scripts/**` 变更触发）：`assemble-payload.mjs --skip-pack` 装钉死 dsh 后跑插件套件 + `--dump-config` 行 id 校验（`config.mode: native`，`tool-bash`/`tool-pwsh`/`tool-jobs`/`tool-fs-search`/`ptc-runtime` 为 `disabled: true`）；不需要 DevEco/设备/签名。脚本内部各段原始命令见 `scripts/test.sh` 自身。**两个坑**：(1) `hvigorw test` 断言失败**仍 exit 0**，失败只体现在日志 `ERROR: Error in <用例>`；(2) 恢复 `build-profile.json5` **只能用 `git checkout`**（文件备份会把已注入密码写回）。插件单测必须在载荷树内跑（插件 `index.js` 依赖 `@deepseek-ai/schemastery` 等包，仓库源目录直跑会 `ERR_MODULE_NOT_FOUND`）；启动冒烟应得到 `agentInfo.name = deepseek-harness-acp`（管道喂帧，`spawn` 发帧偶发零帧）。**文档闸**：`node scripts/check-oss-hygiene.mjs`（密钥/产物/大小/链接）+ `node scripts/check-doc-refs.mjs`（`AGENTS.md §N` 引用与 `docs/*.md` 路径必须可解析）。钉 CLI：`echo /path/to/devecocli > .deveco-cli-path`。
+
+<a id="redlines"></a>
+### 8.5 安全红线
+
+`secrets.json`、签名材料、设备序列号不进公开仓库；公开文档不出现密钥；发现泄漏立即提醒轮换。
+
+### 8.6 口径同步
+
+改协议/架构/流程，必须同一 commit 更新本文件与相关 docs/。**跨文件引用优先写 `AGENTS.md#<anchor>`**（如 `AGENTS.md#gate`），比 `§8.8` 稳定：插条不会错位。
+
+### 8.7 Token 预算
+
+**无上限**；详细探索、多轮验证、完整取证优先于省 Token。
+
+<a id="gate"></a>
+### 8.8 交付门禁（2026-12-04 起，强制）
+
+改 `entry/**` / `host/**` / `scripts/**` / `AGENTS.md` / `docs/**` 的任务，收尾前必须开 `gate_*` 门禁并 `gate_verify(close:true)` 拿到 PASS（工具 = desktop profile 的 `@local/dsh-gate`，源码 `/Users/apple/大肥鱼/dsh-gate`，公开仓 <https://github.com/QtePP/dsh-gate>）。配方（改什么跑哪条 argv）、判据与失败处理见 `docs/GATES.md`。工具面 `gate_open` / `gate_prove` / `gate_verify` / `gate_retire` / `gate_status`；台账落工作区 `.dsh-gate/`（gitignored），插件命名 `@ohos/dsh-*`（随载荷）与自研 `@local/*`（桌面）分开。**「做完了」以台账里的 exit code 与 sha256 为准，自述与过期证据不通过**；设备闸在开单时明知无设备就不要开真机义务，汇报里写 BLOCKED。
 
 ## 9. 文档地图
 

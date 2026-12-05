@@ -251,7 +251,7 @@ IDLE ──Open──► LISTENING ──hello(code ok)──► HANDSHAKEN ─�
 | 会话 UI 缓存（最近 200 条） | `preferences: session.<id>` 明文 JSON | 无 | `ChatModel.ets:227,337` |
 | 服务端会话日志 | `dsh-home/sessions/*.zstd` | 无（压缩非加密） | AGENTS §2 / `docs/ARCHITECTURE.md` |
 | API key / git token | `dsh-home/.api-key` / `.git-token`，0600 | 无 | `bootstrap.cjs:99-147` |
-| 用户本体 | `dsh-home/ontology/ontology.db` | 无（`node:sqlite` 无 SQLCipher） | AGENTS §7.2 |
+| 用户本体 | `dsh-home/ontology/ontology.db` | 无（`node:sqlite` 无 SQLCipher） | `AGENTS.md#status-blocked` |
 | 本机 gate 缓存 | `filesDir/local-gate-cache.json`，最多 200 条原文 | 无 | `LocalGateCache.ets:1-17` |
 | 导出 Markdown | 工作区文件，可分享 | 无 | `Export.ets:27-60` |
 
