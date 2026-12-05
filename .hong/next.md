@@ -2146,3 +2146,22 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 若真要 A2UI 消费者：拿这个参考渲染器当验收尺，先定「谁渲染」；
   2. 卡面位置/失败关闭提议等外部条件；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-06 02:10 本轮收口：按 runbook 原文回放 → 抓到 `hong-backup` 备份 0/5 的真 bug（已修）
+
+- **回放步骤 0-2 原文**（不假设文档还能跑）：
+  - 步骤 0 `hong-device-status` → 多设备正确选平板；在线、未锁屏、App pid=49776、最近 turn 27 分钟前、观测流 45 行（28/28+17/17）。
+  - 步骤 1 `hong-view-check` → `PASS operator-view.json` + `PASS surface.json` → exit 0。
+  - **步骤 2 `hong-backup` 第一次 FAIL**：`✗ summary.md ENOENT … 备份 0/5 个文件（共 0.0 KB）`。
+- **根因**：`hong-backup.mjs` 仍按「`hdc list targets` 第一台」选设备 → 取到没装 App 的新手机
+  `6HT0125B29000226`，5 个文件全 recv 失败（同一类多设备 bug，上一轮只修了 4 个脚本，漏了它）。
+- **修了**（1 脚本 + 2 文档，一条 commit）：`hong-backup` 改走 `lib/hong-device resolveDevice()`，
+  多设备时打印「备份哪台、跳过哪台」；重放 → **5/5**（db/shm/wal/snapshot/summary），
+  备份 db 里 `v_live_fact = allergy|花生 / name|陈景翀` 与设备一致。
+- **改了**：`docs/BASE-STATUS.md` §3.4 加「runbook 要回放」条目与本次 bug；§3 步骤 2 注明多设备自动选机。
+- **验了**：`node --check` OK；重放输出见证据 `.hong/evidence/device-20261206-runbook-replay.txt`；基线 28 项全绿。
+- **未验**：卡面位置（等指点）；失败关闭反例（等卡片线）；`record_failed` 真机样本；新手机是否装 App。
+- **下次**：
+  1. 回放 §3 剩余步骤（3-4 已在 12-05 验过；把「回放」做成每两周一次的例行）；
+  2. 其它脚本（`hong-*.mjs`）里是否还有「取第一台」的残留 → `grep "list targets" scripts/*.mjs` 逐个收口；
+  3. 场景历史 S6（等场景线有改动）。

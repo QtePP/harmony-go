@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveDevice } from './lib/hong-device.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const HDC = '/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc'
@@ -31,21 +32,18 @@ let deviceSerial = process.env.HONG_DEVICE ?? ''
 
 function device() {
   if (deviceSerial) return deviceSerial
-  let out = ''
-  try {
-    out = execFileSync(HDC, ['list', 'targets'], { encoding: 'utf8', timeout: 15000 })
-  } catch {
-    out = ''
-  }
-  const sn = out
-    .split('\n')
-    .map((s) => s.trim())
-    .find((l) => l && !/^\[?empty\]?$/i.test(l) && !/^error/i.test(l))
-  if (!sn) {
+  // 2026-12-06 02:0x：按 runbook 回放时抓到——原来取「第一台」，但今天同时连着
+  // 新手机（没装 HarmonyGo）和旧平板（装着），于是 5 个文件全 recv 失败、备份 0/5。
+  // 现在统一走 lib/hong-device 的 resolveDevice()：优先装了 App 的那台（HONG_DEVICE 仍优先）。
+  const resolved = resolveDevice()
+  if (resolved === null) {
     console.error('找不到设备：接上设备，或设置 HONG_DEVICE=<serial>')
     process.exit(2)
   }
-  deviceSerial = sn
+  if (resolved.targets.length > 1) {
+    console.log(`多台设备：备份 ${resolved.serial}${resolved.hasApp ? '（装了 HarmonyGo）' : ''}；其余 ${resolved.targets.filter((t) => t !== resolved.serial).join(', ')}（跳过）`)
+  }
+  deviceSerial = resolved.serial
   return deviceSerial
 }
 

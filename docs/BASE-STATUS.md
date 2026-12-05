@@ -59,7 +59,7 @@ cd /Users/apple/dshharmony
 # 1) 投影：0 才算对（1=违反白名单；2=未验/文件没落盘）
 node scripts/hong-view-check.mjs
 # 2) 拉 db 复核 fact 数 + 证据
-node scripts/hong-backup.mjs
+node scripts/hong-backup.mjs   # 多设备时自动选装了 App 的那台（2026-12-06 修）
 # 3) staging 同步 → arkts 门 → 部署
 node scripts/assemble-payload.mjs --skip-install --skip-pack && bash scripts/test.sh arkts
 bash scripts/deploy.sh <serial>
@@ -69,6 +69,11 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 然后必须验的三个「第三态」：① 删掉 `operator-view.json` → 卡片「记住」掉 0（失败关闭）；
 ② 关日历权限 → `calendar.today` 返回 `unreadable:true` 而**不是** `count:0`；
 ③ 看 `behavior/last-sample.json` 的 `reason` 能区分「采样没跑」（`no_file`）与「跑了没数据」（`recorded:true`）。
+
+- **runbook 要按原文回放，别假设它还能跑**（2026-12-06 02:0x 抓到真 bug）：`node scripts/hong-backup.mjs`
+  第一次回放 **备份 0/5**（`summary.md ENOENT`）——它还在按「`hdc list targets` 第一台」选设备，
+  取到没装 App 的新手机 `6HT0125B29000226`，5 个文件全 recv 失败。修成 `resolveDevice()` 后重放 **5/5**，
+  备份 db 里 `v_live_fact = allergy|花生 / name|陈景翀` 与设备一致。证据 `.hong/evidence/device-20261206-runbook-replay.txt`。
 
 ## 3.4 设备操作约束（2026-12-05 实测，别把它当故障）
 
