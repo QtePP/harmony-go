@@ -57,6 +57,9 @@ else
 	no "hong-scene-stats --selftest（log: node scripts/hong-scene-stats.mjs --selftest）"
 fi
 
+section "3c. 设备快照（只报告，不计入通过项）"
+node scripts/hong-device-status.mjs 2>/dev/null | while IFS= read -r line; do printf '  · %s\n' "$line"; done
+
 section "4. 投影自检脚本：三码（PASS/FAIL/未验）"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

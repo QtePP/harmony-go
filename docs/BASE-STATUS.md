@@ -38,6 +38,10 @@
 
 ## 3. 设备回来第一步（按序，缺一条不算）
 
+> **第 0 步（2026-12-05 加）**：先跑 `node scripts/hong-device-status.mjs` —— 一条命令给出
+> 设备是否在线/锁屏、App 是否在跑、最近 turn 多久前、今天观测了几个小时桶、两个 `last-sample` 的 reason、
+> 卡片注册与最后推送。**别再用五六条手工命令拼状态**（2026-12-05 我就把「锁屏没人用」读成过「App 停了」）。
+
 > **前置（2026-12-03 13:05 补）**：设备上跑的还是 11-28 19:14 的旧 payload（`dsh-payload.zip`）。
 > 12-01 以来这条线在两个包里改了 **17 个文件**、新增 6 个（`view/observe/sampler/a2ui/surface/a2ui-render`），
 > 不重打 payload 就**无法**验任何新代码。任务硬约束写着「不动 dsh-payload.zip」——
@@ -65,6 +69,16 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 然后必须验的三个「第三态」：① 删掉 `operator-view.json` → 卡片「记住」掉 0（失败关闭）；
 ② 关日历权限 → `calendar.today` 返回 `unreadable:true` 而**不是** `count:0`；
 ③ 看 `behavior/last-sample.json` 的 `reason` 能区分「采样没跑」（`no_file`）与「跑了没数据」（`recorded:true`）。
+
+## 3.4 设备操作约束（2026-12-05 实测，别把它当故障）
+
+- **锁屏时无法远程拉起 App**：`hhdc shell "aa start -a EntryAbility -b com.qtepp.harmonygo"` 报
+  `Error Code:10106102 … The device screen is locked during the application launch, unlock screen failed`
+  （开发者模式下也不自动解锁）。所以「锁屏 + App 未跑」时采样/推送停止是**预期**，只能等用户解锁。
+- **卡面验收脚本会 `aa force-stop` App**：跑完若设备已锁屏，可能拉不起来——验收前先看 `hong-device-status`，
+  别在锁屏时跑 `--force-stop` 路径（`--no-nav` 同样会 force-stop）。
+- **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/App pid/最近 turn/观测桶/last-sample/卡片 push），
+  已并入 `bash scripts/hong-base-check.sh` 的「3c. 设备快照（只报告，不计入通过项）」。
 
 ## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
 

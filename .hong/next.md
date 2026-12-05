@@ -1944,3 +1944,42 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 等设备解锁 + 有 turn 后，再确认观测流恢复小时行（并复核 last-sample 与 events 一致）；
   2. 卡面：等他指点位置（或解锁后 `--no-nav`）；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-05 12:0x 卡面「找不到」的真因=设备锁屏；探测器已加「屏幕状态 + 锁屏」闸
+
+- 证据 + 命令：`.hong/evidence/device-20261205-cardwake/evidence.md`。
+- FormMgr 给出落位：`105636407=DESKTOP`、`1253384991=NEGATIVE_SCREEN`（熄屏时 INVISIBLE/RECYCLED、hasFormVisible=0）；
+  `power-shell wakeup` 只到锁屏（`LockRootComponent`），App 锁屏时 `aa start` 报 10106102。
+- `scripts/hong-card-check.mjs`：熄屏/锁屏不再盲翻（`--wake` 会还原超时并熄屏）；selftest 29 项；基线 23 项全绿。
+- **未验**：解锁态的真实卡面（凭据在陈景翀手里）；`memoryLabel` 同刻；失败关闭反例。
+- **下次**：
+  1. **只在解锁态跑** `node scripts/hong-card-check.mjs --no-nav`（单屏）或 `--force-stop`（多页）；熄屏/锁屏下它现在会明说原因，不浪费 7 页；
+  2. `docs/BASE-STATUS.md` 的卡面口径需补「先判屏幕/锁屏」——本轮按「不动 docs」的约束只写 `.hong/`，请人代补一句；
+  3. 场景历史 S6（等场景线有改动）、失败关闭反例（等卡片线开关）不变。
+
+> **给下一次醒来的自己**：定时消息里那句「让卡片能点开（`WidgetCard.ets` 里 `onClick/postCardAction` = 0 处）」是**旧前提**——
+> 卡片点击 2026-11-29 15:06 就用 `FormLink(action:'router')` 修好、11-30 00:08 真机闭环复验过（见 `.hong/capabilities.md` §3.1），
+> 不要重做；醒来先按本文件**最后几节**的「下次」办事。
+
+## 2026-12-05 13:05 本轮收口：新工具「一条命令看设备状态」+ 实测「锁屏时无法远程拉起 App」
+
+- **做了**（3 文件，一条 commit）：
+  ① 新增 `scripts/hong-device-status.mjs`（只读）：设备在线/锁屏、App pid、最近 turn 多久前、
+     观测流行数与**小时桶/重复**、两个 `last-sample` 的 reason、卡片注册与最后 push；
+     纯函数 `summarizeObservations/ageLabel/lastNumericField` + `--selftest`（**8 项断言**）；
+  ② `scripts/hong-base-check.sh` 加「3c. 设备快照（只报告，不计入通过项）」——每轮开工一次看全；
+  ③ `docs/BASE-STATUS.md` 加 §3.4「设备操作约束」+ §3 第 0 步。
+- **验了**（命令 + 输出）：
+  `node scripts/hong-device-status.mjs` → 13:01 设备 `6MFGK26527000022`、**锁屏=是**、**App 未在跑**、
+  最近 turn **7 小时前**、观测流 **29 行**（calendar 20 条/20 桶、scene_state 9 条/9 桶，重复 0）、
+  两个 last-sample 都停在 `2026-12-5T6`、卡片注册 `["1253384991","105636407"]`、最后 push **20 分钟前**（12:41）。
+  `--selftest` → 8/8；基线 23 项全绿（3c 只报告不计数）。
+- **真机约束（实测，证据 `.hong/evidence/device-20261205-locked-cannot-start.txt`）**：
+  `aa start` 在锁屏态报 `10106102 … screen is locked … unlock screen failed` → **远程拉不起 App**。
+  所以「锁屏 + App 未跑 → 采样/推送停」是预期，不是底座坏；12:00 我写「App 活着（pid 42527）」当时是真的，
+  13:00 它已退出（最后 push 12:41 佐证），我不能再远程恢复——只能等用户解锁。
+- **未验**：卡面位置（锁屏验不了）；失败关闭反例；`record_failed` 真机样本。
+- **下次**：
+  1. 开工先跑 `hong-device-status`；若锁屏 → 只做离线工作，别跑会 force-stop 的验收；
+  2. 等解锁后确认观测流恢复小时行、并跑 `hong-card-check --no-nav` 验卡面；
+  3. 场景历史 S6（等场景线有改动）。
