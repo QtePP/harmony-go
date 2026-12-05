@@ -362,6 +362,15 @@ function main(argv) {
 	let wokeByUs = false;
 	let previousOverride = null;
 	const done = (code) => {
+		// 2026-12-05 20:0x：我们杀了 App 就得把它还回去——验收不该改变用户设备状态。
+		if (appWasRunning && (argv.includes("--force-stop") || noNav)) {
+			try {
+				hdc(serial, ["shell", "aa start -a EntryAbility -b com.qtepp.harmonygo >/dev/null 2>&1"]);
+				console.log("已重新打开 App（验收前它本来在跑）");
+			} catch {
+				/* 拉不起来（例如锁屏）就交给用户 */
+			}
+		}
 		if (wokeByUs) {
 			try {
 				hdc(serial, ["shell", previousOverride && previousOverride > 0 ? `power-shell timeout -o ${previousOverride}` : "power-shell timeout -r"]);
@@ -402,14 +411,34 @@ function main(argv) {
 	} else if (power.ok) {
 		console.log(`屏幕：${power.state}`);
 	}
-	if (argv.includes("--force-stop") || noNav) {
+	// 2026-12-05 20:0x：验收不该顺手把陈景翀的 App 杀掉。
+	// 只有「App 窗口确实在前台」时才需要 force-stop（它在时会挡住 Home/桌面）；
+	// App 不在前台就跳过——尤其 --no-nav 单页验收，凭什么要杀进程。
+	const appForeground = (() => {
+		try {
+			return hdc(serial, ["shell", "uitest dumpLayout -p /data/local/tmp/hong-card-precheck.json >/dev/null 2>&1; "
+				+ "grep -c 'com.qtepp.harmonygo' /data/local/tmp/hong-card-precheck.json"]).trim() !== "0";
+		} catch {
+			return true; // 读不到就按「可能在」处理，宁可多停一次也别验收失败
+		}
+	})();
+	const appWasRunning = (() => {
+		try {
+			return hdc(serial, ["shell", "pidof com.qtepp.harmonygo 2>/dev/null"]).trim().length > 0;
+		} catch {
+			return false;
+		}
+	})();
+	if (argv.includes("--force-stop") || (noNav && appForeground)) {
 		try {
 			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
 			execFileSync("sleep", ["2"], { timeout: 10000 });
-			console.log("已 force-stop App（卡片在桌面/负一屏，App 内时 Home 常不生效）");
+			console.log("已 force-stop App（它在前台会挡住桌面；验收结束会自动重新打开）");
 		} catch {
 			/* 失败就照常试 */
 		}
+	} else if (noNav) {
+		console.log("App 不在前台，跳过 force-stop（不动用户正在用的 App）");
 	}
 	const paths = noNav ? [{ label: "当前桌面页(不翻页)", actions: ["home"] }] : PATHS;
 	for (let attempt = 0; attempt < paths.length; attempt += 1) {
