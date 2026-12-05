@@ -96,6 +96,21 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   这是「当前页未渲染」的常态。能读到的只有 `formLocation`（我们的两张卡 = DESKTOP 与 NEGATIVE_SCREEN）。
   所以「7 条路径 + AWAKE 仍找不到」只能判**未验**，可能在他第 5 页以后/文件夹里，别盲翻。
 
+### 3.4.1 设备选择残留（2026-12-06 04:0x 审计）
+
+已改走 `scripts/lib/hong-device.mjs`：`hong-device-status / hong-card-check / hong-view-check / hong-scene-stats / hong-backup`。
+**仍是「取第一台」的脚本（不是本线文件，只记不代改）**：
+
+| 文件:行 | 现状 | 建议 |
+|---|---|---|
+| `scripts/acceptance.mjs:517` | `opt('--serial') ?? devices[0]` | `resolveDevice()?.serial` |
+| `scripts/measure-payload.mjs:173` | `targets.split(/?
+/)[0]` | 同上 |
+| `scripts/scene-replay.mjs:26` | **写死** `DEFAULT_DEVICE = '6MFGK26527000022'` | 删写死，用 `resolveDevice()` |
+| `scripts/scene-replay.mjs:44` | `targets.includes(device)` 子串匹配 | 精确集合包含 |
+
+影响：多设备时（新手机没装 App + 旧平板装着）会选到空机器——`hong-backup` 就这样「备份 0/5」过（2026-12-06 02:0x，已修）。
+
 ## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
 
 - **`uitest dumpLayout` 看不到 FormKit 卡片里的文字**：18:0x 同一刻，截图 OCR 明确有

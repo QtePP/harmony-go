@@ -2165,3 +2165,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 回放 §3 剩余步骤（3-4 已在 12-05 验过；把「回放」做成每两周一次的例行）；
   2. 其它脚本（`hong-*.mjs`）里是否还有「取第一台」的残留 → `grep "list targets" scripts/*.mjs` 逐个收口；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-06 04:10 本轮收口：审计「取第一台」残留（只读，不代改别人文件）
+
+- **做了**（1 文档 + 证据，一条 commit）：`docs/BASE-STATUS.md` 新增 §3.4.1 设备选择残留表（文件:行 → 现状 → 建议），
+  证据 `.hong/evidence/device-20261206-device-selection-audit.txt`。
+- **审计结论**（`grep -ln "list targets" scripts/*.mjs` 后逐个看）：
+  - 已修（走 `resolveDevice()`）：device-status / card-check / view-check / scene-stats / backup；
+  - **仍取第一台**（非本线文件，只记不代改）：
+    `acceptance.mjs:517`、`measure-payload.mjs:173`、`scene-replay.mjs:26`（**写死序列号 `6MFGK26527000022`**）、
+    `scene-replay.mjs:44`（子串匹配）；`e2e-acceptance.mjs:134` 只用 `devices.length` 判空，暂不处理。
+  - 影响已被真机证实：多设备时选到没装 App 的新手机 → 报错或测空机器（`hong-backup` 就「备份 0/5」过）。
+- **验了**：`git log -1 -- <file>` 确认这四个不是本线最新提交；证据原文见上；基线 28 项绿。
+- **未验**：这四个脚本改后的行为（属各自 owner）；`scene-replay.mjs` 是未提交的 WIP（无 git 历史），不碰。
+- **下次**：
+  1. 若这些脚本的 owner 不修：在下次「runbook 回放」里把它们的失败写进证据，逼到有人修；
+  2. 卡面位置（等陈景翀指点）；失败关闭反例（等卡片线）；`record_failed` 真机样本；
+  3. 场景历史 S6（等场景线有改动）。
