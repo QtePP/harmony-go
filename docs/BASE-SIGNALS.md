@@ -154,6 +154,13 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `calendar:2026-12-05`（换日正确）；`scene_state` 也各一行（共 4 条）；00/01 桶不重复；
    两个 `last-sample*.json` 均指向 `2026-12-5T1`、`recorded:true`。
    证据 `.hong/evidence/device-20261204/cross-day-rollover.txt`。
+   **reason 词表（2026-12-05 20:35 真机后补）**：`recorded` / `same_hour`（进程内节流）/
+   `record_skipped`（观察器按「同 kind 同小时」去重跳过——**不是失败**）/ `record_failed`（观察器拒绝或抛错）/
+   `no_file` / `unreadable` / `unknown_shape` / `bad_time`。
+   **现场**：20:35 那拍原来记 `record_failed`，但 events 里 hour 20 已有 20:03 的行、之后没新增 → 其实是「跳过」；
+   现在拆成 `record_skipped`，两个采样器都按 `error.recordSkipped` 区分。
+   **同时更正**：我 12-04 说「`record_failed` 真机自然样本大概率不可观测」——**20:35 就出现了**，只是当时标签把跳过当失败；
+   「不可观测」的推断作废（v14：别从两三次尝试推出「观察不到」）。
    **跨夜连续（2026-12-05 06:00）但「不依赖用户活动」这条被 12:00 复测证伪**：
    06:00 时看到 02:00–05:00 四个小时桶两种 kind 都有行（27 行、0 重复），推断「有小时级触发」；
    12:00 复测：`context-ledger` 最后一轮停在 **06:00:49**，之后 07–12 点**没有任何 turn**，观测流 06:00 后 **0 新行**；

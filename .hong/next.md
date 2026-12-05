@@ -2043,3 +2043,47 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **采样侧**（20:00 读）：最近 turn 27 分钟前、观测流 33 行（calendar 22/22 桶、scene_state 11/11 桶）、
   last-sample 19:03 recorded——**恢复后的小时节拍正常**。
 - **下次**：① 等他指点卡片位置（或读 launcher 布局配置）；② 采样继续观察；③ 场景历史 S6。
+
+## 2026-12-05 21:05 本轮收口：卡面单页验收又「未验」，但把「读 launcher 配置定位」这条路证伪了
+
+> 定时唤醒 21:00。先查占用：另一条线 21:00:25 还在改 `@ohos/dsh-ontology/lib/sampler.js` + `test/sampler.test.mjs`
+> （未提交，新增 `record_skipped`），**本轮不碰它的文件、不部署 payload**。
+
+- **做了（1 件设备验收 + 1 条只读定位排查）**：
+  ① `node scripts/hong-card-check.mjs --wake --no-nav`（App 在前台 → 脚本按既有设计 force-stop，收尾自动 `aa start` 重开）；
+  ② 查「launcher 布局配置定位卡片页」：`/data/app/el2/100/base/com.ohos.sceneboard/` = **Permission denied**（uid 2000 读不到）；
+     `hidumper -s FormMgr -a -r` 只有 `formLocation [DESKTOP]`，**无页号/坐标** → 这条路走不通（别再试）。
+- **验了**（命令 + 输出，证据 `.hong/evidence/device-20261205-card-singlepage.txt`）：
+  `node scripts/hong-card-check.mjs --wake --no-nav` →
+  `卡片注册表：forms=2 · 最后 push 2026-12-05T13:02:30Z` →
+  `卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)` →
+  `路径「当前桌面页(不翻页)」：dumpLayout 与 OCR（2 次）都没找到卡片文案` → **未验 exit 2**；
+  收尾 `已重新打开 App（验收前它本来在跑）`；after: pid=18767、屏幕 AWAKE。
+  注意 push 时间是 **21:02:30**（就在本轮里）→ 卡片活着且在推送，只是当前页没有。
+- **旁证/根因（给采样线，本轮只记不改）**：20:35 那两个 `record_failed` =
+  **20:15 卡面验收 force-stop 重启**导致 `index.js:284 let lastSampledHour=""` 内存态丢失（只在进程内），
+  同小时再采样时 `sampleDeviceState` 的 `same_hour` 闸失效 → 落到 `observeEvent` 返回 `{ok:true,recorded:false}` →
+  旧代码一律记 `record_failed`。**所以那个「第一次自然出现的样本」其实是验卡面自己造出来的**（v14：先问样本是谁造的）。
+  另一条线把它改名 `record_skipped` 方向对；**要更彻底就把 lastBucket 从 `last-sample.json` 恢复**（重启后仍记得），
+  但那属它的文件，本轮不动。
+- **未验**：卡片在 desktop 的哪一页/哪个文件夹（FormMgr 无页号、sceneboard 不可读、不盲翻）；`memoryLabel` 同刻判别；失败关闭反例。
+- **下次**：等陈景翀指点卡片所在页（或把卡片拖回第 1 页）后按页跑 `hong-card-check --no-nav` 取 PASS；
+  在此之前卡面只算「注册着、推送着、当前页没有」。
+
+## 2026-12-05 21:10 本轮收口：真机补到「跳过」被误记为「失败」——拆出 record_skipped（并更正一条推断）
+
+- **现场（20:35 真机）**：两个 `last-sample` 都出现 `{"bucket":"2026-12-5T20","recorded":false,"reason":"record_failed"}`。
+  但 `events.jsonl` 的 hour 20 有 20:03 的行，20:35 这一拍**没有新增行** → 真相是 `observeEvent` 按「同 kind 同小时」**跳过**，
+  不是写失败。我 12-04 的诚实性修复确实没让它谎报 `recorded`（那一半是对的），但**词表把「跳过」说成了「失败」**。
+- **改了**（1 文件 + 测试 + 2 文档，一条 commit）：`lib/sampler.js recordViaObserver` 抛两种标记
+  （`ok!==true` → `recordFailed`；`ok===true && recorded!==true` → `recordSkipped`），两个采样器 catch 里
+  `error.recordSkipped ? "record_skipped" : "record_failed"`；`test/sampler.test.mjs` 同步（13 条全过）。
+- **验了**：合跑 `155/155`；官方门 `dsh-ontology (141 通过)`；部署 `EXIT=0`、zip 还原 sha256 不变；
+  设备运行时 `grep recordSkipped` = **3**；21:02 那一拍 `recorded`（hour 21 首行，24/24 桶、13/13 桶）。
+  **未验**：`record_skipped` 的真机样本（重启后不保证立刻有一拍；等下一次「同小时第二拍」自然出现）。
+- **同时更正一条推断**：我 12-04 说「`record_failed` 真机自然样本大概率不可观测」——**20:35 就出现了**，
+  只是当时标签把它当失败。那条推断作废（v14：别从两三次尝试推「观察不到」）。
+- **下次**：
+  1. 等 `record_skipped` 真机样本出现（大概率在下次部署/重启后的同小时第二拍），把 last-sample 原文记进 BASE-SIGNALS；
+  2. 卡面仍等他指点位置；
+  3. 场景历史 S6（等场景线有改动）。
