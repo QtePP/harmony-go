@@ -1983,3 +1983,29 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 开工先跑 `hong-device-status`；若锁屏 → 只做离线工作，别跑会 force-stop 的验收；
   2. 等解锁后确认观测流恢复小时行、并跑 `hong-card-check --no-nav` 验卡面；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-05 18:10 本轮收口：多设备时「取第一台」读错机器——抽 `resolveDevice()` 统一选机（v14 现场）
+
+- **现场**：`hdc list targets` 同时列出两台——`6HT0125B29000226`（HOP-AL10 新手机，**没装** HarmonyGo）与
+  `6MFGK26527000022`（旧平板，装着 App、有数据）。我的 `hong-device-status` 按「第一台」→ 报
+  「无 forms.json / 观测流 0 行 / App 未在跑」，**看上去像底座数据全丢**，其实是看错了机器。
+- **做了**（6 文件，一条 commit）：
+  ① 新增 `scripts/lib/hong-device.mjs`：`listTargets / hasApp / chooseDevice(纯函数) / resolveDevice / hdc`；
+     规则：`HONG_DEVICE`/`HONG_SERIAL` 显式优先 → 选「装了 App 的第一台」→ 都没有才退回第一台并标 `hasApp:false`；
+  ② `hong-device-status / hong-card-check / hong-view-check / hong-scene-stats` 四个脚本的 `deviceSerial()`
+     全部改成走 `resolveDevice()`；`hong-device-status` 多设备时打印「选用哪台、跳过了哪台（无 App）」；
+  ③ 基线加 `hong-device --selftest`（**23→24 项**）。
+- **验了**（命令 + 输出）：
+  `node scripts/lib/hong-device.mjs --selftest` → 4/4；`hong-device-status --selftest` → **12/12**；
+  `node scripts/hong-device-status.mjs` → `多台设备：选用 6MFGK26527000022（装了 HarmonyGo）；其余 6HT0125B29000226（无 App，已跳过）`，
+  接着读到平板真实状态：未锁屏、App 在跑 pid=5169、最近 turn 12 小时前、观测流 29 行（20/20 桶 + 9/9 桶）、
+  两个 last-sample 停在 `2026-12-5T6`、卡片 push 2 小时 34 分钟前；基线 24 项全绿。
+- **顺带**：另一条线（commit `5aa304e`）已用 FormMgr 定位「卡面找不到」的真因——**屏幕 SLEEP 时 launcher 不渲染卡片**
+  （两张卡 `INVISIBLE/RECYCLED`、`hasFormVisible=0`），并给 `hong-card-check` 加了唤醒/屏幕状态闸；
+  我这轮跑 `--no-nav` 时输出 `卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)`、
+  `屏幕：DIM`——与它的结论一致。**卡面「位置」问题到此结案：不是移走，是熄屏不渲染。**
+- **未验**：新手机（HOP-AL10）上要不要装 HarmonyGo（换机意图未知，先不动）；卡面验收需唤醒后跑（下次 WAKED 时跑）。
+- **下次**：
+  1. 唤醒屏幕后跑 `node scripts/hong-card-check.mjs --no-nav`（它会自己处理屏幕状态），确认卡面 PASS；
+  2. 若陈景翀换机（新手机），再决定是否在新机部署（`hong-deploy-test.sh`，先问他机型意图）；
+  3. 场景历史 S6（等场景线有改动）。

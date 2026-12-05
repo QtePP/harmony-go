@@ -51,6 +51,11 @@ if node scripts/hong-card-check.mjs --selftest >/dev/null 2>&1; then
 else
 	no "hong-card-check --selftest"
 fi
+if node scripts/lib/hong-device.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-device --selftest（多设备时优先选装了 App 的那台）"
+else
+	no "hong-device --selftest"
+fi
 if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
 	ok "hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）"
 else

@@ -21,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { chooseDevice, resolveDevice } from "./lib/hong-device.mjs";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const FILES = "/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files";
@@ -31,15 +32,9 @@ function hdc(serial, args, timeout = 60000) {
 }
 
 function deviceSerial() {
-	try {
-		for (const line of execFileSync(HDC, ["list", "targets"], { encoding: "utf8", timeout: 15000 }).split("\n")) {
-			const trimmed = line.trim();
-			if (/^[A-Za-z0-9]{8,}$/.test(trimmed)) return trimmed;
-		}
-	} catch {
-		/* 无设备 */
-	}
-	return "";
+	// 2026-12-05 18:0x：多台设备同时连上（新手机没装 App、旧平板装着），
+	// 「取第一台」会读错机器 → 统一交给 lib/hong-device 选「装了 HarmonyGo 的那台」。
+	return resolveDevice()?.serial ?? "";
 }
 
 /**
@@ -125,6 +120,10 @@ function selftest() {
 		["age <1h", ageLabel(0, 30 * 60000), "30 分钟前"],
 		["age hours", ageLabel(0, 2 * 3600 * 1000), "2 小时前"],
 		["last numeric", lastNumericField('{"ts":1}\n{"ts":1796421649093}', "ts"), 1796421649093],
+		["chooseDevice prefers installed", chooseDevice(["new-phone", "old-tablet"], (s2) => s2 === "old-tablet").serial, "old-tablet"],
+		["chooseDevice explicit wins", chooseDevice(["a", "b"], () => true, "b").serial, "b"],
+		["chooseDevice all-missing falls back to first", chooseDevice(["a", "b"], () => false).serial, "a"],
+		["chooseDevice no device", chooseDevice([], () => false), null],
 	];
 	let failed = 0;
 	for (const [label, actual, expected] of checks) {
@@ -150,10 +149,18 @@ function main(argv) {
 		selftest();
 		return 0;
 	}
-	const serial = deviceSerial();
-	if (serial.length === 0) {
+	const resolved = resolveDevice();
+	if (resolved === null) {
 		console.log("未验  无设备（hdc list targets 为空）");
 		return 2;
+	}
+	const serial = resolved.serial;
+	if (resolved.targets.length > 1) {
+		const others = resolved.targets.filter((target) => target !== serial);
+		console.log(`多台设备：选用 ${serial}${resolved.hasApp ? "（装了 HarmonyGo）" : ""}；其余 ${others.join(", ")}（无 App，已跳过）`);
+	}
+	if (!resolved.hasApp) {
+		console.log(`注意  这台 ${serial} 上没装 HarmonyGo——下面的空数据是「这台没装」，不是「底座数据丢了」`);
 	}
 	const now = Date.now();
 	const dateLine = hdc(serial, ["shell", "date"]).trim().split("\n")[0];

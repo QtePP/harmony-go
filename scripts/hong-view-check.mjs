@@ -25,6 +25,7 @@ import { existsSync, readFileSync, mkdtempSync, rmSync, statSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifyProjection } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
+import { resolveDevice } from "./lib/hong-device.mjs";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const DEVICE_VIEW =
@@ -46,12 +47,9 @@ function checkProjection(parsed) {
 
 /** 设备序列号（不写死；取 hdc 里第一个像样的 id）。 */
 function deviceSerial() {
-	const out = execFileSync(HDC, ["list", "targets"], { encoding: "utf8", timeout: 15000 });
-	const serial = out
-		.split("\n")
-		.map((line) => line.trim())
-		.find((line) => /^[A-Za-z0-9]{8,}$/.test(line));
-	return serial ?? "";
+	// 2026-12-05 18:0x：多台设备同时连上（新手机没装 App、旧平板装着），
+	// 「取第一台」会读错机器 → 统一交给 lib/hong-device 选「装了 HarmonyGo 的那台」。
+	return resolveDevice()?.serial ?? "";
 }
 
 /** @param {string} path - 本地投影文件。 */

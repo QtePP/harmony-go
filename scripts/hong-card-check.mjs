@@ -28,6 +28,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { resolveDevice } from "./lib/hong-device.mjs";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const DEVICE_LAYOUT = "/data/local/tmp/hong-card-check.json";
@@ -251,15 +252,9 @@ function hdc(serial, args) {
 }
 
 function deviceSerial() {
-	try {
-		for (const line of execFileSync(HDC, ["list", "targets"], { encoding: "utf8", timeout: 15000 }).split("\n")) {
-			const trimmed = line.trim();
-			if (/^[A-Za-z0-9]{8,}$/.test(trimmed)) return trimmed;
-		}
-	} catch {
-		/* 无设备 */
-	}
-	return "";
+	// 2026-12-05 18:0x：多台设备同时连上（新手机没装 App、旧平板装着），
+	// 「取第一台」会读错机器 → 统一交给 lib/hong-device 选「装了 HarmonyGo 的那台」。
+	return resolveDevice()?.serial ?? "";
 }
 
 /**

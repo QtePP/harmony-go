@@ -79,6 +79,13 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   别在锁屏时跑 `--force-stop` 路径（`--no-nav` 同样会 force-stop）。
 - **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/App pid/最近 turn/观测桶/last-sample/卡片 push），
   已并入 `bash scripts/hong-base-check.sh` 的「3c. 设备快照（只报告，不计入通过项）」。
+- **多台设备同时连着时，选「装了 HarmonyGo 的那台」**（2026-12-05 18:0x 实测）：`hdc list targets` 同时列出
+  `6HT0125B29000226`（HOP-AL10 新手机，**没装** App）和 `6MFGK26527000022`（旧平板，装着 App）；
+  各脚本原来取「第一台」→ `hong-device-status` 报「无 forms.json / 观测流 0 行 / App 未在跑」，
+  看上去像数据全丢，其实是看错机器。现在统一走 `scripts/lib/hong-device.mjs` 的 `resolveDevice()`
+  （`HONG_DEVICE`/`HONG_SERIAL` 显式指定优先 → 否则选装了 App 的第一台 → 都没有才退回第一台并标 `hasApp:false`）。
+- **卡面「找不到」的真因是屏幕状态**（5aa304e，另一条线定位）：设备 SLEEP/锁屏时 launcher **不渲染**卡片，
+  FormMgr 里两张卡都是 `INVISIBLE/RECYCLED`、`hasFormVisible=0`；不是卡片被移走。所以卡面验收要**先唤醒**。
 
 ## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
 
