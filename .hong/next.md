@@ -2101,3 +2101,25 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 卡面：等他指点位置或读 launcher 布局；
   2. 场景历史 S6（等场景线有改动）；
   3. 把 `docs/FAIL-CLOSED-PROBE.md` 交卡片线（这是最后一条只能靠代码证据的验收项）。
+
+## 2026-12-05 23:10 本轮收口：A2UI「下发产物」落地——`surface.json` 真机落盘且两份都 PASS
+
+- **做了**（5 文件，一条 commit）：
+  ① `index.js writeSnapshot()` 在写 `operator-view.json` 的同时写 `ontology/surface.json`
+     （`surfaceFromView()` 产 A2UI v1.0 `createSurface`；dataModel 只装白名单，组件只做 `@path` 绑定）；
+  ② `scripts/hong-view-check.mjs` 设备分支**连 surface 一起验**：`validateMessage()` + `dataModel` 键 ⊆ 白名单
+     + `surfaceId` 必须等于运营位 id；`--file` 模式若同目录有 `surface.json` 也一并验；
+  ③ `scripts/hong-base-check.sh` 新增 4b 段（合法 surface→0 / dataModel 塞 counts→1）与接线 grep（23→**27 项**）；
+  ④ 文档 `TOOL-REG-AND-A2UI.md` §3.2.1 + `BASE-STATUS.md` A2UI 行。
+- **验了**（命令 + 输出）：
+  离线：`hong-base-check` → **27 项全绿**；合跑 `155/155`；官方门 `dsh-ontology (141 通过)`；
+  部署 `EXIT=0`、zip 还原 sha256 不变；
+  真机 23:02：`<dsh-home>/ontology/surface.json` **586 B** 落盘；`node scripts/hong-view-check.mjs` →
+  `PASS operator-view.json` + **`PASS surface.json（A2UI surface）`** / exit 0。
+  证据 `.hong/evidence/device-20261205-surface-json.txt`。
+- **未验/边界**：**有产物 ≠ A2UI 接通**——没有渲染器、没有消费者；卡面仍走 ArkTS。
+  这条只是把「工具注册 + A2UI 生成可直接渲染的结构化响应」在底座侧**做成了可验收的输出**。
+- **下次**：
+  1. 若做 A2UI 消费者：先定「谁来渲染」（`HTML-COMPONENTS.md` 子集 / 卡片 ArkTS 仍不走 A2UI）；
+  2. 卡面位置等他指点；失败关闭提议（`FAIL-CLOSED-PROBE.md`）等卡片线；
+  3. 场景历史 S6（等场景线有改动）。

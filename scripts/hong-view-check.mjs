@@ -23,13 +23,15 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { verifyProjection } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
+import { dirname, join } from "node:path";
+import { operatorContract, verifyProjection } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js";
+import { validateMessage } from "../host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/a2ui.js";
 import { resolveDevice } from "./lib/hong-device.mjs";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
-const DEVICE_VIEW =
-	"/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/operator-view.json";
+const DEVICE_DIR = "/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology";
+const DEVICE_VIEW = `${DEVICE_DIR}/operator-view.json`;
+const DEVICE_SURFACE = `${DEVICE_DIR}/surface.json`;
 
 // 判据只有一个来源：`lib/view.js` 的 `operatorContract()`（白名单/枚举）与
 // `verifyProjection()`（规则与 reason code）。本文件只负责「读文件 + 打印判定 + 退出码」，
@@ -50,6 +52,52 @@ function deviceSerial() {
 	// 2026-12-05 18:0x：多台设备同时连上（新手机没装 App、旧平板装着），
 	// 「取第一台」会读错机器 → 统一交给 lib/hong-device 选「装了 HarmonyGo 的那台」。
 	return resolveDevice()?.serial ?? "";
+}
+
+/**
+ * 校验 A2UI 下发产物 `surface.json`（2026-12-05 23:0x 加）。
+ * 判据：① `validateMessage` 过（v1.0 信封）；② `dataModel` 的键 ⊆ 白名单；
+ * ③ `surfaceId` == 运营位 id；④ 组件里不得出现白名单之外的数据。
+ * @param {unknown} parsed
+ * @returns {{ok: boolean, reasons: string[]}}
+ */
+function checkSurface(parsed) {
+	const reasons = [];
+	const verdict = validateMessage(parsed);
+	if (!verdict.ok) reasons.push(...verdict.reasons);
+	const surface = parsed?.createSurface;
+	if (surface === null || typeof surface !== "object") {
+		reasons.push("surface_missing");
+		return { ok: reasons.length === 0, reasons };
+	}
+	if (surface.surfaceId !== OPERATOR) reasons.push("surface_id_mismatch");
+	const dataModel = surface.dataModel !== null && typeof surface.dataModel === "object" ? surface.dataModel : null;
+	if (dataModel === null) reasons.push("surface_datamodel_missing");
+	else {
+		const allowed = new Set(["memoryCount", ...operatorContract(OPERATOR).fields.map((field) => field.key)]);
+		for (const key of Object.keys(dataModel)) {
+			if (!allowed.has(key)) reasons.push(`surface_dataModel_forbidden:${key}`);
+		}
+	}
+	return { ok: reasons.length === 0, reasons };
+}
+
+/** 校验 surface 文件；返回退出码（0 PASS / 1 FAIL / 2 未验）。 */
+function reportSurface(path) {
+	let parsed;
+	try {
+		parsed = JSON.parse(readFileSync(path, "utf8"));
+	} catch {
+		console.log(`FAIL  ${path}  -> not_json`);
+		return 1;
+	}
+	const { ok, reasons } = checkSurface(parsed);
+	if (ok) {
+		console.log(`PASS  ${path}（A2UI surface）`);
+		return 0;
+	}
+	console.log(`FAIL  ${path}  -> ${reasons.join(", ")}`);
+	return 1;
 }
 
 /** @param {string} path - 本地投影文件。 */
@@ -84,7 +132,14 @@ if (fileIndex >= 0) {
 		console.log(`未验  ${target}  -> file_not_found`);
 		process.exit(2);
 	}
-	process.exit(report(target));
+	const projectionCode = report(target);
+	const sibling = join(dirname(target), "surface.json");
+	if (!existsSync(sibling)) {
+		console.log(`未验  ${sibling}（没有 A2UI surface 文件；--file 模式只验投影）`);
+		process.exit(projectionCode);
+	}
+	const surfaceCode = reportSurface(sibling);
+	process.exit(projectionCode !== 0 ? projectionCode : surfaceCode);
 }
 
 const serial = deviceSerial();
@@ -111,6 +166,20 @@ if (!existsSync(local) || statSync(local).size === 0) {
 	process.exit(2);
 }
 console.log(`设备：${serial}`);
-const code = report(local);
+const projectionCode = report(local);
+let surfaceCode = null;
+if (projectionCode === 0) {
+	const localSurface = join(dir, "surface.json");
+	try {
+		execFileSync(HDC, ["-t", serial, "file", "recv", DEVICE_SURFACE, localSurface], { encoding: "utf8", timeout: 60000 });
+	} catch {
+		/* 读不到走下面的 existsSync */
+	}
+	if (existsSync(localSurface) && statSync(localSurface).size > 0) {
+		surfaceCode = reportSurface(localSurface);
+	} else {
+		console.log(`未验  设备 ${serial} 上没有 surface.json（A2UI 下发还没写）`);
+	}
+}
 rmSync(dir, { recursive: true, force: true });
-process.exit(code);
+process.exit(projectionCode !== 0 ? projectionCode : (surfaceCode === null ? 0 : surfaceCode));

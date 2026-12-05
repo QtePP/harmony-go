@@ -77,6 +77,24 @@ node scripts/hong-view-check.mjs --file "$tmp/leak.json" >/dev/null 2>&1
 node scripts/hong-view-check.mjs --file "$tmp/does-not-exist.json" >/dev/null 2>&1
 [ $? -eq 2 ] && ok "文件不存在 → 未验 (2)" || no "缺文件应返回 2"
 
+section "4b. A2UI 下发产物 surface.json 校验（2026-12-05 23:0x 加）"
+mkdir -p "$tmp/a2ui"
+printf '%s' '{"memoryCount":2,"name":"陈景翀"}' >"$tmp/a2ui/operator-view.json"
+cat >"$tmp/a2ui/surface.json" <<'SURFACE'
+{"version":"1.0","createSurface":{"surfaceId":"formkit.card","dataModel":{"memoryCount":2,"name":"陈景翀"},"components":[{"id":"root","component":"Column","children":["memoryCount","name"]},{"id":"memoryCount","component":"Text","text":{"@path":"/memoryCount"}},{"id":"name","component":"Text","text":{"@path":"/name"}}]}}
+SURFACE
+node scripts/hong-view-check.mjs --file "$tmp/a2ui/operator-view.json" >/dev/null 2>&1
+[ $? -eq 0 ] && ok "合法 surface → PASS (0)" || no "合法 surface 应为 0"
+node --input-type=module -e "
+import { readFileSync, writeFileSync } from 'node:fs';
+const path = process.argv[1];
+const message = JSON.parse(readFileSync(path, 'utf8'));
+message.createSurface.dataModel.counts = { facts: 9 };
+writeFileSync(path, JSON.stringify(message));
+" "$tmp/a2ui/surface.json"
+node scripts/hong-view-check.mjs --file "$tmp/a2ui/operator-view.json" >/dev/null 2>&1
+[ $? -eq 1 ] && ok "surface.dataModel 塞 counts → FAIL (1)" || no "坏 surface 应返回 1"
+
 section "5. 接线 grep（写了 ≠ 接上了）"
 check_grep() { # $1=file $2=pattern $3=label
 	if grep -q "$2" "$1"; then ok "$3"; else no "$3（$1 无 $2）"; fi
@@ -86,6 +104,7 @@ check_grep "entry/src/main/ets/common/WidgetState.ets" 'operator-view.json' "读
 check_grep "$ONTO/index.js" 'action === "observe"' "observe 动作已注册"
 check_grep "$ONTO/index.js" 'runSampling()' "采样已接进 pre-step"
 check_grep "$ONTO/index.js" 'last-sample.json' "采样结果落 last-sample.json（静默可查）"
+check_grep "$ONTO/index.js" 'surface.json' "A2UI 下发落 surface.json"
 check_grep "$TOOLS/index.js" 'name: "calendar_today"' "首个工具 calendar_today 已注册（名字不能带点）"
 check_grep "entry/src/main/ets/common/CardRedact.ets" 'calendarCardLabel' "日历标题不上卡片（CardRedact）"
 
