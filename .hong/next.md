@@ -1927,3 +1927,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 卡面：等他指点位置或读 launcher 配置；
   2. 场景历史 S6（等场景线有改动）；
   3. 把 FAIL-CLOSED-PROBE 交卡片线。
+
+## 2026-12-05 12:05 本轮收口：证伪自己 6 小时前的一条结论——「采样不依赖用户活动」是错的
+
+- **12:00 复测**（证据 `.hong/evidence/device-20261205-sampling-not-hourly.txt`）：
+  - `context-ledger` 最后一轮 = 本地 **06:00:49**；07–12 点**没有任何 turn**；观测流 06:00 后 **0 新行**；
+  - 但 **App 活着**（pid 42527）：`behavior/events.jsonl` + `scene.json` 写到 **10:31**（201 KB），
+    `card-metrics` 仍在 push（06:00:49 / 06:11:40 / 08:21:45 / 10:31:45，约 **2h 一次**，来自 background-work）；
+    12:00 屏幕**锁屏**。
+  - → **06:00 我说的「采样不依赖用户活动、有小时级触发」错了**：那 4 小时只是设备在前台/有活动；
+    **观测的小时节拍由 advisory 的 turn 驱动，turn 依赖前台/交互**；background 的 scene 采集与卡片推送不需要 turn。
+- **改了**（2 文档，一条 commit）：`docs/BASE-SIGNALS.md` §3 把那条结论改成显式更正（保留两次证据）；
+  `docs/BASE-STATUS.md` 行为行补「节拍依赖 turn」。
+- **未验**：卡面位置（现在锁屏更验不了）；失败关闭反例；`record_failed` 真机样本。
+- **下次**：
+  1. 等设备解锁 + 有 turn 后，再确认观测流恢复小时行（并复核 last-sample 与 events 一致）；
+  2. 卡面：等他指点位置（或解锁后 `--no-nav`）；
+  3. 场景历史 S6（等场景线有改动）。
