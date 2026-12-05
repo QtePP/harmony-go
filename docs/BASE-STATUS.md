@@ -84,8 +84,12 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   各脚本原来取「第一台」→ `hong-device-status` 报「无 forms.json / 观测流 0 行 / App 未在跑」，
   看上去像数据全丢，其实是看错机器。现在统一走 `scripts/lib/hong-device.mjs` 的 `resolveDevice()`
   （`HONG_DEVICE`/`HONG_SERIAL` 显式指定优先 → 否则选装了 App 的第一台 → 都没有才退回第一台并标 `hasApp:false`）。
-- **卡面「找不到」的真因是屏幕状态**（5aa304e，另一条线定位）：设备 SLEEP/锁屏时 launcher **不渲染**卡片，
-  FormMgr 里两张卡都是 `INVISIBLE/RECYCLED`、`hasFormVisible=0`；不是卡片被移走。所以卡面验收要**先唤醒**。
+- **卡面「找不到」的第一真因是屏幕状态**（5aa304e，另一条线定位）：设备 SLEEP/锁屏时 launcher **不渲染**卡片，
+  FormMgr 里两张卡都是 `INVISIBLE/RECYCLED`、`hasFormVisible=0`。所以卡面验收要**先唤醒**（`--wake`，验完自动熄屏）。
+- **但 `INVISIBLE` 不能当「卡片没了」的证据**（2026-12-05 19:05 复核）：`hidumper -s FormMgr -a -r` 里
+  **所有 App 的 form**（WeLink / atomicservice / himovie …）都是 `formVisibility [ INVISIBLE ]`——
+  这是「当前页未渲染」的常态。能读到的只有 `formLocation`（我们的两张卡 = DESKTOP 与 NEGATIVE_SCREEN）。
+  所以「7 条路径 + AWAKE 仍找不到」只能判**未验**，可能在他第 5 页以后/文件夹里，别盲翻。
 
 ## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
 

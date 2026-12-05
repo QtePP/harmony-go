@@ -2009,3 +2009,21 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 唤醒屏幕后跑 `node scripts/hong-card-check.mjs --no-nav`（它会自己处理屏幕状态），确认卡面 PASS；
   2. 若陈景翀换机（新手机），再决定是否在新机部署（`hong-deploy-test.sh`，先问他机型意图）；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-05 19:10 本轮收口：采样恢复（好）＋ 更正「FormMgr INVISIBLE」的解读（别当卡片没了）
+
+- **采样恢复**（`node scripts/hong-device-status.mjs`）：最近一轮 turn **29 分钟前**；观测流 **31 行**
+  （`calendar_day_count` 21 条/21 桶、`scene_state` 10 条/10 桶）；两个 `last-sample` 都 = `{"bucket":"2026-12-5T18","recorded":true}`；
+  卡片 push **4 分钟前**。**06:00–18:00 那段空档是 App 未跑**（我 13:00/18:00 前 force-stop 后没能拉起），
+  18:0x `aa start` 成功后 turn 立刻恢复——不是采样逻辑坏。
+- **卡面**：`--wake` 把屏幕唤到 AWAKE，7 条路径（含负一屏）每条 dumpLayout+OCR×2 **仍没找到卡片文案** → **未验**。
+- **更正一个解读（v14）**：`hidumper -s FormMgr -a -r` 里**所有 App 的 form 都是 `formVisibility [ INVISIBLE ]`**
+  （WeLink / atomicservice / himovie…），所以 `INVISIBLE/RECYCLED` **不是**「卡片被移走」的证据；
+  能确定的只有 `formLocation`（我们的两张卡 = DESKTOP 与 NEGATIVE_SCREEN）。**别拿它下结论。**
+- **改了**（2 文件，一条 commit）：`docs/BASE-STATUS.md` §3.4 补「INVISIBLE 不能当证据」；
+  evidence `.hong/evidence/device-20261205-card-not-rendered.txt`（含更正说明）。
+- **未验**：卡片是否在他第 5 页以后/文件夹（不盲翻，等他指点或读 launcher 布局）；新手机是否要装 App；失败关闭反例。
+- **下次**：
+  1. 卡面：等他指点位置，或先 `--wake --no-nav`（单页、非破坏）再决定；
+  2. 采样恢复后确认下一小时行（`2026-12-5T19`）；
+  3. 场景历史 S6（等场景线有改动）。
