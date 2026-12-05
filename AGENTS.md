@@ -328,6 +328,11 @@ ACP 实测契约（勿凭直觉改）：
 6. **口径同步**：改了协议/架构/流程，必须同一 commit 更新本文件与相关 docs/。
 7. **Token 预算**：**无上限**。仓库所有者正在对 agent 做极限测试——不要吝惜 Token，随意花费：
    详细探索、多轮验证、完整取证永远优先于省 Token；宁可多花，不可省略。
+8. **交付门禁（2026-12-04 起，强制）**：改 `entry/**` / `host/**` / `scripts/**` / `AGENTS.md` / `docs/**`
+   的任务，收尾前必须开 `gate_*` 门禁并 `gate_verify(close:true)` 拿到 PASS（工具 = desktop profile 的
+   `@local/dsh-gate`，源码 `/Users/apple/大肥鱼/dsh-gate`，公开仓 <https://github.com/QtePP/dsh-gate>）。配方（改什么跑哪条 argv）、判据与失败处理见
+   **`docs/GATES.md`**。口径一句话：**「做完了」以台账里的 exit code 与 sha256 为准，自述与过期证据不通过**；
+   设备闸在开单时明知无设备就不要开真机义务，汇报里写 BLOCKED。
 
 ## 9. 文档地图
 
@@ -347,6 +352,7 @@ ACP 实测契约（勿凭直觉改）：
 | `docs/ONTOLOGY.md` | **端侧用户本体**：SQLite schema v3（`v_live_fact`/`v_entity_edge`、`source_kind`/`source_ref`/`status`）/ 23 个受控谓词（含义/同义词/例子）/ `ontology` 工具十二动作（含 `propose`、`describe`、`related`、`metric`、bundle 导入、旧画像迁移）/ 时间模型（valid_from/recorded_at）/ `agent/pre-step` 只注入 pinned / `search` 覆盖度与导入冲突 / 设置面板的查看-删除-分享/导出导入/最近删除通道 / OWL 只导出的边界 / 手机 CMM-AL10 真机数据与拆除步骤 |
 | `docs/PROJECT-SYNC.md` | **项目同步**：能做什么（文件 + 可选会话 + 本体 bundle，两条传输）、线协议（分帧/manifest/分片/背压/ack）、安全边界（配对码、只写工作区、不覆盖）、TCP 与星闪的真机取证与踩坑、尚未做的（断点续传 / 加密） |
 | `docs/BUILD.md` | 构建、签名、装机、排障（含受限环境坑） |
+| `docs/GATES.md` | **交付门禁口径与配方**（2026-12-04 起，`AGENTS.md` §8.8 的执行侧）：何时必须开、按改动面抄哪条 `gate_open` 义务（`unit` ≈9s / `arkts` / `local` / `tla` / 装配 / OSS 卫生 / 产物）、证据落点（`.dsh-gate/`，gitignored）、指纹口径（git HEAD+porcelain → 构建产物不会让证据过期）、blocker 判据，以及「不许改口径重开骗通过」等红线 |
 | `docs/PRIVACY-STATE-MACHINES.md` | **隐藏隐私状态机扫描**（2026-11-27）：把 8 台与隐私边界有关的状态机（消息出境 / 审批×沙箱 / 权限档位 / 凭据 / 本体 / 同步接收 / 分享互联 / 落盘导出）逐台写成 `状态 × 事件 × 守卫` 迁移表，带 `file:line` 证据与 31 条隐藏点（A2 读无围栏、K1/K2 撤销失效、K6 API key 被当 git token、O1/O5 记忆绕过确认、S1/S3 接收端缺闸等）；§14 记录 2026-11-28 四批共 18 项修复（含 A2/A3/A4/A7/A8/E4/E5/P2 与 S1–S6）及未修原因 |
 | `docs/tla/` | **TLA+ 验证套件**（Lamport；TLC 穷举）：`PrivacyGate` / `VaultLifecycle` / `MemoryLifecycle` / `SyncIngress` 四个模块、十一个配置（4 个 safe 必须通过、7 个 hunt 必须给出反例），`bash docs/tla/run-tlc.sh` 一键复现；jar 是构建产物不进 git（`.build/tla/`） |
 | `docs/ROADMAP.md` | 路线图：ACP 切换评估（流式/审批/取消）等 |

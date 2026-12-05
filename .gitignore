@@ -53,3 +53,6 @@ docs/tla/states/
 
 # 构建/截图中间产物（2026-12-01 加：visual-diff 的基线/当前截图都在这）
 .build/
+
+# 交付门禁台账（@local/dsh-gate；本机证据，不入库）
+.dsh-gate/
