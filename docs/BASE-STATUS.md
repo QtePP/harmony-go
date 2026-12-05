@@ -80,6 +80,10 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 - 采样样本的造法：重启 App → 常有一轮 advisory turn → pre-step 触发采样；
   `last-sample.reason` 与 `events.jsonl` 新增行必须一致（见 `docs/BASE-SIGNALS.md` §5.3）。
 
+- **投影/快照/摘要同刻写入（2026-12-05 08:05 核验）**：设备上三文件 mtime 完全一致（都 06:00）、无 `.tmp` 残留、
+  `node.log` 无 `snapshot failed` → `writeSnapshot()` 一次写三件且都成功（不是「快照新、投影旧」）。
+  **读 mtime 别用截断输出**：我用 `ls -l | cut -c1-60` 把 06:00 读成 04:02，差点报假 bug（v14）。
+
 ## 4. 这条线的提交索引（倒序，12-01 起）
 
 `2780bf2` 采样静默可查文档补正 · `0cbe4d0` last-sample.json · `8b8ce75` A2UI 生成侧 ·

@@ -1912,3 +1912,18 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   2. 若 `forms=2` 但注册的两个 form 有一个被删，`card-metrics` 的 push 可能对死 form——可以在 `card-metrics` 里加 formId
      做区分（属卡片线，先记）；
   3. 场景历史复跑 S6（等场景线有改动再跑）。
+
+## 2026-12-05 08:10 本轮收口：核「投影是否漏写」→ 不是 bug，是我的读数被截断（近失记一笔）
+
+- **起因**：`snapshot.json updatedAt=06:00`，而我用 `ls -l ... | cut -c1-60` 看到 `operator-view.json` 是 **04:02**，
+  差点报「投影静默漏写、卡片显示旧值」。
+- **复读（证据 `.hong/evidence/device-20261205-projection-freshness.txt`）**：三文件 mtime **完全一致，都是 06:00**——
+  `operator-view.json` 45 B、`snapshot.json` 3175 B、`summary.md` 513 B；`.tmp` 残留 0；`node.log` 里 `snapshot failed` **0 条**。
+  代码旁证：`writeSnapshot()` 依次 `writeAtomic` 三件，`writeAtomic` 每次都写临时文件再 rename（不跳过相同内容）→ 不会静默漏写。
+- **结论**：不是 bug。**教训（v14）**：`cut -c1-60` 截断把 06:00 读成 04:02——「读数被截断 = 仪器坏了，不是被测对象坏了」。
+- **改了**（2 文件，一条 commit）：`docs/BASE-STATUS.md` §3.5 加「三文件同刻写入」核验与「读 mtime 别截断」提醒；本节。
+- **未验**：卡面位置；失败关闭反例；`record_failed` 真机样本。
+- **下次**：
+  1. 卡面：等他指点位置或读 launcher 配置；
+  2. 场景历史 S6（等场景线有改动）；
+  3. 把 FAIL-CLOSED-PROBE 交卡片线。
