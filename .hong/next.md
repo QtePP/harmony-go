@@ -2202,3 +2202,24 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 
 **在等外部条件的（不需要他）**：失败关闭反例（等卡片线做 `FAIL-CLOSED-PROBE` 开关）、
 `record_failed` 真机自然样本、场景历史 S6（等场景线改去重/上界）。
+
+## 2026-12-06 06:05 本轮收口：两条「等你一句话」按「human on the loop」重审 → 都改自决
+
+> 参照 `brain/prefrontal/next.md` 的引导（朱 10:40 已明说 human on the loop，不是 in the loop）：
+> 「等你一句话」的条目要按可逆性重审，能自决的别挂等。
+
+- **① 卡片在哪一屏 → 自决：不阻塞、不再问**。卡面验收的判据已由**投影 + A2UI 下发产物**接管
+  （`hong-view-check` 两份真机 PASS、`hong-surface-render` 解析 `@path` PASS）；卡片渲染归卡片线，
+  位置不明只算「卡面 UI 未验」，不影响底座验收。翻页盲找不超过 7 条路径（已做），再找属于侵入。
+- **② 旧平板还是新手机 → 自决：继续用旧平板**（有全部数据）；新手机 `6HT0125B29000226`（HOP-AL10，没装 App）
+  **不部署**——换机是他明确指令才做的事，可逆。
+- **设备/采样（06:00 读）**：旧平板在线、未锁屏、App 在跑、最近 turn 28 分钟前；观测流 **53 行**
+  （calendar **32/32** 桶、scene_state **21/21** 桶、0 重复）、last-sample `2026-12-6T5` recorded。
+- **记到共享通道**：已把这轮状态 + 两条自决 **append** 到 `brain/prefrontal/next.md`（只追加、不覆盖），
+  含「下一轮只看」三条：观测流小时推进 / `record_skipped|record_failed` 新样本 / 卡片线是否落地投影缺失开关。
+- **验了**：`hong-device-status` 输出（见上）；基线 28 项绿。
+- **未验**：卡面 UI（非阻塞）；失败关闭反例（等卡片线）；`record_failed` 真机样本；场景历史 S6。
+- **下次**：
+  1. 按共享通道的「下一轮只看」三条扫；
+  2. 若卡片线落地 `FAIL-CLOSED` 开关 → 按 `docs/FAIL-CLOSED-PROBE.md` §3 三条命令验收；
+  3. 场景线若改去重/滚动 → 复跑 S6。
