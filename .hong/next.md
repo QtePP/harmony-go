@@ -2087,3 +2087,17 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 等 `record_skipped` 真机样本出现（大概率在下次部署/重启后的同小时第二拍），把 last-sample 原文记进 BASE-SIGNALS；
   2. 卡面仍等他指点位置；
   3. 场景历史 S6（等场景线有改动）。
+
+## 2026-12-05 22:05 本轮收口：`record_skipped` 真机首样本到了（跳过不再被说成失败）
+
+- **验了**（证据 `.hong/evidence/device-20261205-record-skipped-verified.txt`）：
+  两个 `last-sample` = `{"ts":"2026-12-05T13:34:43.711Z","bucket":"2026-12-5T21","recorded":false,"reason":"record_skipped"}`
+  （场景那份 ts=…715Z 同刻）；`events` 仍是 **37 行 / 24+13 桶 / 0 重复** → hour 21 的首行在 21:02 已写、
+  21:34 同小时第二拍被去重跳过——**「跳过」现在如实说「跳过」**（20:35 那次旧代码还写成 `record_failed`）。
+- **改了**（2 文档，一条 commit）：`docs/BASE-SIGNALS.md` 词表段补真机样本；`docs/BASE-STATUS.md` 行为行更新。
+- **设备侧其余**：最近 turn 25 分钟前；观测流 37 行；卡片 push 正常；App 在跑 pid=19268。
+- **未验**：卡面位置（仍不盲翻）；失败关闭反例（等卡片线）；新手机是否装 App。
+- **下次**：
+  1. 卡面：等他指点位置或读 launcher 布局；
+  2. 场景历史 S6（等场景线有改动）；
+  3. 把 `docs/FAIL-CLOSED-PROBE.md` 交卡片线（这是最后一条只能靠代码证据的验收项）。
