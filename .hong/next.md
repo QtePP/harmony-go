@@ -2317,3 +2317,22 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 若陈景翀开始用 App（facts 会涨）→ 复核投影/卡面 `memoryCount` 同步（这是 B 线的真实进展信号）；
   2. 继续「下一轮只看」三条；
   3. 想压采样频率的话：advisory 节拍是卡片线定，改它要跟卡片线商量（不单方面动）。
+
+## 2026-12-06 19:05 本轮收口：加一页交付入口 `docs/BASE-DELIVERY.md`
+
+> 这条线现在有 6 份技术页（RESTRICTED-VIEW / BASE-SIGNALS / BEHAVIOR-STORE / TOOL-REG / BASE-STATUS / FAIL-CLOSED-PROBE），
+> 缺一页「交付了什么 / 验到哪 / 明确没做什么」。本轮补它，并把 BASE-STATUS 的抬头指过去。
+
+- **做了**（1 新页 + 1 指针，一条 commit）：
+  - 新增 `docs/BASE-DELIVERY.md`：三段交付表（统一底座画像 / 时空连续行为 / 受限视图 / 工具注册 / A2UI 下发）各配真机证据；
+    **三条常用命令**（`hong-base-check` 29 项 / `hong-device-status` / `hong-view-check`）；
+    **明确没做的四件**（A2UI 渲染器与消费者、失败关闭真机反例、卡面 UI、代理执行红线）；
+    **边界**（不动 zip、端侧不脱敏出设备才脱敏、不改别人代码）；想继续推进先看哪三页。
+  - `docs/BASE-STATUS.md` 抬头指向该页。
+- **验了**（命令 + 输出）：
+  设备侧（19:00）：观测流 **79 行**（calendar **45/45**、scene_state **34/34** 桶、0 重复），last-sample `2026-12-6T18` recorded；
+  离线基线 **29 项全绿**；交付页里每条证据都能在 `.hong/evidence/` 与 `docs/` 找到对应（已逐条回读）。
+- **未验**：交付页里「明确没做的四件」本身就是未验清单，本轮不改它们的状态。
+- **下次**：
+  1. 继续「下一轮只看」三条（小时推进 / 新 reason 样本 / 卡片线开关）；
+  2. 有外部变化（陈景翀用 App / 卡片线落地开关 / 场景线改去重）→ 按交付页第 5 节的入口定位再动。
