@@ -173,6 +173,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    但 App 活着（pid 42527）、`behavior/events.jsonl`+`scene.json` 仍写到 **10:31**、`card-metrics` 仍 push
    （06:00/06:11/08:21/10:31，约 2h 一次，来自 background-work）。12:00 屏幕**锁屏**。
    → **正确说法**：观测的小时节拍由 **advisory 会话的 turn** 驱动，而 turn 依赖前台/交互条件；
+   **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
+   首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
+   证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；
    background 的 scene 采集与卡片推送**不需要 turn**。证据 `.hong/evidence/device-20261205-{morning-audit,sampling-not-hourly}.txt`。
 5. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
 
