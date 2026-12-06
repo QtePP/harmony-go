@@ -161,6 +161,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    现在拆成 `record_skipped`，两个采样器都按 `error.recordSkipped` 区分。
    **同时更正**：我 12-04 说「`record_failed` 真机自然样本大概率不可观测」——**20:35 就出现了**，只是当时标签把跳过当失败；
    「不可观测」的推断作废（v14：别从两三次尝试推出「观察不到」）。
+   **长稳 ✅（2026-12-06 08:05 复核）**：全量 57 行——`calendar_day_count` 34 行/34 桶/0 重复（跨度 12-03 18:04 → 12-06 07:02），
+   `scene_state` 23 行/23 桶/0 重复（12-04 22:35 → 12-06 07:02）；**连续段 12-05 18:00 → 12-06 07:00 的 14 个小时桶两种 kind 全有、缺 0**。
+   证据 `.hong/evidence/device-20261206-long-run.txt`。
    **`record_skipped` 真机 ✅（2026-12-05 21:34:43）**：hour 21 首行在 21:02 已写，21:34 同小时第二拍被去重跳过——
    两个 `last-sample` 都写 `{"bucket":"2026-12-5T21","recorded":false,"reason":"record_skipped"}`，
    而 `events` 行数不变（24/24 + 13/13 桶、0 重复）。证据 `.hong/evidence/device-20261205-record-skipped-verified.txt`。
