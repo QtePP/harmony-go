@@ -2453,3 +2453,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **下次**：
   1. 若要观测继续推进：把 App 拉到前台后看 `context-ledger` 是否恢复 30 分钟节拍；
   2. 继续「下一轮只看」；别再把我自己的 Home/force-stop 操作当成「机制故障」。
+
+## 2026-12-07 04:05 本轮收口：动手验证因果——把 App 拉前台，23 秒后采样恢复（顺便验了跨日）
+
+- **前**（04:00:06）：advisory 停 **7h28m**（最后 turn 12-06 20:32）；观测 83 行停在 hour 20；`last-sample` bucket `2026-12-6T20`。
+- **动作**：`aa start -a EntryAbility -b com.qtepp.harmonygo`（把 App 拉前台）。
+- **后**（04:00:23，**23 秒**）：新 turn（`context-ledger` session `e6c526bf`）+ `chain` 出现 `advice-model:first`；
+  观测 83 → **85 行**，同一分钟写两行：
+  `calendar_day_count`（**ref=`calendar:2026-12-07`**）+ `scene_state`；两个 `last-sample` = `bucket:"2026-12-7T4", recorded:true`。
+- **两个结论**（证据 `.hong/evidence/device-20261207-foreground-resume.txt`）：
+  ① **因果链成立**：前台页面 → `onPageShow` 排 advisory → 12s 首条 turn → pre-step → 采样写行。
+     停 7h28m 不是机制坏，是页面在后台；拉前台 23 秒就恢复。
+  ② **跨日换日成立**：停了一整天后的第一拍，ref 直接 `calendar:2026-12-07`（没沿用 12-06），也没产生重复桶。
+- **改了**（2 文档，一条 commit）：`docs/BASE-SIGNALS.md` §3 补「前台依赖已证实」；`docs/BASE-STATUS.md` 行为行补一句。
+- **未验**：失败关闭反例（等卡片线）；`record_failed` 真机自然样本；场景历史 S6。
+- **下次**：
+  1. 若发现观测长时间不动 → **先 `aa start` 把 App 拉前台再看**，别先怀疑采样代码；
+  2. 继续「下一轮只看」三条；有外部变化再动。

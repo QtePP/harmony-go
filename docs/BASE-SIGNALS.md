@@ -173,6 +173,12 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    但 App 活着（pid 42527）、`behavior/events.jsonl`+`scene.json` 仍写到 **10:31**、`card-metrics` 仍 push
    （06:00/06:11/08:21/10:31，约 2h 一次，来自 background-work）。12:00 屏幕**锁屏**。
    → **正确说法**：观测的小时节拍由 **advisory 会话的 turn** 驱动，而 turn 依赖前台/交互条件；
+   **前台依赖已用「动手」证实（2026-12-07 04:00，正面实验）**：advisory 停了 7h28m（20:32→04:00），
+   执行 `aa start -a EntryAbility -b com.qtepp.harmonygo` 把 App 拉前台后 **23 秒内**出现新 turn（04:00:23），
+   同一分钟观测补写两种 kind：`calendar_day_count`（**ref=`calendar:2026-12-07`**，跨日换日正确）+ `scene_state`，
+   两个 `last-sample` 都是 `bucket="2026-12-7T4", recorded:true`。⇒ **停了不是坏，是 Index 页面在后台**
+   （`Index.ets:398 onPageShow→scheduleAdvice`；`:415 onPageHide→clearAdviceTimers`）。
+   证据 `.hong/evidence/device-20261207-foreground-resume.txt`。
    **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
    首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；
