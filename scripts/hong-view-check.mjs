@@ -10,7 +10,8 @@
  *   node scripts/hong-view-check.mjs --file <path>   # 只校验本地文件（离线，测脚本本身用）
  *   node scripts/hong-view-check.mjs                 # 自动找设备 → hdc file recv → 校验
  *
- * 退出码：0 = PASS，1 = FAIL（附原因），2 = 没有设备 / 没有文件（未验，不算 PASS）
+ * 退出码：0 = PASS，1 = FAIL（附原因），2 = 没有设备 / 设备上没有文件（未验，不算 PASS）
+ *   `--file` 模式只验给定文件；同目录有 surface.json 时一并验，没有则跳过（跳过 ≠ 未验）。
  *
  * 判据（与 docs/RESTRICTED-VIEW.md §3 白名单逐字一致）：
  *   - 必须是 JSON 对象，且 `memoryCount` 是非负整数；
@@ -30,8 +31,10 @@ import { resolveDevice } from "./lib/hong-device.mjs";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const DEVICE_DIR = "/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology";
-const DEVICE_VIEW = `${DEVICE_DIR}/operator-view.json`;
-const DEVICE_SURFACE = `${DEVICE_DIR}/surface.json`;
+// 两个路径可用环境变量覆盖：**只用于负例复跑**（例：把 surface 指到不存在的路径，
+// 验「投影在、surface 不在 → 未验 exit 2，而不是 exit 0 报 PASS」）。默认永不重定向。
+const DEVICE_VIEW = process.env.HONG_VIEW_PATH || `${DEVICE_DIR}/operator-view.json`;
+const DEVICE_SURFACE = process.env.HONG_SURFACE_PATH || `${DEVICE_DIR}/surface.json`;
 
 // 判据只有一个来源：`lib/view.js` 的 `operatorContract()`（白名单/枚举）与
 // `verifyProjection()`（规则与 reason code）。本文件只负责「读文件 + 打印判定 + 退出码」，
@@ -49,6 +52,22 @@ export function partialWrite(projectionMtime, surfaceMtime, toleranceSeconds = 2
 	if (!Number.isFinite(projectionMtime) || !Number.isFinite(surfaceMtime)) return { ok: true, delta: 0 };
 	const delta = Math.abs(Math.round(projectionMtime) - Math.round(surfaceMtime));
 	return { ok: delta <= toleranceSeconds, delta };
+}
+
+/**
+ * 汇总退出码（2026-12-06 12:1x 加，修真机分支的一个出口码缺口）。
+ *
+ * 旧代码：投影 PASS、surface 不在 → 打印「未验」却 `exit 0`。脚本自述契约写的是
+ * 「2 = 没有文件（未验，不算 PASS）」，于是 runbook 只看退出码时会把**只写成功一半**
+ * 的产物当成 PASS。这里把「缺失的 surface 码」显式透传上去：投影失败优先，其次 surface。
+ *
+ * @param {number} projectionCode - 投影的 0/1/2。
+ * @param {number|null} surfaceCode - surface 的 0/1/2；null = 本次没验（--file 模式或投影先失败）。
+ * @returns {number} 0/1/2。
+ */
+export function overallExitCode(projectionCode, surfaceCode) {
+	if (projectionCode !== 0) return projectionCode;
+	return surfaceCode === null ? 0 : surfaceCode;
 }
 
 /**
@@ -141,6 +160,9 @@ if (argv.includes("--selftest")) {
 		["3s apart -> partial write", partialWrite(100, 103).ok, false],
 		["delta reported", partialWrite(100, 103).delta, 3],
 		["missing mtime -> not judged", partialWrite(Number.NaN, 100).ok, true],
+		["surface missing -> 未验 2（不许被投影的 0 吞掉）", overallExitCode(0, 2), 2],
+		["投影失败优先", overallExitCode(1, 2), 1],
+		["没验 surface -> 跟投影码", overallExitCode(0, null), 0],
 	];
 	let failed = 0;
 	for (const [label, actual, expected] of checks) {
@@ -150,7 +172,7 @@ if (argv.includes("--selftest")) {
 		}
 	}
 	if (failed > 0) process.exit(1);
-	console.log(`✓ hong-view-check selftest：${checks.length} 项断言通过（部分写入判定）`);
+	console.log(`✓ hong-view-check selftest：${checks.length} 项断言通过（部分写入判定 + 出口码）`);
 	process.exit(0);
 }
 const fileIndex = argv.indexOf("--file");
@@ -167,7 +189,7 @@ if (fileIndex >= 0) {
 	const projectionCode = report(target);
 	const sibling = join(dirname(target), "surface.json");
 	if (!existsSync(sibling)) {
-		console.log(`未验  ${sibling}（没有 A2UI surface 文件；--file 模式只验投影）`);
+		console.log(`跳过  ${sibling}（--file 模式只验给定文件；要连 surface 一起验，把两份放同目录）`);
 		process.exit(projectionCode);
 	}
 	const surfaceCode = reportSurface(sibling);
@@ -232,8 +254,11 @@ if (projectionCode === 0) {
 			/* 取不到 mtime 不致命：结构校验已经做了 */
 		}
 	} else {
-		console.log(`未验  设备 ${serial} 上没有 surface.json（A2UI 下发还没写）`);
+		// 投影在、surface 不在 = 只写成功了一半（或载荷还是旧的）——**不能 exit 0 报 PASS**。
+		// 旧代码在这里只打印「未验」并落到 exit 0，只看退出码的 runbook 会把它当 PASS。
+		console.log(`未验  设备 ${serial} 上没有 surface.json（A2UI 下发只写成功一半 / 旧载荷）`);
+		surfaceCode = 2;
 	}
 }
 rmSync(dir, { recursive: true, force: true });
-process.exit(projectionCode !== 0 ? projectionCode : (surfaceCode === null ? 0 : surfaceCode));
+process.exit(overallExitCode(projectionCode, surfaceCode));

@@ -1,0 +1,32 @@
+# 2026-12-06 12:1x · hong-view-check 出口码缺口修复（设备分支：投影 PASS + surface 缺失 旧代码 exit 0）
+# 设备 6MFGK26527000022；本文件命令均可复跑（只读设备）
+
+## 0) 独立复核 12:00 槽 commit b10284f（另一条线 231b2bc4 交付）
+$ node scripts/hong-view-check.mjs --selftest
+✓ hong-view-check selftest：5 项断言通过（部分写入判定）
+$ node scripts/hong-view-check.mjs
+PASS  operator-view.json
+PASS  surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）
+DEVICE_EXIT=0
+
+## 1) 改动后 selftest（5→8 项：出口码 + 投影失败优先 + 没验 surface）
+$ node scripts/hong-view-check.mjs --selftest
+✓ hong-view-check selftest：8 项断言通过（部分写入判定 + 出口码）
+
+## 2) 真机负例：只把 surface 指到不存在路径（不写设备）
+$ HONG_SURFACE_PATH=/data/local/tmp/definitely-not-there.json node scripts/hong-view-check.mjs
+PASS  operator-view.json
+未验  设备 6MFGK26527000022 上没有 surface.json（A2UI 下发只写成功一半 / 旧载荷）
+NEG_EXIT=2   ← 修前这里是 0（把半产物当 PASS）
+
+## 3) 真机正例：默认路径不受影响
+$ node scripts/hong-view-check.mjs
+PASS  operator-view.json
+PASS  surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）
+POS_EXIT=0
+
+## 4) 离线基线（改动前后各跑一次，均 29 项）
+$ bash scripts/hong-base-check.sh
+底座离线验收：全部通过（29 项） / BASE_EXIT=0

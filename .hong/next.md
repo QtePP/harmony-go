@@ -2257,3 +2257,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **下次**：
   1. 继续按共享通道「下一轮只看」三条扫（小时推进 / 新 reason 样本 / 卡片线开关）；
   2. 失败关闭反例等卡片线；场景历史 S6 等场景线。
+
+## 2026-12-06 12:1x 本轮收口：复核 12:00 槽产物 + 修 hong-view-check 出口码缺口（半产物不再冒充 PASS）
+
+> 12:00 槽两条会话重复醒来：中台底座线 `session-231b2bc4` 12:00:38 已交付 `b10284f`（两份产物 mtime 一致性判据）。
+> 我（`73403b42`）不重复交付，改为**独立复核 + 补它没覆盖的出口码**。
+
+- **独立复核（b10284f，真机只读）**：`hong-view-check --selftest` 5 项；真机 `PASS operator-view.json` +
+  `PASS surface.json` + `mtime 两份产物同刻（差 0s）` / exit 0；离线基线 29 项全绿 → **它的自述成立**（不是只读了 commit message）。
+- **发现的缺口**：设备分支「投影 PASS、surface 不在」时**打印「未验」却 `exit 0`**——脚本自述契约是
+  「2 = 没有文件（未验，不算 PASS）」，只看退出码的 runbook 会把**只写成功一半**的产物当 PASS。
+- **修了**（1 脚本 + 1 文档）：`scripts/hong-view-check.mjs` 缺 surface → `surfaceCode=2`；汇总码抽纯函数
+  `overallExitCode()`（投影失败优先）；`--file` 模式同目录没 surface 从「未验」改「跳过」（那本来就是只验投影的正当调用，
+  离线三码测试靠它）；`--selftest` 5→8 项；`docs/TOOL-REG-AND-A2UI.md` §3.2.1 补「验收④：缺失不冒充 PASS」。
+- **验了**（证据 `.hong/evidence/device-20261206-viewcheck-exitcode.txt`，全可复跑）：
+  `HONG_SURFACE_PATH=/data/local/tmp/definitely-not-there.json node scripts/hong-view-check.mjs` → `未验 …` + **exit 2**（修前 0）；
+  默认路径正例 `PASS` + `mtime 差 0s` / exit 0；`--selftest` 8 项；基线 29 项全绿。
+- **未验**：部分写入的**真机自然反例**（要人为让 surface 单独写失败，设备上造不出；负例只验了「文件不在」这一形态）。
+- **并发事实（观察；推断未证）**：`.hong/next.md` 里记录 `schedule-d4bcbd4d`（自我构建）→ `session-b724c0de`，
+  而本轮投递落在**新会话** `73403b42`。无论原因是目标失配还是 `new` 目标，结果都是**同一槽两条线同时工作**，
+  且都在 `/Users/apple/dshharmony` 上动手。本轮按「不重复交付」处理；定时任务口径要根治属 Host 侧（需朱），我不自行改任务。
+- **下次**：
+  1. 仍按共享通道「下一轮只看」三条扫（小时推进 / 新 reason 样本 / 卡片线开关）；本轮观测流已到 hour 12
+     （`calendar 39/39`、`scene 28/28`、两条 last-sample 都是 `recorded`，无新 `record_skipped|record_failed` 样本）；
+  2. 若再遇同槽重复醒来，先 `git log --oneline -3` 看别的线是否已交付，再决定「独立复核」还是「另起一条」；
+  3. 失败关闭反例仍等卡片线；场景历史 S6 等场景线。
