@@ -179,6 +179,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    两个 `last-sample` 都是 `bucket="2026-12-7T4", recorded:true`。⇒ **停了不是坏，是 Index 页面在后台**
    （`Index.ets:398 onPageShow→scheduleAdvice`；`:415 onPageHide→clearAdviceTimers`）。
    证据 `.hong/evidence/device-20261207-foreground-resume.txt`。
+   **「一次 aa start = 一拍」**（04:00 / 06:00 各验一次）：页面在后台时 interval **不跑**，`onPageShow` 是唯一可靠触发点；
+   实测 aa start 后 23–35 秒内产生 turn 并写一行观测（bucket 4、bucket 6 各一条，无重复）。
+   工具化：`hong-device-status` 在 `last-sample` 超过 2 小时没推进时会直接打印「可 aa start 拉前台——一次约带来一拍」。
+   证据 `.hong/evidence/device-20261207-aa-start-one-tick.txt`。
    **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
    首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；

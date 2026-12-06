@@ -2470,3 +2470,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **下次**：
   1. 若发现观测长时间不动 → **先 `aa start` 把 App 拉前台再看**，别先怀疑采样代码；
   2. 继续「下一轮只看」三条；有外部变化再动。
+
+## 2026-12-07 06:05 本轮收口：「一次 aa start = 一拍」实测两次 + 把它做进工具提示
+
+- **两次实测**（证据 `.hong/evidence/device-20261207-aa-start-one-tick.txt`）：
+  - 04:00：停 7h28m → `aa start` → **23 秒**后新 turn，观测 83→85 行，bucket `2026-12-7T4` recorded；
+    之后 04:32 及以后**没有 interval**（hour 5 无行）。
+  - 06:00：停 2h → `aa start` → **35 秒**内观测 85→**87 行**，bucket `2026-12-7T6` recorded。
+- **结论**：页面在后台时 `interval` 定时器**不跑**（setInterval 随页面/屏幕状态被挂起），`onPageShow` 是唯一可靠触发点；
+  所以 **一次 `aa start` ≈ 一拍**（一次 first advice → 一次 pre-step → 当前小时一行观测，不重复）。想持续采样需 App 常驻前台/亮屏。
+- **工具化**（1 脚本 + 2 文档，一条 commit）：`hong-device-status` 加了提示——`last-sample` 超过 **2 小时**没推进时，
+  直接打印「可 `aa start` 拉前台——一次约带来一拍」；`BASE-STATUS` 与 `BASE-SIGNALS` 同步这条操作口径。
+- **验了**：`node --check` OK；提示真机打印（`观测已 2 小时没推进…`）；两次 aa start 后的行数/bucket 变化（见上）；基线 29 项绿。
+- **未验**：失败关闭反例（等卡片线）；`record_failed` 真机自然样本；场景历史 S6。
+- **下次**：
+  1. 每轮开工先 `hong-device-status`：有停滞提示就 `aa start` 补一拍（别怀疑采样代码）；
+  2. 若哪天要「持续采样」，需另议（保持前台/亮屏或做真正的后台任务——都有成本，不单方面动）；
+  3. 继续「下一轮只看」。

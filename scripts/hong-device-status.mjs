@@ -207,6 +207,20 @@ function main(argv) {
 	const kinds = Object.entries(observations.kinds);
 	console.log(`观测流：${observations.rows} 行 · ${kinds.map(([kind, info]) => `${kind} ${info.rows}条/${info.buckets}桶${info.duplicates > 0 ? `（重复 ${info.duplicates}）` : ""}`).join(" · ") || "（无）"}`);
 	console.log(`last-sample（日历）：${lastSample || "（无）"}`);
+	// 2026-12-07 04:0x：观测停了 7h28m，根因是「advisory 前台专属」——App 页面在后台就没有 turn、没有采样。
+	// 与其让人怀疑采样代码，不如在这里直接给出下一步动作。
+	try {
+		const sampleTs = Date.parse(JSON.parse(lastSample).ts);
+		if (Number.isFinite(sampleTs)) {
+			const idleHours = Math.round(((Date.now() - sampleTs) / 3600000) * 10) / 10;
+			if (idleHours >= 2) {
+				console.log(`提示  观测已 ${idleHours} 小时没推进：advisory 是「前台专属」（Index.ets onPageShow 才排定时器）；`
+					+ `可 hdc shell "aa start -a EntryAbility -b com.qtepp.harmonygo" 把 App 拉前台——一次约带来一拍。`);
+			}
+		}
+	} catch {
+		/* last-sample 不是 JSON 就不提示 */
+	}
 	console.log(`last-sample（场景）：${lastSampleScene || "（无）"}`);
 	console.log(`卡片注册：${forms || "（无 forms.json）"} · 最后 push：${report.lastCardPushAge}`);
 	return 0;

@@ -38,6 +38,9 @@
 
 ## 3. 设备回来第一步（按序，缺一条不算）
 
+> **观测不推进时（2026-12-07 加）**：先 `hdc shell "aa start -a EntryAbility -b com.qtepp.harmonygo"` 拉前台，等 30 秒——
+> 一次 aa start ≈ 一拍（advisory 是前台专属，后台时 interval 不跑）；`hong-device-status` 已内置这条提示。
+
 > **第 0 步（2026-12-05 加）**：先跑 `node scripts/hong-device-status.mjs` —— 一条命令给出
 > 设备是否在线/锁屏、App 是否在跑、最近 turn 多久前、今天观测了几个小时桶、两个 `last-sample` 的 reason、
 > 卡片注册与最后推送。**别再用五六条手工命令拼状态**（2026-12-05 我就把「锁屏没人用」读成过「App 停了」）。
