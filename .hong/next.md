@@ -2418,3 +2418,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 明早看：观测桶是否推进到 21/22/23 或 00 后（若停，先查 App pid/锁屏）；
   2. 继续「下一轮只看」三条；
   3. 有外部变化再动，否则维持巡检。
+
+## 2026-12-07 00:05 本轮收口：发现「观测停在 hour 20」的上游原因——卡片 advisory 在 App 重启后 ~30 分钟就停了
+
+- **现场（证据 `.hong/evidence/device-20261207-advisory-stopped-after-restart.txt`）**：
+  - 20:02 `boot: ohos runtime mounted`（我 20:0x force-stop 后自动 `aa start` 的新进程）→ 20:02 `advice-model-run:first` → 20:32 `advice-model-run:interval`；
+  - **之后 3h28m 没有任何 `advice-model-run` / turn**（`context-ledger` 最后一轮 = 20:32:01）；
+  - 同期 `scene-collected`+`widget-pushed` 在 21:31、23:41 仍出现，卡片 push 正常 ⇒ **不是进程死了**；
+  - 重启前 17:02/17:32/…/20:32 **严格 30 分钟一次** ⇒ 重启后跑两次就停是**异常**。
+- **连带影响（本线）**：advisory 停 → 无 turn → 无 pre-step → **采样停**（观测 83 行停在 hour 20，两个 last-sample 都 = `2026-12-6T20`）。
+  所以「观测不动」的根因可能在**上游 turn 调度**，不是我的采样代码（本轮没改代码）。
+- **处置**：① 已把缺陷 + 复现步骤 + 三条初步假设 append 到共享 `brain/prefrontal/next.md`（交卡片线，只报不修）；
+  ② 本线不碰别人代码；③ 下一轮看它是否自己恢复（恢复=偶发；持续=等卡片线）。
+- **未验**：原因（假设未验证）；失败关闭反例；`record_failed` 样本；场景历史 S6。
+- **下次**：
+  1. 先看 `advice-model-run` 是否恢复（`grep -a advice dsh-home/diag/chain.jsonl | tail -3`）；
+  2. 若持续停 → 不重复报告，等卡片线；本线改为只看 A2UI/投影侧（不依赖 turn）；
+  3. 若恢复 → 观测桶应自动补上当前小时（同 kind 同小时一条）。
