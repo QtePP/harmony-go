@@ -2238,3 +2238,22 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 继续按共享通道「下一轮只看」三条扫（小时推进 / 新 reason 样本 / 卡片线开关）；
   2. 若卡片线落地开关 → 按 `docs/FAIL-CLOSED-PROBE.md` §3 三条命令验收；
   3. 场景线若改去重/滚动 → 复跑 S6 对比。
+
+## 2026-12-06 12:10 本轮收口：给「两份产物」加一致性判据（部分写入可判）
+
+> `operator-view.json` 与 `surface.json` 由**同一次 `writeSnapshot()`** 写出 → 设备上 mtime 应相等。
+> 之前只验「各自结构对不对」，没验「是不是同一次写的」——若投影写成功、surface 写失败，两份都会「各自合法」但内容不同步。
+
+- **做了**（3 文件，一条 commit）：
+  ① `scripts/hong-view-check.mjs`：设备分支加 `stat -c %Y` 比较两份 mtime，**差 >2s → `FAIL`（部分写入）**；
+     抽出纯函数 `partialWrite(a,b,tolerance)`；加 `--selftest`（5 项：同刻/1s 差通过、3s 差失败、delta 报数、mtime 缺失不判）。
+  ② `scripts/hong-base-check.sh` 4 段加 `hong-view-check --selftest`（**28→29 项**）；
+  ③ `docs/TOOL-REG-AND-A2UI.md` §3.2.1 补「验收③：一致性」，`docs/BASE-STATUS.md` A2UI 行补。
+- **验了**（命令 + 输出）：
+  `node scripts/hong-view-check.mjs --selftest` → **5 项断言通过**；
+  真机 → `PASS operator-view.json` + `PASS surface.json` + **`mtime 两份产物同刻（差 0s）`** / exit 0；
+  基线 **29 项全绿**。
+- **未验**：部分写入的真机反例（要人为制造一半失败，设备上做不了；纯函数断言已锁判据）。
+- **下次**：
+  1. 继续按共享通道「下一轮只看」三条扫（小时推进 / 新 reason 样本 / 卡片线开关）；
+  2. 失败关闭反例等卡片线；场景历史 S6 等场景线。

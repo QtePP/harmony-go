@@ -61,6 +61,11 @@ if node scripts/hong-surface-render.mjs --selftest >/dev/null 2>&1; then
 else
 	no "hong-surface-render --selftest"
 fi
+if node scripts/hong-view-check.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-view-check --selftest（部分写入判定：两份产物 mtime 差 ≤2s）"
+else
+	no "hong-view-check --selftest"
+fi
 if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
 	ok "hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）"
 else

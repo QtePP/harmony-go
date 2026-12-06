@@ -39,6 +39,19 @@ const DEVICE_SURFACE = `${DEVICE_DIR}/surface.json`;
 const OPERATOR = "formkit.card";
 
 /**
+ * 判定「两份产物是不是同一次写出」（2026-12-06 12:0x 加）。
+ * @param {number} projectionMtime - operator-view.json 的秒级 mtime。
+ * @param {number} surfaceMtime - surface.json 的秒级 mtime。
+ * @param {number} [toleranceSeconds] - 允许的偏差（默认 2 秒）。
+ * @returns {{ok: boolean, delta: number}} ok=false 表示只写成功了一半。
+ */
+export function partialWrite(projectionMtime, surfaceMtime, toleranceSeconds = 2) {
+	if (!Number.isFinite(projectionMtime) || !Number.isFinite(surfaceMtime)) return { ok: true, delta: 0 };
+	const delta = Math.abs(Math.round(projectionMtime) - Math.round(surfaceMtime));
+	return { ok: delta <= toleranceSeconds, delta };
+}
+
+/**
  * 校验一份投影。
  * @param {unknown} parsed - JSON.parse 的结果。
  * @returns {{ok: boolean, reasons: string[]}} 判定与原因。
@@ -121,6 +134,25 @@ function report(path) {
 }
 
 const argv = process.argv.slice(2);
+if (argv.includes("--selftest")) {
+	const checks = [
+		["same second", partialWrite(100, 100).ok, true],
+		["1s apart", partialWrite(100, 101).ok, true],
+		["3s apart -> partial write", partialWrite(100, 103).ok, false],
+		["delta reported", partialWrite(100, 103).delta, 3],
+		["missing mtime -> not judged", partialWrite(Number.NaN, 100).ok, true],
+	];
+	let failed = 0;
+	for (const [label, actual, expected] of checks) {
+		if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+			console.log(`✗ ${label}: ${JSON.stringify(actual)} ≠ ${JSON.stringify(expected)}`);
+			failed += 1;
+		}
+	}
+	if (failed > 0) process.exit(1);
+	console.log(`✓ hong-view-check selftest：${checks.length} 项断言通过（部分写入判定）`);
+	process.exit(0);
+}
 const fileIndex = argv.indexOf("--file");
 if (fileIndex >= 0) {
 	const target = argv[fileIndex + 1];
@@ -141,6 +173,8 @@ if (fileIndex >= 0) {
 	const surfaceCode = reportSurface(sibling);
 	process.exit(projectionCode !== 0 ? projectionCode : surfaceCode);
 }
+
+const hdc = (serial, args) => execFileSync(HDC, ["-t", serial, ...args], { encoding: "utf8", timeout: 60000 });
 
 const serial = deviceSerial();
 if (serial.length === 0) {
@@ -177,6 +211,26 @@ if (projectionCode === 0) {
 	}
 	if (existsSync(localSurface) && statSync(localSurface).size > 0) {
 		surfaceCode = reportSurface(localSurface);
+		// 2026-12-06 12:0x：两份文件由**同一个 writeSnapshot()** 一次写出，设备上 mtime 应当相等。
+		// 差 >2s 说明只写成功了一半（例如投影写成功、surface 写失败）——那是部分写入，必须报出来。
+		try {
+			const stamps = hdc(serial, ["shell", `stat -c '%n %Y' ${DEVICE_VIEW} ${DEVICE_SURFACE}`])
+				.split("\n")
+				.map((line) => line.trim())
+				.filter((line) => line.length > 0)
+				.map((line) => Number(line.split(/\s+/).pop()));
+			if (stamps.length === 2 && stamps.every((value) => Number.isFinite(value))) {
+				const verdict = partialWrite(stamps[0], stamps[1]);
+				if (!verdict.ok) {
+					console.log(`FAIL  两份产物的 mtime 相差 ${verdict.delta}s（operator-view 与 surface 应由同一次 writeSnapshot 写出）`);
+					surfaceCode = 1;
+				} else {
+					console.log(`mtime  两份产物同刻（差 ${verdict.delta}s）`);
+				}
+			}
+		} catch {
+			/* 取不到 mtime 不致命：结构校验已经做了 */
+		}
 	} else {
 		console.log(`未验  设备 ${serial} 上没有 surface.json（A2UI 下发还没写）`);
 	}

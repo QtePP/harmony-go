@@ -207,6 +207,9 @@ surface 走 `validateMessage()` + `dataModel` 键 ⊆ 白名单；真机 2026-12
 真机 2026-12-05 23:5x 输出：
 `Column#root / Text#memoryCount { text=2 } / Text#name { text="陈景翀" }` → **PASS**。
 它不画界面（渲染器仍未做），只证明「这份 JSON 是可渲染的」，把「文件在就算通了」变成一条可复跑判据。
+验收③（一致性，2026-12-06 12:0x 加）：`hong-view-check` 设备分支还会 `stat -c %Y` 比较两份产物 mtime——
+它们由**同一个 `writeSnapshot()`** 一次写出，**差 >2s 即判部分写入（FAIL）**。真机 12:00 两份同刻（差 0s）；
+纯函数 `partialWrite()` + `--selftest` 5 项断言锁住判定（等刻/1s 差 → 通过；3s 差 → 失败）。
 
 ### 3.1.1 工具命名的硬约束（2026-12-03 真机回归）
 
