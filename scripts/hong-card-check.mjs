@@ -363,7 +363,7 @@ function main(argv) {
 	let previousOverride = null;
 	const done = (code) => {
 		// 2026-12-05 20:0x：我们杀了 App 就得把它还回去——验收不该改变用户设备状态。
-		if (appWasRunning && (argv.includes("--force-stop") || noNav)) {
+		if (appWasRunning && argv.includes("--force-stop")) {
 			try {
 				hdc(serial, ["shell", "aa start -a EntryAbility -b com.qtepp.harmonygo >/dev/null 2>&1"]);
 				console.log("已重新打开 App（验收前它本来在跑）");
@@ -429,7 +429,7 @@ function main(argv) {
 			return false;
 		}
 	})();
-	if (argv.includes("--force-stop") || (noNav && appForeground)) {
+	if (argv.includes("--force-stop")) {
 		try {
 			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
 			execFileSync("sleep", ["2"], { timeout: 10000 });
@@ -437,10 +437,12 @@ function main(argv) {
 		} catch {
 			/* 失败就照常试 */
 		}
-	} else if (noNav) {
-		console.log("App 不在前台，跳过 force-stop（不动用户正在用的 App）");
 	}
-	const paths = noNav ? [{ label: "当前桌面页(不翻页)", actions: ["home"] }] : PATHS;
+	if (noNav) {
+		console.log("--no-nav：不 force-stop、不按 Home、不翻页——只截当前屏（与 real-device-verify 同姿势）");
+		if (appForeground) console.log("注意：App 窗口在前台，OCR 可能混入 App 内容，结果需人工分辨");
+	}
+	const paths = noNav ? [{ label: "当前屏(什么都不动)", actions: [] }] : PATHS;
 	for (let attempt = 0; attempt < paths.length; attempt += 1) {
 		const path = paths[attempt];
 		try {
