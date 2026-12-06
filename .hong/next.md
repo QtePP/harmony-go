@@ -2435,3 +2435,21 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 先看 `advice-model-run` 是否恢复（`grep -a advice dsh-home/diag/chain.jsonl | tail -3`）；
   2. 若持续停 → 不重复报告，等卡片线；本线改为只看 A2UI/投影侧（不依赖 turn）；
   3. 若恢复 → 观测桶应自动补上当前小时（同 kind 同小时一条）。
+
+## 2026-12-07 02:05 本轮收口：**更正昨晚那条**——advisory 停止不是缺陷，是「前台专属」设计
+
+- **读代码找到真相**（只读，未改）：
+  - `entry/src/main/ets/pages/Index.ets:398 onPageShow() → scheduleAdvice()`；
+    `:415 onPageHide() → clearAdviceTimers()`；`:431 aboutToDisappear() → clearAdviceTimers()`；
+  - `:535` 注释原文「**前台**定时生成模型建议：打开后 12s 先来一条，之后每 N 分钟一条」；`CardAdvisor.ets:106` 间隔 30 分钟。
+- **结论**：advisory 只在 **App 的 Index 页面在前台**时跑；页面被 Home/切走/窗口关掉 → timers 被 clear，直到下次 `onPageShow`。
+  昨晚 20:02 重启后 first(20:02)/interval(20:32) 各一次，之后被我的后台化操作（Home/force-stop）切走 → 停。
+  **不是缺陷，是设计**；00:05 报的「异常」作废（证据 `.hong/evidence/device-20261207-advisory-correction.txt`）。
+- **对底座线的真实含义（重要）**：观测采样 → turn → advisory → **依赖 App 页面在前台**。
+  设备放着没人动、App 被切后台时，观测**自然**不推进——这不是采样机制坏，也不是抽样丢了。
+  想恢复：把 App 拉到前台，等下一轮 interval（≤30 分钟）。
+- **处置**：① 已把更正 append 到共享 `brain/prefrontal/next.md`（避免卡片线白查）；② 本线不改别人代码。
+- **未验**：失败关闭反例；`record_failed` 样本；场景历史 S6。
+- **下次**：
+  1. 若要观测继续推进：把 App 拉到前台后看 `context-ledger` 是否恢复 30 分钟节拍；
+  2. 继续「下一轮只看」；别再把我自己的 Home/force-stop 操作当成「机制故障」。
