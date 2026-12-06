@@ -125,8 +125,9 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 - 命令：`node scripts/hong-card-check.mjs --no-nav` —— **什么都不动**：不 force-stop、不按 Home、不翻页，只截当前屏
   （2026-12-06 21:0x 修正：之前 `--no-nav` 也会先 force-stop + Home，**把用户停着的那一屏翻走**，于是永远「找不到」；
   同刻另一条线的 `real-device-verify` PASS 反证了卡片一直在渲染）。
-  真机 21:0x 一次命中：`找到 路径「当前屏(什么都不动)」+OCR · 记住2件事 / 内容更新于 20:32 / 过去1小时：一直待着，` →
-  **PASS 非白名单 0 命中**（exit 0）。证据 `.hong/evidence/device-20261206-card-pass-21.txt`。
+  真机 **两次连续 PASS**（证据 `.hong/evidence/device-20261206-card-pass-{21,22}.txt`）：
+  21:0x → 「记住2件事 / 内容更新于 20:32 / 过去1小时：一直待着，」；22:0x（DIM）→「记住2件事 /「你记得我什么？」/ 内容更新于 21:31」；
+  两次都 **PASS 非白名单 0 命中**（exit 0）。**内容更新于时间在走**（20:32 → 21:31），说明卡片在实时更新、不是静态残留。
   App 窗口在前台时脚本会提示「OCR 可能混入 App 内容」。
   找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
   判定：**找到且非白名单 0 命中 = PASS；找不到 = 未验 exit 2**（注册表 forms=2 说明卡片还注册着）。
