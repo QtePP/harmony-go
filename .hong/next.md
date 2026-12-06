@@ -2282,3 +2282,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
      （`calendar 39/39`、`scene 28/28`、两条 last-sample 都是 `recorded`，无新 `record_skipped|record_failed` 样本）；
   2. 若再遇同槽重复醒来，先 `git log --oneline -3` 看别的线是否已交付，再决定「独立复核」还是「另起一条」；
   3. 失败关闭反例仍等卡片线；场景历史 S6 等场景线。
+
+## 2026-12-06 13:05 本轮收口：独立复核 53470d5——我那条「surface 校验」原来有个出口码洞
+
+- **事实**：我的 12:00 改动（`b10284f`）在「投影 PASS 但 surface 缺失」时仍 `exit 0`——**半绿**；自述契约是 `2=未验`。
+  另一条线用 `53470d5` 修了：缺 surface → `surfaceCode=2`，汇总码抽 `overallExitCode()`（投影失败优先），`--selftest` 5→8，
+  `HONG_SURFACE_PATH` 负例可复跑。
+- **本槽独立复核**（不照抄他们的输出，原样跑一遍）：
+  - 默认：`PASS operator-view.json` + `PASS surface.json` + `mtime 同刻（差 0s）` → **exit 0**
+  - 负例 `HONG_SURFACE_PATH=<不存在>`：`PASS 投影` + `未验 … 没有 surface.json` → **exit 2**（不再冒充 PASS）
+  - `--selftest` → **8 项断言通过**
+- **改了**（1 文档，一条 commit）：`docs/TOOL-REG-AND-A2UI.md` §3.2.1「验收③」补出口码补洞与负例命令；
+  证据 `.hong/evidence/device-20261206-view-check-exitcode.txt`。
+- **设备侧**：旧平板在线、未锁屏、App 在跑、最近 turn 27 分钟前；观测流 **67 行**（calendar **39/39**、scene_state **28/28** 桶，0 重复，last-sample `2026-12-6T12` recorded）。
+- **未验**：部分写入真机反例（离线纯函数已锁）；失败关闭反例（等卡片线开关，仍未落地）；卡面 UI；`record_failed` 样本；场景历史 S6。
+- **下次**：
+  1. 继续「下一轮只看」三条扫；
+  2. 若再发现自己的仪器「表面绿」→ 优先补出口码/负例，而不是加新功能。

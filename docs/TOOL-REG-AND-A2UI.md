@@ -210,6 +210,10 @@ surface 走 `validateMessage()` + `dataModel` 键 ⊆ 白名单；真机 2026-12
 验收③（一致性，2026-12-06 12:0x 加）：`hong-view-check` 设备分支还会 `stat -c %Y` 比较两份产物 mtime——
 它们由**同一个 `writeSnapshot()`** 一次写出，**差 >2s 即判部分写入（FAIL）**。真机 12:00 两份同刻（差 0s）；
 纯函数 `partialWrite()` + `--selftest` 5 项断言锁住判定（等刻/1s 差 → 通过；3s 差 → 失败）。
+**出口码补洞（53470d5，另一条线）**：我最初那版「投影 PASS + surface 缺失」会 `exit 0`——表面绿，实际 surface 未验。
+现在缺 surface → `surfaceCode=2`，汇总码走纯函数 `overallExitCode()`（投影失败优先），`--selftest` 8 项；
+负例可复跑：`HONG_SURFACE_PATH=<不存在路径> node scripts/hong-view-check.mjs` → **exit 2**。
+2026-12-06 13:0x 独立复核过（默认路径 exit 0 且差 0s；负例 exit 2）。证据 `.hong/evidence/device-20261206-view-check-exitcode.txt`。
 验收④（缺失不冒充 PASS，2026-12-06 12:1x 加）：投影 PASS、**surface 不在** 时，旧代码打印「未验」却 `exit 0`——
 只看退出码的 runbook 会把**只写成功一半**的产物当 PASS，违背脚本自述契约「2 = 没有文件（未验，不算 PASS）」。
 现在设备分支缺 surface → **exit 2**；汇总码抽成纯函数 `overallExitCode()`（投影失败优先），selftest 5→8 项。
