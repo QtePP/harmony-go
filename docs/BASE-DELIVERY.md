@@ -9,7 +9,7 @@
 | 架构段 | 交付物 | 真机证据 |
 |---|---|---|
 | 统一底座（一份画像） | `ontology.db`（facts）+ 投影写入端 `ontology/operator-view.json` | `facts=2`（`name=陈景翀`、`allergy=花生`）；投影 `{memoryCount:2, name:陈景翀}`；`hong-view-check` PASS |
-| 统一底座（时空连续行为） | 场景快照 → 有界观测 `scene_state`（5 个 kind 之一）+ `behavior/events.jsonl` | 观测 **79 行**（`calendar_day_count` 45/45 桶、`scene_state` 34/34 桶、**0 重复**）、跨日换日正确、reason 词表含 `record_skipped`/`record_failed` |
+| 统一底座（时空连续行为） | 场景快照 → 有界观测 `scene_state`（5 个 kind 之一）+ `behavior/events.jsonl` | 观测 **113 行**（`calendar_day_count` 62/62 桶、`scene_state` 51/51 桶、**0 重复**）；跨日换日两次实测正确（12-06→07、12-07→08）；reason 词表含 `record_skipped`/`record_failed`。**注意**：采样率取决于 App 是否在前台（今天 12-08 凌晨覆盖 2/24），不是 24h 连续 |
 | 受限视图 | `lib/view.js operatorView()`（白名单在代码、不可配置）+ `verifyProjection()` | 卡面（OCR）`花生/过敏/allergy/王芳/relation/中文/简洁` **全 0 命中**；19:01 卡面 PASS |
 | 工具注册 | `boot-report tools(40)` 含 `calendar_today`（只出 count/busyHour/unreadable，永不返标题） | 云轮次成功（`context-ledger` 有 `p=deepseek-official/m=deepseek-flash/ctx=12038/tools=9250`，无 `Invalid tools[0].name`） |
 | A2UI（下发侧） | `ontology/surface.json`（`createSurface`，dataModel 只装白名单）+ 参考渲染器 | 结构 PASS（`validateMessage`）+ 可渲染 PASS（`@path` 解出 `Text#memoryCount=2 / Text#name=陈景翀`）+ 两份 mtime 同刻（差 0s） |
