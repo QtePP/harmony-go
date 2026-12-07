@@ -22,6 +22,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chooseDevice, resolveDevice } from "./lib/hong-device.mjs";
+import { parsePowerState } from "./hong-card-check.mjs";
 
 const HDC = "/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc";
 const FILES = "/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files";
@@ -240,7 +241,16 @@ function main(argv) {
 		return 0;
 	}
 	console.log(`设备：${serial} · ${dateLine}`);
-	console.log(`锁屏：${locked === null ? "未知" : locked ? "是（1）" : "否（0）"} · App：${pid ? `在跑 pid=${pid}` : "未在跑"}`);
+	// 2026-12-08 06:1x：屏幕状态是「采样为什么停/为什么连续」的关键协变量——
+	// 之前只有零散点（22:00 DIM），判不了「新进程更持久」还是「没人碰设备」。现在每轮都记。
+	let screenState = "";
+	try {
+		screenState = parsePowerState(hdc(serial, ["shell", "hidumper -s PowerManagerService -a -s"])).state ?? "";
+	} catch {
+		screenState = "";
+	}
+	console.log(`锁屏：${locked === null ? "未知" : locked ? "是（1）" : "否（0）"} · App：${pid ? `在跑 pid=${pid}` : "未在跑"}`
+		+ ` · 屏幕：${screenState || "读不到"}`);
 	console.log(`最近一轮 turn：${report.lastTurnAge}`);
 	const kinds = Object.entries(observations.kinds);
 	console.log(`观测流：${observations.rows} 行 · ${kinds.map(([kind, info]) => `${kind} ${info.rows}条/${info.buckets}桶${info.duplicates > 0 ? `（重复 ${info.duplicates}）` : ""}`).join(" · ") || "（无）"}`);
