@@ -2711,3 +2711,15 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   判别实验（未做）：固定「没人碰」条件，A 不重启 vs B 重启，各记录 2 小时 interval 次数 + 每 10 分钟屏幕状态；差异 ≤1 → 假设不成立。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；interval 持久性真因。
 - **下次**：巡检继续记录覆盖；若今天白天也保持连续，可把「补拍优先用 force-stop+start」写进巡检口径。
+
+## 2026-12-08 06:10 本轮收口：撤回过度归因 + 给「连续段」判别加协变量（屏幕状态）
+
+- **被指出**：我把 12-08 凌晨 6 小时连续归因成「新进程 interval 更持久」；但按我 12-07 自己的记录（后台/熄屏时 setInterval 被挂起、onPageShow 才是可靠触发），
+  同样能解释成「这 6 小时没人碰设备、页面一直在前台」。**我手上的证据没有任何一行能分开这两个解释**——夜间没有屏幕状态采样、没有 onPageHide 日志。
+  → 已在证据文件与 next.md 撤回该假设（commit `37c2d45`）。
+- **加了协变量**：`hong-device-status` 每轮打印**屏幕状态**（DIM/AWAKE/SLEEP），复用 card-check 的 `parsePowerState`；
+  真机输出 `锁屏：否 · App：在跑 pid=23816 · 屏幕：DIM`（首版 import 漏加，未定义被 catch 吞成「读不到」，已修）。
+  证据 `.hong/evidence/device-20261208-screen-covariate.txt`。
+- **判别实验设计**（待做）：固定「没人碰」条件，A 不重启 vs B 重启，各记录 2 小时 interval 次数 + 每 10 分钟屏幕状态；差异 ≤1 → 假设不成立。
+- **未验**：判别实验；失败关闭反例；`record_failed` 真机样本；场景历史 S6。
+- **下次**：每轮巡检记录（时间/屏幕/最近 turn/last-sample bucket），累积判别数据；不急着下归因。

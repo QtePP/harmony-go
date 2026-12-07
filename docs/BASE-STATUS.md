@@ -89,7 +89,8 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   别在锁屏时跑 `--force-stop` 路径（`--no-nav` 同样会 force-stop）。
 - **锁屏时别硬试 `aa start`**：会稳定报 `10106102`（见上）；`hong-device-status` 会先打印「锁屏：是」，
   此时只记录、等解锁——解锁后一次 `aa start` 即可补一拍（2026-12-07 多次验证）。
-- **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/App pid/最近 turn/观测桶/last-sample/卡片 push；
+- **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/**屏幕状态 DIM-AWAKE-SLEEP**/App pid/最近 turn/观测桶/last-sample/卡片 push；
+  屏幕状态是 2026-12-08 06:1x 加的协变量：判断「采样为什么停/为什么连续」时先看它是否与停止时刻对齐；
   加 `--hours` 看**今日小时覆盖**「已覆盖 7/24 → [4,6,7,8,9,12,13]」，2026-12-07 加），
   已并入 `bash scripts/hong-base-check.sh` 的「3c. 设备快照（只报告，不计入通过项）」。
 - **多台设备同时连着时，选「装了 HarmonyGo 的那台」**（2026-12-05 18:0x 实测）：`hdc list targets` 同时列出
