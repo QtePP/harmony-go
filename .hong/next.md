@@ -37,7 +37,7 @@
 
 ## 底座调研（2026-12-01 11:20 · 「fact 从哪来」· 本轮一条 fact 没写）
 
-> **现场读被挡**：设备 `hdc list targets` = `6MFGK26527000022`，但 11-30 夜里重启后停在**密码锁屏**
+> **现场读被挡**：设备 `hdc list targets` = `<serial>`，但 11-30 夜里重启后停在**密码锁屏**
 > （`uitest dumpLayout` 有 `ScreenLockRootComponent` / `text:"重启后需要输入密码"` / `numKeyBoard`；
 > `aa start` 报 `10106102 ... screen is locked`）。`hdc file recv .../ontology/snapshot.json` →
 > `[Fail]... no such file or directory` 是 **CE 存储未解锁，不是文件没了**。
@@ -93,7 +93,7 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
 
 ## 2026-12-01 12:15 本轮收口：受限视图 v0（B 线；本轮没有真机动作）
 
-> 为什么做 B 不做 A：A 被两道门挡住——设备 `6MFGK26527000022` 仍停在重启后的密码锁屏
+> 为什么做 B 不做 A：A 被两道门挡住——设备 `<serial>` 仍停在重启后的密码锁屏
 > （`uitest dumpLayout` 有 `ScreenLockRootComponent`；`hdc shell ls /data/app/el2/100/base/` → No such file or directory，
 > CE 未解锁；`hdc shell date` 可用只是 shell 通），且改 ontology 抽取面要重建 `dsh-payload.zip`（红线：不动）。
 > **不编 fact，不假 PASS。** 本轮 C 也没碰。
@@ -272,7 +272,7 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
    它只影响 push 行的 `forms` 字段，不影响两个指标，所以我没动。
 6. ~~本轮 3 个文件未提交~~ → **已于 23:27 入库 `965b8e0`**（逐文件 `git commit -o`，未 `add -A`）；
    本轮验收 PASS 后才 commit，commit message 与真机读数一致。`.hong/` 笔记与 evidence 仍不提交（原规矩）。
-7. **平板现在停在「重启后需要输入密码」的锁屏**（`6MFGK26527000022`，11-30 夜里重启过）。
+7. **平板现在停在「重启后需要输入密码」的锁屏**（`<serial>`，11-30 夜里重启过）。
    没有密码我不解锁、也不试猜。**你输一次密码解锁**，我就能 `node scripts/hong-backup.mjs` 拉 12-01 的 ontology
    并复验「是不是仍 1 条」；不解锁时本轮只能查到 11-30 00:08 的备份（见上面「底座调研」）。
 8. ~~行为特征放哪~~ → **已自决（2026-12-02 18:15，不再是阻塞项）：选 B**（独立 `behavior/events.jsonl`，不进 prompt）。
@@ -282,7 +282,7 @@ auto-capture 扩面**代码已改**（`communication_style`/`nickname`/`timezone
 9. ~~被动观测的触发方式~~ → **已自决：事件驱动为主**（现有 `sys_triggers`）+ App 启动/回前台采样一次（已有 `DEVICE-STATE.md` 模式）。
    **不做常驻监听**（`OS-INTEGRATION.md:112` 的耗电+隐私红线，这条仍按红线执行）。
 10. ~~第一个观测 kind 选谁~~ → **已自决：`calendar_day_count`**（只出计数、已脱敏、数据现成；与第一个工具 `calendar.today` 同一脱敏口径）。
-11. **deploy 前要你拍板的一件事（2026-12-03 12:05 新增）**：设备回来了（`6MFGK26527000022`，已解锁），
+11. **deploy 前要你拍板的一件事（2026-12-03 12:05 新增）**：设备回来了（`<serial>`，已解锁），
     但设备上的 payload 还是 **11-28 19:14 的旧 zip**（`dsh-payload.zip` 是 gitignored 构建产物）。
     要让受限视图/observe/采样/calendar.today 真机生效，必须 `node scripts/assemble-payload.mjs --skip-install` 重打 zip
     （Kernel 11-30 也遇到过同一口径问题，当时写「按正常构建步骤理解，若不符就停」）。
@@ -398,7 +398,7 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
 
 ## 2026-12-01 20:05 本轮收口：C 线调研（工具注册 / A2UI / Scenario Fusion Kit）· 没有真机动作
 
-> 为什么做 C 不做 A/B：A 的真机三档必须有设备（20:00 `hdc list targets` = `[Empty]`，平板 6MFGK26527000022 不在线）；
+> 为什么做 C 不做 A/B：A 的真机三档必须有设备（20:00 `hdc list targets` = `[Empty]`，平板 <serial> 不在线）；
 > B 的执行点（`operator-view.json` / `lib/view.js`）属载荷重建且要和发布线对齐。C 是纯离线、可完整验收的一件，本轮收口。
 
 - **做了**：新建 `docs/TOOL-REG-AND-A2UI.md` v0——本地 SDK 反查（`.d.ts` 原文）＋公开资料，回答「官方有没有现成的」：
@@ -414,7 +414,7 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
   ③ `grep -ril a2ui .../hms/ets .../openharmony/ets --include="*.d.ts" --include="*.d.ets" | grep -vE "build-tools|device-define" | wc -l` → **0**（华为无官方 A2UI）；
   ④ `grep -n "export function createA2AServer"` → `460:`；`grep -n "agentId: string\|isAgentSupport"` → `40/277`。
   **未验**：真机 0 行（设备不在线）；§3 建议是设计意图，代码未实现。
-- **下次**：① 设备回来先跑 A 的真机三档（`node scripts/hong-backup.mjs` → 抽到/被忽略/被接受）；**Mate 90（9CY0226920012881）不能直接 deploy**
+- **下次**：① 设备回来先跑 A 的真机三档（`node scripts/hong-backup.mjs` → 抽到/被忽略/被接受）；**Mate 90（<serial>）不能直接 deploy**
   （v2 旧库、snapshot facts=3、`fact` 无 `status` 列，v2→v3 硬断点会重建库），要动先问陈景翀；
   ② B 的代码执行点（`lib/view.js` `operatorView()` + 单测，`WidgetState.ets:247` 改读投影）→ 离线可做；
   ③ 待陈景翀拍板：是否引入 AGenUI、A2UI 跟 v1.0 还是 v0.9、第一个注册的工具选谁。
@@ -440,7 +440,7 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
      `dsh-home/ontology/operator-view.json`（路径更正：与 snapshot.json 同目录；Kernel `9d10585`）；`WidgetState.ets:245-261` 改读该文件的 `memoryCount`。
   3. 改 `host/` 后要同步 staging 再跑门（否则假绿）：`node scripts/assemble-payload.mjs --skip-install --skip-pack`；
      然后 `bash scripts/test.sh arkts` → `bash scripts/deploy.sh <serial>` → `uitest dumpLayout` grep 非白名单字段应 0 命中。
-  4. **Mate 90（9CY0226920012881）不能直接 deploy**：v2 旧库、snapshot facts=3、`fact` 无 `status` 列，v2→v3 硬断点会重建库，要动先问陈景翀。
+  4. **Mate 90（<serial>）不能直接 deploy**：v2 旧库、snapshot facts=3、`fact` 无 `status` 列，v2→v3 硬断点会重建库，要动先问陈景翀。
   5. 待陈景翀拍板：AGenUI 是否引入 / A2UI 跟 v1.0 还是 v0.9 / 第一个注册的工具选谁。
 
 ## 2026-12-01 21:03 本轮认领（session 69d26054）
@@ -467,7 +467,7 @@ P=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget
 - **未验（诚实）**：真机 `uitest dumpLayout` grep 日程标题 0 命中——设备离线，**未跑**。
   也**未入库**（纪律：真机 PASS 后才 commit）→ 3 个 `M` + 1 个 `??` 留在工作区可回滚。
 - **下次**：解锁后顺序——① `node scripts/hong-backup.mjs` 复核 fact 数（A 线真机三档前置）；
-  ② `bash scripts/deploy.sh 6MFGK26527000022` 装本轮卡片隐私改动 → `uitest dumpLayout` grep 标题应为 **0 命中**，
+  ② `bash scripts/deploy.sh <serial>` 装本轮卡片隐私改动 → `uitest dumpLayout` grep 标题应为 **0 命中**，
   正例（有日程日子卡片仍显示 `今天 N 个`）+ 反例（造一条含标题的日程，卡面不出现标题）→ 才算 PASS 可 commit；
   ③ 再推 B 的「卡片接线」(`operator-view.json` 投影，属载荷重建，需和发布线对齐)。
 - **待陈景翀拍板**：卡面要不要保留「几点」/要不要脱敏标题（`去…(4字)`）/要不要用户开关（选项 3 要 UI + 持久化）；
@@ -571,7 +571,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   2. staging 同步 → `node scripts/assemble-payload.mjs --skip-install --skip-pack`；`bash scripts/test.sh arkts`；
      `bash scripts/deploy.sh <serial>`；`uitest dumpLayout` 里 grep 非白名单字段应 0 命中。
   3. 反例：把 `operator-view.json` 的 `memoryCount` 改 999 → 卡片数字跟变（证明真读它）→ 改回。
-  4. Mate 90（`9CY0226920012881`）旧库 v2 不能直接 deploy（v2→v3 重建库会清 3 条 demo fact），要动先问陈景翀。
+  4. Mate 90（`<serial>`）旧库 v2 不能直接 deploy（v2→v3 重建库会清 3 条 demo fact），要动先问陈景翀。
 
 ## 2026-12-02 00:10 本轮收口：投影端到端单测——抓到一个「绿但空」的真 bug
 
@@ -1097,7 +1097,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 
 ## 2026-12-03 12:05 本轮收口：设备回来了——真实数据核验 + 抓到一个设备分支 bug（deploy 待口径）
 
-> 设备 `6MFGK26527000022` 12:00 重新上线且**已解锁**（`ScreenLockRootComponent`=0）。本槽只做**只读**核验，没 deploy。
+> 设备 `<serial>` 12:00 重新上线且**已解锁**（`ScreenLockRootComponent`=0）。本槽只做**只读**核验，没 deploy。
 
 - **做了**：
   ① 修 `scripts/hong-view-check.mjs` 的**设备分支真 bug**（首次真跑暴露）：`hdc file recv` 目标不存在时
@@ -1122,7 +1122,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 
 ## 2026-12-03 12:00 本轮收口：设备回来（离线约 50h 后首见）+ 部署前基线证据 · 没有部署
 
-> 设备 12:00 `hdc list targets` = `6MFGK26527000022`（在线）。**本轮不部署**：12:00 两个鸿定时任务同时唤醒
+> 设备 12:00 `hdc list targets` = `<serial>`（在线）。**本轮不部署**：12:00 两个鸿定时任务同时唤醒
 > （`schedule-4c9f4a3c` 中台底座 → `session-231b2bc4`；`schedule-d4bcbd4d` 自我构建 → `session-b724c0de`），
 > 对方 12:00 已改 `scripts/hong-view-check.mjs` 并跑了它自己的备份（12:00:53 vs 我 12:00:41）——部署先手归它。
 > 双构建会毁 `.build` 缓存，两次 `force-stop` 会让对方 `dumpLayout` 证据失效，所以本条线只做只读基线。
@@ -1157,11 +1157,11 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   `bash -n scripts/hong-deploy-test.sh` → syntax OK；
   还原语义：`before=b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257`，
   `after =b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257` → 备份/还原 OK；
-  `hdc -t 6MFGK26527000022 shell id` → `uid=2000(shell)`；`touch <files>/payload/.__wtest` → `Permission denied`；
+  `hdc -t <serial> shell id` → `uid=2000(shell)`；`touch <files>/payload/.__wtest` → `Permission denied`；
   设备两个树（`payload/profile-ohos` 与 `dsh-home/profiles`）里 `dsh-ontology/index.js` 都是 38285 B / 11-28 19:15（旧）。
   **未验**：真机新版行为（要等你对 zip 口径的答复）；本轮**没有写设备**，只读。
 - **下次**：
-  1. 你答「可以重打」→ 我跑 `bash scripts/hong-deploy-test.sh 6MFGK26527000022` → 按 `docs/BASE-STATUS.md` §3 四步验，
+  1. 你答「可以重打」→ 我跑 `bash scripts/hong-deploy-test.sh <serial>` → 按 `docs/BASE-STATUS.md` §3 四步验，
      并把 zip 的 sha256 前后对比一起报（证明发布产物没变）。
   2. 你答「不行」→ 我把「受限视图真实数据核验」（已做）与 B 线真实 fact 增长（1→2）写进 STATUS 等待模式，继续只读活。
   3. 设备若再次下线：回到离线基线 21 项 + 只读核验，不做写设备动作。
@@ -1172,7 +1172,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 > 结论：受限视图在新 payload 上真机 PASS；同时真机暴露一个离线测不出的 R4 缺口。
 
 - **做了**：
-  ① `bash scripts/hong-deploy-test.sh 6MFGK26527000022`：备份 zip → `assemble-payload --skip-install` → `deploy.sh` → **退出还原 zip**。
+  ① `bash scripts/hong-deploy-test.sh <serial>`：备份 zip → `assemble-payload --skip-install` → `deploy.sh` → **退出还原 zip**。
      日志：`Application start ability successfully. Smoke: PASS`；`OLD_PID=52771 → NEW_PID=53191`；`已还原…zip`。
   ② 部署后核验（证据 `.hong/evidence/device-20261203/after-deploy.txt`）：设备投影、自检、日志、卡片快照。
 - **验了**（命令 + 输出）：
@@ -1467,7 +1467,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **验了**（命令 + 输出）：
   S2：`node scripts/hong-scene-stats.mjs` → 151 行 / 313.7 min / 中位 0.6 min / 均值 2.1 min / 最大 39.6 min /
   同毫秒 0 / **同秒 26** / 大间隔 64 处 / 单行 504 B / 约 693 行/天 ≈ 341 KB/天；
-  `--json`：`{"serial":"6MFGK26527000022",...,"duplicateSecond":26,"intervals":{"medianMs":33260,"meanMs":125482,"maxMs":2375604}}`（可被 `json.load` 读）；
+  `--json`：`{"serial":"<serial>",...,"duplicateSecond":26,"intervals":{"medianMs":33260,"meanMs":125482,"maxMs":2375604}}`（可被 `json.load` 读）；
   S2 已落盘 `.hong/evidence/device-20261203/scene-stats-s2.txt`；S1 文件由当轮输出重建并标注「重建」。
   **两次样本的判别点（v12：排除另一种解释）**：同秒重复两次都是 **26**、没有新增 →
   那 26 条集中在早期启动段（不是持续双写）；日增量 320→341 KB/天 → 增长稳定，不是「只有今晚特殊」。
@@ -1970,7 +1970,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ② `scripts/hong-base-check.sh` 加「3c. 设备快照（只报告，不计入通过项）」——每轮开工一次看全；
   ③ `docs/BASE-STATUS.md` 加 §3.4「设备操作约束」+ §3 第 0 步。
 - **验了**（命令 + 输出）：
-  `node scripts/hong-device-status.mjs` → 13:01 设备 `6MFGK26527000022`、**锁屏=是**、**App 未在跑**、
+  `node scripts/hong-device-status.mjs` → 13:01 设备 `<serial>`、**锁屏=是**、**App 未在跑**、
   最近 turn **7 小时前**、观测流 **29 行**（calendar 20 条/20 桶、scene_state 9 条/9 桶，重复 0）、
   两个 last-sample 都停在 `2026-12-5T6`、卡片注册 `["1253384991","105636407"]`、最后 push **20 分钟前**（12:41）。
   `--selftest` → 8/8；基线 23 项全绿（3c 只报告不计数）。
@@ -1986,8 +1986,8 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 
 ## 2026-12-05 18:10 本轮收口：多设备时「取第一台」读错机器——抽 `resolveDevice()` 统一选机（v14 现场）
 
-- **现场**：`hdc list targets` 同时列出两台——`6HT0125B29000226`（HOP-AL10 新手机，**没装** HarmonyGo）与
-  `6MFGK26527000022`（旧平板，装着 App、有数据）。我的 `hong-device-status` 按「第一台」→ 报
+- **现场**：`hdc list targets` 同时列出两台——`<serial>`（HOP-AL10 新手机，**没装** HarmonyGo）与
+  `<serial>`（旧平板，装着 App、有数据）。我的 `hong-device-status` 按「第一台」→ 报
   「无 forms.json / 观测流 0 行 / App 未在跑」，**看上去像底座数据全丢**，其实是看错了机器。
 - **做了**（6 文件，一条 commit）：
   ① 新增 `scripts/lib/hong-device.mjs`：`listTargets / hasApp / chooseDevice(纯函数) / resolveDevice / hdc`；
@@ -1997,7 +1997,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ③ 基线加 `hong-device --selftest`（**23→24 项**）。
 - **验了**（命令 + 输出）：
   `node scripts/lib/hong-device.mjs --selftest` → 4/4；`hong-device-status --selftest` → **12/12**；
-  `node scripts/hong-device-status.mjs` → `多台设备：选用 6MFGK26527000022（装了 HarmonyGo）；其余 6HT0125B29000226（无 App，已跳过）`，
+  `node scripts/hong-device-status.mjs` → `多台设备：选用 <serial>（装了 HarmonyGo）；其余 <serial>（无 App，已跳过）`，
   接着读到平板真实状态：未锁屏、App 在跑 pid=5169、最近 turn 12 小时前、观测流 29 行（20/20 桶 + 9/9 桶）、
   两个 last-sample 停在 `2026-12-5T6`、卡片 push 2 小时 34 分钟前；基线 24 项全绿。
 - **顺带**：另一条线（commit `5aa304e`）已用 FormMgr 定位「卡面找不到」的真因——**屏幕 SLEEP 时 launcher 不渲染卡片**
@@ -2154,7 +2154,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   - 步骤 1 `hong-view-check` → `PASS operator-view.json` + `PASS surface.json` → exit 0。
   - **步骤 2 `hong-backup` 第一次 FAIL**：`✗ summary.md ENOENT … 备份 0/5 个文件（共 0.0 KB）`。
 - **根因**：`hong-backup.mjs` 仍按「`hdc list targets` 第一台」选设备 → 取到没装 App 的新手机
-  `6HT0125B29000226`，5 个文件全 recv 失败（同一类多设备 bug，上一轮只修了 4 个脚本，漏了它）。
+  `<serial>`，5 个文件全 recv 失败（同一类多设备 bug，上一轮只修了 4 个脚本，漏了它）。
 - **修了**（1 脚本 + 2 文档，一条 commit）：`hong-backup` 改走 `lib/hong-device resolveDevice()`，
   多设备时打印「备份哪台、跳过哪台」；重放 → **5/5**（db/shm/wal/snapshot/summary），
   备份 db 里 `v_live_fact = allergy|花生 / name|陈景翀` 与设备一致。
@@ -2173,7 +2173,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **审计结论**（`grep -ln "list targets" scripts/*.mjs` 后逐个看）：
   - 已修（走 `resolveDevice()`）：device-status / card-check / view-check / scene-stats / backup；
   - **仍取第一台**（非本线文件，只记不代改）：
-    `acceptance.mjs:517`、`measure-payload.mjs:173`、`scene-replay.mjs:26`（**写死序列号 `6MFGK26527000022`**）、
+    `acceptance.mjs:517`、`measure-payload.mjs:173`、`scene-replay.mjs:26`（**写死序列号 `<serial>`**）、
     `scene-replay.mjs:44`（子串匹配）；`e2e-acceptance.mjs:134` 只用 `devices.length` 判空，暂不处理。
   - 影响已被真机证实：多设备时选到没装 App 的新手机 → 报错或测空机器（`hong-backup` 就「备份 0/5」过）。
 - **验了**：`git log -1 -- <file>` 确认这四个不是本线最新提交；证据原文见上；基线 28 项绿。
@@ -2196,8 +2196,8 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 **需要陈景翀一句话的两件（其余都不用他）**：
 1. **卡片现在在哪一屏？** 当前页 + 7 条路径（含负一屏）都找不到卡片文案；注册表 `forms=2`、push 仍在跑。
    他 12-03 自己加的卡，这两天可能挪走了/或 launcher 回收——他指一下屏幕位置，我就能跑 `--wake --no-nav` 验 PASS。
-2. **旧平板还是新手机？** 现在同时连着旧平板 `6MFGK26527000022`（装着 App、有全部数据）和新手机
-   `6HT0125B29000226`（HOP-AL10，没装 App）。若他打算换机，我需要在新机部署一次（底座数据从零开始）；
+2. **旧平板还是新手机？** 现在同时连着旧平板 `<serial>`（装着 App、有全部数据）和新手机
+   `<serial>`（HOP-AL10，没装 App）。若他打算换机，我需要在新机部署一次（底座数据从零开始）；
    若只是临时插着，就继续用平板。
 
 **在等外部条件的（不需要他）**：失败关闭反例（等卡片线做 `FAIL-CLOSED-PROBE` 开关）、
@@ -2211,7 +2211,7 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **① 卡片在哪一屏 → 自决：不阻塞、不再问**。卡面验收的判据已由**投影 + A2UI 下发产物**接管
   （`hong-view-check` 两份真机 PASS、`hong-surface-render` 解析 `@path` PASS）；卡片渲染归卡片线，
   位置不明只算「卡面 UI 未验」，不影响底座验收。翻页盲找不超过 7 条路径（已做），再找属于侵入。
-- **② 旧平板还是新手机 → 自决：继续用旧平板**（有全部数据）；新手机 `6HT0125B29000226`（HOP-AL10，没装 App）
+- **② 旧平板还是新手机 → 自决：继续用旧平板**（有全部数据）；新手机 `<serial>`（HOP-AL10，没装 App）
   **不部署**——换机是他明确指令才做的事，可逆。
 - **设备/采样（06:00 读）**：旧平板在线、未锁屏、App 在跑、最近 turn 28 分钟前；观测流 **53 行**
   （calendar **32/32** 桶、scene_state **21/21** 桶、0 重复）、last-sample `2026-12-6T5` recorded。
@@ -2503,3 +2503,18 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   1. 巡检先看 `last-sample` 时间：>2h 才 `aa start`；已经在推进就别打扰（08:00 已白按一次）；
   2. 继续「下一轮只看」三条；
   3. 若哪天想「熄屏也在采」，那是真后台任务（成本/耗电），需要另议，不单方面改。
+
+## 2026-12-07 12:05 本轮收口：停滞提示命中 + aa start 补一拍成功；卡面回归未验（正常）
+
+- **停滞检测**（12:00）：`last-sample` = bucket `2026-12-7T9`（09:00:48），最近 turn 2h29m 前（09:31）；
+  `hong-device-status` **自动打印停滞提示**（观测已 3 小时没推进 → 可 aa start）——提示按设计触发。
+- **恢复**（证据 `.hong/evidence/device-20261207-tick-12-and-card-regression.txt`）：
+  `aa start` → **40 秒内** events **93 → 95 行**，last-sample = `bucket:"2026-12-7T12", recorded:true`。
+  **注意**：不是补 hour 10/11——采样只写当前小时（同 kind 同小时一条），**中间空的小时不回填**，这是设计（12-05 已定）。
+- **卡面第三次回归**（`--no-nav`，12:0x）：屏幕 DIM、App 不在前台；当前屏 OCR×2 没找到卡片文案 → **未验 exit 2**。
+  注册表 `forms=2`、最后 push 1h28m 前 → 卡片注册着、在推，只是**当前屏不是卡片页**。
+  与昨晚两次 PASS 不矛盾（那两次恰好停在卡片页）。**找不到=未验，不是没了**。
+- **未验**：卡面本次回归（换页才看得到，属正常）；失败关闭反例（等卡片线）；`record_failed` 样本；场景历史 S6。
+- **下次**：
+  1. 巡检三件：`last-sample` 时间（>2h 才 aa start）、卡面 `--no-nav`（隔几天一次即可）、卡片线开关是否落地；
+  2. 不因「这一屏没卡片」下任何「卡片坏了」结论（INVISIBLE 是常态、DIM 也渲染）。
