@@ -77,6 +77,40 @@ export function summarizeObservations(jsonl, nowIso) {
 	return { rows: rows.length, kinds, referenceIso: nowIso ?? (rows.length > 0 ? rows[rows.length - 1].ts : null) };
 }
 
+/**
+ * 某一天各 kind 覆盖了哪些小时（0–23）。用来一眼看「今天缺哪几个小时」。
+ * @param {string} jsonl - events.jsonl 内容。
+ * @param {string} day - `YYYY-M-D`（本地时区）。
+ * @returns {Record<string, {covered: number[], missing: number[]}>}
+ */
+export function hourCoverage(jsonl, day) {
+	const byKind = new Map();
+	for (const line of String(jsonl).split("\n")) {
+		const trimmed = line.trim();
+		if (!trimmed.startsWith("{")) continue;
+		let row;
+		try {
+			row = JSON.parse(trimmed);
+		} catch {
+			continue;
+		}
+		if (typeof row.ts !== "string" || typeof row.kind !== "string") continue;
+		const when = new Date(row.ts);
+		if (Number.isNaN(when.getTime())) continue;
+		const rowDay = `${when.getFullYear()}-${when.getMonth() + 1}-${when.getDate()}`;
+		if (rowDay !== day) continue;
+		if (!byKind.has(row.kind)) byKind.set(row.kind, new Set());
+		byKind.get(row.kind).add(when.getHours());
+	}
+	const all = Array.from({ length: 24 }, (_, hour) => hour);
+	const out = {};
+	for (const [kind, hours] of byKind) {
+		const covered = all.filter((hour) => hours.has(hour));
+		out[kind] = { covered, missing: all.filter((hour) => !hours.has(hour)) };
+	}
+	return out;
+}
+
 /** 把 epoch ms 变成「几分钟前」的可读串。 */
 export function ageLabel(epochMs, nowMs) {
 	if (!Number.isFinite(epochMs)) return "未知";
@@ -124,6 +158,9 @@ function selftest() {
 		["chooseDevice explicit wins", chooseDevice(["a", "b"], () => true, "b").serial, "b"],
 		["chooseDevice all-missing falls back to first", chooseDevice(["a", "b"], () => false).serial, "a"],
 		["chooseDevice no device", chooseDevice([], () => false), null],
+		["hourCoverage 跨日不混", hourCoverage('{"kind":"k","ts":"2026-12-07T01:00:00Z"}\n{"kind":"k","ts":"2026-12-06T02:00:00Z"}', "2026-12-7")["k"].covered.length, 1],
+		["hourCoverage 本地小时换算", hourCoverage('{"kind":"k","ts":"2026-12-07T04:00:00Z"}', "2026-12-7")["k"].covered, [12]],
+		["hourCoverage 缺失小时数", hourCoverage('{"kind":"k","ts":"2026-12-07T04:00:00Z"}', "2026-12-7")["k"].missing.length, 23],
 	];
 	let failed = 0;
 	for (const [label, actual, expected] of checks) {
@@ -178,7 +215,8 @@ function main(argv) {
 	}
 
 	const ledger = lastNumericField(readDeviceFile(serial, `${DSH}/context-ledger.jsonl`), "t");
-	const observations = summarizeObservations(readDeviceFile(serial, `${DSH}/ontology/behavior/events.jsonl`));
+	const eventsText = readDeviceFile(serial, `${DSH}/ontology/behavior/events.jsonl`);
+	const observations = summarizeObservations(eventsText);
 	const lastSample = readDeviceFile(serial, `${DSH}/ontology/behavior/last-sample.json`).trim();
 	const lastSampleScene = readDeviceFile(serial, `${DSH}/ontology/behavior/last-sample-scene.json`).trim();
 	const forms = readDeviceFile(serial, `${DSH}/widget/forms.json`).trim();
@@ -223,6 +261,18 @@ function main(argv) {
 	}
 	console.log(`last-sample（场景）：${lastSampleScene || "（无）"}`);
 	console.log(`卡片注册：${forms || "（无 forms.json）"} · 最后 push：${report.lastCardPushAge}`);
+	if (argv.includes("--hours")) {
+		const now = new Date();
+		const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+		const coverage = hourCoverage(eventsText, day);
+		if (Object.keys(coverage).length === 0) {
+			console.log(`今日（${day}）还没有观测行`);
+		} else {
+			for (const [kind, info] of Object.entries(coverage)) {
+				console.log(`今日小时（${kind}）：已覆盖 ${info.covered.length}/24 → [${info.covered.join(",")}]；缺 [${info.missing.join(",")}]`);
+			}
+		}
+	}
 	return 0;
 }
 

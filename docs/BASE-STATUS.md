@@ -75,7 +75,7 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 
 - **runbook 要按原文回放，别假设它还能跑**（2026-12-06 02:0x 抓到真 bug）：`node scripts/hong-backup.mjs`
   第一次回放 **备份 0/5**（`summary.md ENOENT`）——它还在按「`hdc list targets` 第一台」选设备，
-  取到没装 App 的新手机 `6HT0125B29000226`，5 个文件全 recv 失败。修成 `resolveDevice()` 后重放 **5/5**，
+  取到没装 App 的新手机 `<serial>`，5 个文件全 recv 失败。修成 `resolveDevice()` 后重放 **5/5**，
   备份 db 里 `v_live_fact = allergy|花生 / name|陈景翀` 与设备一致。证据 `.hong/evidence/device-20261206-runbook-replay.txt`。
 
 ## 3.4 设备操作约束（2026-12-05 实测，别把它当故障）
@@ -85,10 +85,11 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   （开发者模式下也不自动解锁）。所以「锁屏 + App 未跑」时采样/推送停止是**预期**，只能等用户解锁。
 - **卡面验收脚本会 `aa force-stop` App**：跑完若设备已锁屏，可能拉不起来——验收前先看 `hong-device-status`，
   别在锁屏时跑 `--force-stop` 路径（`--no-nav` 同样会 force-stop）。
-- **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/App pid/最近 turn/观测桶/last-sample/卡片 push），
+- **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/App pid/最近 turn/观测桶/last-sample/卡片 push；
+  加 `--hours` 看**今日小时覆盖**「已覆盖 7/24 → [4,6,7,8,9,12,13]」，2026-12-07 加），
   已并入 `bash scripts/hong-base-check.sh` 的「3c. 设备快照（只报告，不计入通过项）」。
 - **多台设备同时连着时，选「装了 HarmonyGo 的那台」**（2026-12-05 18:0x 实测）：`hdc list targets` 同时列出
-  `6HT0125B29000226`（HOP-AL10 新手机，**没装** App）和 `6MFGK26527000022`（旧平板，装着 App）；
+  `<serial>`（HOP-AL10 新手机，**没装** App）和 `<serial>`（旧平板，装着 App）；
   各脚本原来取「第一台」→ `hong-device-status` 报「无 forms.json / 观测流 0 行 / App 未在跑」，
   看上去像数据全丢，其实是看错机器。现在统一走 `scripts/lib/hong-device.mjs` 的 `resolveDevice()`
   （`HONG_DEVICE`/`HONG_SERIAL` 显式指定优先 → 否则选装了 App 的第一台 → 都没有才退回第一台并标 `hasApp:false`）。
@@ -110,7 +111,7 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 | `scripts/measure-payload.mjs:173` | `targets.split(/
 ?
 /)[0]` | 同上 |
-| `scripts/scene-replay.mjs:26` | **写死** `DEFAULT_DEVICE = '6MFGK26527000022'` | 删写死，用 `resolveDevice()` |
+| `scripts/scene-replay.mjs:26` | **写死** `DEFAULT_DEVICE = '<serial>'` | 删写死，用 `resolveDevice()` |
 | `scripts/scene-replay.mjs:44` | `targets.includes(device)` 子串匹配 | 精确集合包含 |
 
 影响：多设备时（新手机没装 App + 旧平板装着）会选到空机器——`hong-backup` 就这样「备份 0/5」过（2026-12-06 02:0x，已修）。
