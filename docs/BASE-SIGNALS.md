@@ -183,6 +183,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    实测 aa start 后 23–35 秒内产生 turn 并写一行观测（bucket 4、bucket 6 各一条，无重复）。
    工具化：`hong-device-status` 在 `last-sample` 超过 2 小时没推进时会直接打印「可 aa start 拉前台——一次约带来一拍」。
    证据 `.hong/evidence/device-20261207-aa-start-one-tick.txt`。
+   **拉前台后 interval 会继续**（2026-12-07 08:0x 复核）：06:00 `aa start` 后，interval 在 07:00:50 / 07:30:50 / 08:00:51 连续三次，
+   观测桶随之推进到 7、8（events 89→91，50/50 + 39/39，last-sample `2026-12-7T8` recorded）。
+   **但 04:00 那次只来了一拍、04:32 无 interval**——差别可能在屏幕熄/页面又被切后台，本轮未直接测，**不当结论**。
+   证据 `.hong/evidence/device-20261207-interval-resumes.txt`。
    **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
    首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；
