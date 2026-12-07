@@ -2580,3 +2580,18 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **下次**：
   1. 巡检顺序固定：锁屏？→ 是只记录；否且 last-sample >2h → aa start；
   2. 继续「下一轮只看」三条；卡面 `--no-nav` 隔几天回归一次。
+
+## 2026-12-07 20:05 本轮收口：卡面第 4 次回归是**假 FAIL**——App 在前台，OCR 把聊天内容当卡面
+
+- **假 FAIL 现场**（证据 `.hong/evidence/device-20261207-card-false-fail.txt`）：`--no-nav` → exit 1，
+  「卡片文案 3 条：~你记得我什么？hi / 你记得我什么？hi / 你记得我什么？」+「FAIL 非白名单命中：花生×1 过敏×1」；
+  但同一次运行已打印「注意：App 窗口在前台，OCR 可能混入 App 内容」——那 3 条与 花生/过敏 都是 **App 聊天界面**的，不是卡片。
+- **根因**：OCR 兜底分支调用 `report()` 时**没传 `appForeground`**（主路径传了）→ 污染内容仍按卡面判定。
+- **修了**（1 脚本 + 1 文档，一条 commit）：抽纯函数 `screenUsable(appForeground)`（true → contaminated），
+  `report()` 先判它、污染即「未验 exit 2」不跑泄漏判定；OCR 调用点补传；`--selftest` **29 → 31 项**。
+- **复验**：`node scripts/hong-card-check.mjs --no-nav` → **exit 2**，输出「未验 …App 窗口在前台…不能当卡面判据（不是卡片没了，也不是泄漏）」。
+- **同刻**：hour 20 那一拍 interval 正常（last-sample `bucket:"2026-12-7T20"` recorded），今日覆盖 **10/24** `[4,6,7,8,9,12,13,14,19,20]`。
+- **未验**：真实卡面判据（要 App 不在前台/桌面页才成立；上次 21:0x/22:0x 已两次 PASS）；失败关闭反例；`record_failed` 样本；场景 S6。
+- **下次**：
+  1. 卡面回归要挑「App 不在前台」时跑；App 在前台时 `--no-nav` 只出未验，别当 FAIL 看；
+  2. 继续「下一轮只看」三条。

@@ -235,6 +235,8 @@ function selftest() {
 		["form locations 2 张（表头只出现一次也要全解析）", formLocations.length, 2],
 		["form 105636407 在 DESKTOP", formLocations[0].location, "DESKTOP"],
 		["form 1253384991 在 NEGATIVE_SCREEN", formLocations[1].location, "NEGATIVE_SCREEN"],
+		["App 在前台 → OCR 不能当卡面判据", screenUsable(true), "contaminated"],
+		["App 不在前台 → 可以判", screenUsable(false), "judge"],
 	];
 	let failed = 0;
 	for (const [label, actual, expected] of checks) {
@@ -455,7 +457,7 @@ function main(argv) {
 				return done(2);
 			}
 			const result = analyzeLayout(raw, forbid);
-			if (result.found) return done(report(result, `路径「${path.label}」`, raw));
+			if (result.found) return done(report(result, `路径「${path.label}」`, raw, appForeground));
 			// dumpLayout 看不到 FormKit 卡片里的文字（2026-12-04 18:0x 真机）→ 同一屏截图 OCR 再判
 			try {
 				let ocr = captureScreenshotAndOcr(serial);
@@ -469,7 +471,7 @@ function main(argv) {
 					ocr = captureScreenshotAndOcr(serial);
 					ocrResult = analyzeText(ocr, forbid);
 				}
-				if (ocrResult.found) return done(report(ocrResult, `路径「${path.label}」+OCR`, ocr));
+				if (ocrResult.found) return done(report(ocrResult, `路径「${path.label}」+OCR`, ocr, appForeground));
 				console.log(`  路径「${path.label}」：dumpLayout 与 OCR（2 次）都没找到卡片文案`);
 			} catch (error) {
 				console.log(`  路径「${path.label}」：dumpLayout 没找到、OCR 失败（${String(error.message).split("\n")[0]}）`);
@@ -534,7 +536,24 @@ export function describeScreen(text) {
 	return "未知屏";
 }
 
-function report(result, where, rawText) {
+/**
+ * 纯函数：当前屏能不能当卡面判据。App 在前台 → 不能（OCR 是 App 内容）。
+ * @param {boolean} appForeground
+ * @returns {"judge" | "contaminated"}
+ */
+export function screenUsable(appForeground) {
+	return appForeground === true ? "contaminated" : "judge";
+}
+
+function report(result, where, rawText, appForeground = false) {
+	// 2026-12-07 20:0x：App 窗口在前台时，OCR 抓到的是聊天内容——
+	// 实测把「你记得我什么？hi / 花生 / 过敏」当成卡面文案，判成「FAIL 泄漏」= **假 FAIL**。
+	// 卡面判据只在桌面/负一屏成立；App 在前台时这条链不成立，只能报未验。
+	if (screenUsable(appForeground) === "contaminated") {
+		console.log(`未验  ${where}：App 窗口在前台（当前屏=${describeScreen(rawText ?? "")}），`
+			+ "OCR 抓到的是 App 内容，不能当卡面判据（不是卡片没了，也不是泄漏）");
+		return 2;
+	}
 	if (!result.found) {
 		console.log(`未验  ${where} 里没有卡片文案（解析成功=${result.parsed ?? "OCR"}；这一屏=${describeScreen(rawText ?? "")}）`);
 		return 2;

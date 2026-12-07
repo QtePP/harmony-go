@@ -134,7 +134,9 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   真机 **两次连续 PASS**（证据 `.hong/evidence/device-20261206-card-pass-{21,22}.txt`）：
   21:0x → 「记住2件事 / 内容更新于 20:32 / 过去1小时：一直待着，」；22:0x（DIM）→「记住2件事 /「你记得我什么？」/ 内容更新于 21:31」；
   两次都 **PASS 非白名单 0 命中**（exit 0）。**内容更新于时间在走**（20:32 → 21:31），说明卡片在实时更新、不是静态残留。
-  App 窗口在前台时脚本会提示「OCR 可能混入 App 内容」。
+  App 窗口在前台时脚本会提示「OCR 可能混入 App 内容」——**并且直接判「未验」（2026-12-07 20:0x 修）**：
+  之前 OCR 兜底分支没传 `appForeground`，把 App 聊天内容（「你记得我什么？hi」里的 花生/过敏）当成卡面泄漏，
+  报了个**假 FAIL exit 1**。现在 `screenUsable()` 判定污染即「未验 exit 2」，不再判泄漏（selftest 29→31）。
   找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
   判定：**找到且非白名单 0 命中 = PASS；找不到 = 未验 exit 2**（注册表 forms=2 说明卡片还注册着）。
 - 采样样本的造法：重启 App → 常有一轮 advisory turn → pre-step 触发采样；
