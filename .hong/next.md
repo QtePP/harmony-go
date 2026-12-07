@@ -2662,3 +2662,17 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   **新增/修改定时任务需要陈景翀明确授权，本线不自行加**。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；interval 停止真因。
 - **下次**：继续 `--hours` 巡检 + 三条扫；若你看到这条并想要更密采样，一句话授权我加 keepalive（否则维持现状）。
+
+## 2026-12-08 00:05 本轮收口：跨日再验（ref 换到 12-08）+ 补拍配方升级（aa start 无效就 force-stop 再 start）
+
+- **跨日**（证据 `.hong/evidence/device-20261208-crossday-and-restart-recipe.txt`）：
+  - 00:00 新的一天、今日无观测行；**首次 `aa start` 没产生新 turn**（页面已在前台 → `onPageShow` 不再触发；events 仍 109）；
+  - 改用 **`aa force-stop` + `aa start`** → 45 秒内写行：`calendar_day_count` 的 ref 是 **`calendar:2026-12-08`**（换日正确），
+    `scene_state` 同时写；`last-sample = bucket:"2026-12-8T0", recorded:true`；今日覆盖 **1/24** `[0]`。
+- **补拍配方升级**（写进 BASE-STATUS §3）：
+  1. 停滞 → `aa start`，等 30–40 秒；
+  2. **40 秒仍无新 turn → `aa force-stop` + `aa start`**（新进程的 onPageShow 才重排定时器）；
+  3. 每次补拍只写当前小时一行，中间小时不回填。
+- **跨日历史**：12-06→12-07（04:00，停一整天后第一拍 ref=12-07）；12-07→12-08（00:01，ref=12-08）——两次都没沿用前一天、没重复桶。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；interval 停止真因。
+- **下次**：巡检停在「aa start 后无新 turn」时直接升级到 force-stop+start；继续「下一轮只看」三条。

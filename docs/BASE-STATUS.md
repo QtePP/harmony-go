@@ -38,8 +38,10 @@
 
 ## 3. 设备回来第一步（按序，缺一条不算）
 
-> **观测不推进时（2026-12-07 加）**：先 `hdc shell "aa start -a EntryAbility -b com.qtepp.harmonygo"` 拉前台，等 30 秒——
-> 一次 aa start ≈ 一拍（advisory 是前台专属，后台时 interval 不跑）；`hong-device-status` 已内置这条提示。
+> **观测不推进时（2026-12-07 加，2026-12-08 升级配方）**：先 `aa start -a EntryAbility -b com.qtepp.harmonygo`，等 30–40 秒；
+> 一次 aa start ≈ 一拍（advisory 前台专属，后台时 interval 不跑）。**若 40 秒后仍无新 turn**（页面已在前台、定时器已死），
+> 再加一步：`aa force-stop com.qtepp.harmonygo` → `aa start …` —— 新进程的 `onPageShow` 才会重排定时器。
+> `hong-device-status` 已内置停滞提示。
 
 > **第 0 步（2026-12-05 加）**：先跑 `node scripts/hong-device-status.mjs` —— 一条命令给出
 > 设备是否在线/锁屏、App 是否在跑、最近 turn 多久前、今天观测了几个小时桶、两个 `last-sample` 的 reason、
