@@ -85,6 +85,8 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   （开发者模式下也不自动解锁）。所以「锁屏 + App 未跑」时采样/推送停止是**预期**，只能等用户解锁。
 - **卡面验收脚本会 `aa force-stop` App**：跑完若设备已锁屏，可能拉不起来——验收前先看 `hong-device-status`，
   别在锁屏时跑 `--force-stop` 路径（`--no-nav` 同样会 force-stop）。
+- **锁屏时别硬试 `aa start`**：会稳定报 `10106102`（见上）；`hong-device-status` 会先打印「锁屏：是」，
+  此时只记录、等解锁——解锁后一次 `aa start` 即可补一拍（2026-12-07 多次验证）。
 - **一条命令看状态**：`node scripts/hong-device-status.mjs`（在线/锁屏/App pid/最近 turn/观测桶/last-sample/卡片 push；
   加 `--hours` 看**今日小时覆盖**「已覆盖 7/24 → [4,6,7,8,9,12,13]」，2026-12-07 加），
   已并入 `bash scripts/hong-base-check.sh` 的「3c. 设备快照（只报告，不计入通过项）」。
