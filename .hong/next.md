@@ -2811,3 +2811,13 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **顺手**：`interval-run-log.tsv` 里我上一步用空字段凑的一行已替换成正常行（19:03 / DIM / no / 3min / T19 / 20/24）。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；`PAGE_LEFT` 与 `STALL` 对齐（等样本）。
 - **下次**：巡检先看 `page-watch.tsv` 是否有 `PAGE_LEFT`/`STALL`；有就对齐 `interval-run-log.tsv` 下结论；没有就继续记录。
+
+## 2026-12-08 20:05 本轮收口：hour 20 正常；监视器窗口内**没有发生停止**，所以没有 PAGE_LEFT 事件
+
+- **状态**（20:03）：最近 turn 3 分钟前（20:00 那拍）；观测流 **151 行**（calendar **81/81**、scene_state **70/70** 桶，0 重复）；
+  last-sample `bucket:"2026-12-8T20"`；今日覆盖 **21/24** `[0..20]`；缺 `[21,22,23]`。
+- **监视器**（`.hong/evidence/page-watch.tsv`，18:05 起每 120s 一行）：全程 `DIM / top=app`，**无 `PAGE_LEFT`、无 `STALL`**。
+  ⇒ 窗口内 interval 一直活着，**它没有机会抓到停止时刻**；要抓 `PAGE_LEFT`，得让监视器覆盖「预期会停」的时段（如夜间）。
+- **改了**（1 日志，一条 commit）：判别日志 append 一行（20:03 / DIM / no / 3min / T20 / 21/24）。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；`PAGE_LEFT`（需更长监视窗口）。
+- **下次**：监视器本轮 21:05 结束；下一轮若仍无停止，把时长加到 8–12 小时（只读、开销小）覆盖一个完整夜间，再抓。
