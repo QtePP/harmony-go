@@ -2821,3 +2821,24 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **改了**（1 日志，一条 commit）：判别日志 append 一行（20:03 / DIM / no / 3min / T20 / 21/24）。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；`PAGE_LEFT`（需更长监视窗口）。
 - **下次**：监视器本轮 21:05 结束；下一轮若仍无停止，把时长加到 8–12 小时（只读、开销小）覆盖一个完整夜间，再抓。
+
+## 2026-12-08 21:15 本轮收口：夜间监视器续跑（10h，覆盖 21:16–07:16）· 上一窗口无停止事件
+
+- **设备**（21:15:25，`node scripts/hong-device-status.mjs`）：在线、未锁屏；App pid=23816；屏幕 DIM；最近 turn 15 分钟前；
+  观测流 **153 行**（calendar **82/82**、scene_state **71/71** 桶，0 重复）；last-sample `bucket:"2026-12-8T21"`；
+  今日覆盖 **22/24** `[0..21]`，缺 `[22,23]`；卡片 push 0 分钟前。
+- **上一窗口判读**：18:05–21:05 的监视器（95 行，每 120s）**无 `PAGE_LEFT`、无 `STALL`**——窗口内 interval 一直活着，
+  它没有机会抓到停止时刻（17:16 那次停止早于监视器启动）。⇒ 按 20:05 的计划把窗口拉长覆盖夜间。
+- **做了**：`nohup node scripts/hong-page-watch.mjs --minutes 600 --every 120` 脱离本会话后台启动（**pid 44747**，
+  21:16:31 起写日志，计划跑到 **12-09 07:16**）；只读（dumpLayout / PowerManager / context-ledger / last-sample），
+  不 force-stop、不按 Home。启动前状态 + pid + 上一窗口摘要落 `.hong/evidence/device-20261208-night-watch-start.txt`。
+- **验了**（可复跑）：
+  ① `ps -p 44747 -o pid=,etime=,command=` → 存活（`02:41`，`node scripts/hong-page-watch.mjs --minutes 600 --every 120`）；
+  ② `.hong/evidence/page-watch.tsv` 行数 **95 → 97**（21:16:31 / 21:18:33 两行，`DIM / top=app / bucket=2026-12-8T21`）——
+     证明进程真的在写、读到的仍是同一个前台页面，不是「启动成功」的空转；
+  ③ `grep -cE 'PAGE_LEFT|STALL'` → **0**（窗口内无事件，符合预期）。
+- **未验**：`PAGE_LEFT`/`STALL` 是否与停止时刻对齐（等夜间样本）；失败关闭反例；`record_failed` 自然样本；场景历史 S6；停止真因。
+- **口径**：本轮不写 `docs/`（`identity.md`：发布目录，写进去等于发布）——`docs/BASE-SIGNALS.md` §3 的连续段/监视器记录
+  本轮**未同步**，要写需先拍板或改由非发布渠道承载。
+- **下次**：巡检先读 `.hong/evidence/page-watch.tsv` 尾部——有 `PAGE_LEFT`/`STALL` 就与 `interval-run-log.tsv` 对齐，
+  判「切后台 → 多久后 turn 停」；没有就继续攒。**监视器 07:20 自己退出**；若到那时仍未抓到停止，把时长加到 12h（或改常驻）再覆盖一个夜段。
