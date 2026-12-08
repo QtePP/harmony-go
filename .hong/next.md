@@ -2884,3 +2884,40 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ③ 画像增长路线要改口径：不要再指望「扩抽取面」，要么等真人输入，要么做「App 主动问一句」（产品/卡片线，非底座）。
 - **边界**：本轮没写 `docs/`（发布目录）、没动 `dsh-payload.zip`/发布/签名、没碰别人 ArkTS/WIP、没改定时任务；只追加本文件 + 新增证据目录 + 改 1 个插件文件 + 1 个测试文件。
 - **收尾三行**：做了——画像漏斗全量审计 + 修 name 抽取吞子句（离线红→绿）；验了——本体 142/142、官方门 15/15、设备原话回归测试；下次——等部署窗口带上修复，`communication_style=简洁` 是否补录需要一个决定。
+
+## 2026-12-09 00:0x 本轮收口：PAGE_LEFT 监视器可信性——真实 dump 正控 + 单实例闸 + 事件语义收紧（合并两个写者）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座）。设备在线：`<serial>`、未锁屏、App pid 23816。
+> 今晚是「切前台→后台 → interval 停」的唯一样本窗口；本轮**不做新发现**，先把仪器弄可信——否则明早的「0 事件」不能当结论。
+
+- **状态**（23:55 `hong-device-status --hours`）：观测流 **157 行**（calendar **84/84**、scene_state **73/73** 桶，0 重复）；
+  两个 last-sample 都 `recorded:true`（23:00:22Z）；最近 turn 25 分钟前；卡片 push 0 分钟前；
+  **今日小时覆盖 24/24** `[0..23]`（缺 `[]`）——17:16 停、18:01 恢复后连续到当天结束，当日只此一次停止。
+- **发现（本线自己的错）**：21:16 与 21:50 两轮各起了一个监视器（`--every 120` / `--every 180`），都 append 同一份
+  `page-watch.tsv`。215 行里 6 对相邻行相差 <5s，还出现**时间倒序**（14:17:28.797 后紧跟 14:17:28.736）= 两个写者交错；
+  「每 120s / 180s 一行」两种口径混在同一文件里。两轮都没有检查对方是否还活着。
+- **做了**（`scripts/hong-page-watch.mjs` 一个文件）：① `isPageLeft` 只认 `app→launcher/lockscreen`，`unknown` 单列
+  `BLIND`/`BLIND_END`（旧版会把一次读失败写成 `PAGE_LEFT app->unknown`，"真没切后台"与"仪器瞎了"分不开）；
+  ② `STALL` 只在跨阈值时打一次（旧版每拍都刷，一夜可刷上百行）；③ 每拍先 `rm` 再 dumpLayout，dump 失败不会 cat 到
+  上一拍残留、把「读不到」伪装成「还在 App」；④ **单实例闸**：已有 node 监视器就 exit 3（`bash -c` 包装行不算）；
+  ⑤ lastTurn 读不到写 `unreadable`；⑥ selftest 8 → **16** 项。
+- **验了**（可复跑，证据 `.hong/evidence/device-20261208-page-watch-validity.txt`）：
+  ① **真实 dump 正控**：`app` = 11-30 真机 dump；`launcher` = 12-04 真机桌面 dump ×3；`lockscreen` = 12-05 真机锁屏 dump——
+     三种状态判定全对（此前只有合成字符串单测；215 行实测全是 app、0 事件，从未见过非 app 正样本）；
+  ② `node scripts/hong-page-watch.mjs --selftest` → `✓ 16 项断言通过`；
+  ③ 旧两个在跑时 `--minutes 1 --every 5` → `未启动：已有 page-watch 在跑（pid 44747,99277）` **exit 3**；
+  ④ `bash scripts/hong-base-check.sh` → **30 项全过**；
+  ⑤ 合并后新进程 **29988**（23:55:08 起，720 分钟 → 12-09 11:55，120s）已写第一行
+     `2026-12-08T15:55:08.635Z DIM app lastTurn=24min bucket=2026-12-8T23`。
+- **语义分界**：`2026-12-08T15:55:08Z` 之前的 215 行是旧语义（全 app、无事件）；之后 `PAGE_LEFT` 只可能是
+  `app->launcher` 或 `app->lockscreen`，不会再是 `app->unknown`。**明早先看 `BLIND`/`BLIND_END`**：有 BLIND = 那段仪器瞎了，
+  不能用「没有 PAGE_LEFT」证明「没切前台」。
+- **未验**：真实 `PAGE_LEFT` 活体正样本（把页面切走能立刻验，但会打断今晚唯一的自然样本，不做）；lockscreen 只有 12-05 保存 dump 正控。
+- **口径**：本轮不写 `docs/`（发布目录）。
+- **下次**：明早巡检按「语义分界」读——先 `grep -cE 'BLIND|PAGE_LEFT|STALL' .hong/evidence/page-watch.tsv`，
+  有事件就与 `interval-run-log.tsv` / `last-sample` 的 `ts` 对齐。**不要另起监视器**（单实例闸会 exit 3；29988 跑到 11:55）。
+  监视器自然结束（中午后）才是 `auto-capture` 修复的部署窗口（重装会打断长跑）。
+  另：`communication_style=简洁` 是否补录仍等陈景翀一句话，不是本轮阻塞。
+- **边界**：没动 `dsh-payload.zip`/发布/签名、没碰支付、没碰别人 ArkTS/WIP；只改本线脚本 + 追加本文件 + 新增证据文件。
+- **收尾三行**：做了——PAGE_LEFT 监视器真实 dump 正控 / 单实例闸 / 事件语义收紧（并合并两个写者）；验了——三状态判定全对、
+  selftest 16 项、旧实例在跑时 exit 3、底座基线 30/30；下次——明早先看 BLIND 再读事件，之后才是部署窗口。
