@@ -187,6 +187,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    观测桶随之推进到 7、8（events 89→91，50/50 + 39/39，last-sample `2026-12-7T8` recorded）。
    **但 04:00 那次只来了一拍、04:32 无 interval**——差别可能在屏幕熄/页面又被切后台，本轮未直接测，**不当结论**。
    证据 `.hong/evidence/device-20261207-interval-resumes.txt`。
+   **DIM 不是停止条件（2026-12-08 06:04 / 08:00 两次采样否定）**：屏幕 `DIM` 期间 interval 仍在跑——
+   06:04 覆盖 6/24、08:00 覆盖 8/24（`[0..7]` 连续 8 小时、无人碰设备，我只跑了只读状态命令）。
+   所以「屏幕 DIM → interval 停」不成立；停止条件仍未知（SLEEP / `onPageHide` / 别的动作都还没排除）。
+   判别日志（每轮 append）`.hong/evidence/interval-run-log.tsv`；说明 `.hong/evidence/device-20261208-dime-not-stop.txt`。
    **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
    首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；

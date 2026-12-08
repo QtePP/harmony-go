@@ -2723,3 +2723,15 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **判别实验设计**（待做）：固定「没人碰」条件，A 不重启 vs B 重启，各记录 2 小时 interval 次数 + 每 10 分钟屏幕状态；差异 ≤1 → 假设不成立。
 - **未验**：判别实验；失败关闭反例；`record_failed` 真机样本；场景历史 S6。
 - **下次**：每轮巡检记录（时间/屏幕/最近 turn/last-sample bucket），累积判别数据；不急着下归因。
+
+## 2026-12-08 08:05 本轮收口：DIM 不是停止条件（06:04 / 08:00 两次采样）；判别日志开始按轮累积
+
+- **验了**（证据 `.hong/evidence/device-20261208-dime-not-stop.txt` + `.hong/evidence/interval-run-log.tsv`）：
+  - 06:04：屏幕 **DIM**、interval 在跑（今日覆盖 6/24 `[0..5]`）；
+  - 08:00：屏幕**仍 DIM**、interval **仍跑**（覆盖 **8/24** `[0..7]`，连续 8 小时无人碰设备，我只跑只读状态命令）；
+  - ⇒ **「屏幕 DIM → interval 停」不成立**；12-07 22:00 那次「DIM 下已停」不是 DIM 本身导致的。
+- **停止条件仍未定**：SLEEP / `onPageHide` / 某个具体动作都还没排除；但「没人碰设备」这个解释现在有 8 小时连续的反证——**页面在前台、无人干预时 interval 可以跑很久**。
+- **建了判别日志** `.hong/evidence/interval-run-log.tsv`（tab 分隔：时间/屏幕/锁屏/最近 turn/last bucket/覆盖），每轮 append 一行，保持格式一致，攒够样本再下结论。
+- **改了**（2 文档，一条 commit）：`docs/BASE-SIGNALS.md` §3 补「DIM 不是停止条件」与两次采样；本节。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；interval 停止真因。
+- **下次**：巡检按固定四点记录（时间/屏幕/最近 turn/last bucket）→ append 到判别日志；再按「下一轮只看」三条扫。
