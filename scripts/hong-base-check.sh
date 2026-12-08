@@ -66,6 +66,11 @@ if node scripts/hong-view-check.mjs --selftest >/dev/null 2>&1; then
 else
 	no "hong-view-check --selftest"
 fi
+if node scripts/hong-page-watch.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-page-watch --selftest（顶层窗口/离开判定/最近 turn）"
+else
+	no "hong-page-watch --selftest"
+fi
 if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
 	ok "hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）"
 else

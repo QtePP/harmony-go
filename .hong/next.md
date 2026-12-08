@@ -2783,3 +2783,20 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **改了**（1 文档 + 日志，一条 commit）：`BASE-SIGNALS` §3 补「第一个自然停止样本」与恢复。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；停止真因（需在停止那一刻抓屏幕/进程状态）。
 - **下次**：巡检若发现「最近 turn > 35 分钟且 last-sample 未推进」= 停止；记录后 `aa start` 恢复；继续攒样本。
+
+## 2026-12-08 10:05 本轮收口：**那句括注就是证据**——「切后台」不是候选，已被自己证实；补 PAGE_LEFT 监视器
+
+- **被指出**：我在「17:16 自然停止」的诊断里把「系统切后台」列为**未验证候选**，但恢复段自己写了
+  「18:01 `aa start` 时页面不在前台」。**`aa start` 能立刻产生新 turn = `onPageShow` 触发 = 之前页面未显示**，
+  所以「17:16 后页面已不在前台」是**已被自己记录证实的事实**，且与 12-07「后台挂起 setInterval」同一形状。
+- **缺的是什么**：不是假设，是**切后台那一刻的时序**（什么时候变、变了多久后 turn 停）。
+- **做了**（1 新脚本 + 1 基线 + 1 文档，一条 commit）：
+  ① `scripts/hong-page-watch.mjs`：每 `--every` 秒记一行（屏幕状态 / 顶层窗口 App-桌面-锁屏 / 最近 turn 距今 / last bucket），
+     顶层从 `app` 变非 `app` 打 `PAGE_LEFT`，最近 turn 超 `--stall` 分钟打 `STALL`；**只读**，不 force-stop、不按 Home；
+     `--selftest` **8 项**（顶层窗口判定/离开判定/最近 turn 解析）；——**更正：`--minutes 1 --every 10` 短跑验证通过**，日志真的有行。
+  ② 基线加其 selftest（**29 → 30 项**）；
+  ③ `docs/BASE-SIGNALS.md` §3 补「这条候选源自自己的括注」+ 新监视器用法。
+- **已开始长跑**：`node scripts/hong-page-watch.mjs --minutes 180 --every 120` 后台在跑（pid 61144），
+  日志 `.hong/evidence/page-watch.tsv`；下一次停止发生时，`PAGE_LEFT` 与 `STALL` 会带出确切时刻与屏幕状态。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；PAGE_LEFT 是否真与 STALL 对齐（等长跑样本）。
+- **下次**：巡检读 `page-watch.tsv` 的 `PAGE_LEFT`/`STALL` 行，与 `interval-run-log.tsv` 对齐；再决定要不要做成常驻。

@@ -198,6 +198,11 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    停止时屏幕 DIM、未锁屏、进程在，且 13:00 后我未做任何操作——**「我碰它」和「DIM」都已被否定**。
    18:01 `aa start` 恢复（新 turn + bucket 18）。真因仍未定（余下候选：系统切后台 / 定时器被回收 / advice 失败累积）。
    证据 `.hong/evidence/device-20261208-natural-stop.txt`。
+   **更正（12-08 10:0x，被指出）**：我在诊断里把「系统切后台」列为**未验证候选**，可恢复段自己写了
+   「18:01 `aa start` 时页面不在前台」——`aa start` 能立刻产生新 turn 就是 `onPageShow` 触发的证据，
+   即**17:16 后页面确实已不在前台**，与 12-07 的「后台挂起 setInterval」同一形状。**这条候选其实已被自己的括注证实**。
+   缺的是**那一刻的时序**：新增 `scripts/hong-page-watch.mjs`（每 N 秒记 屏幕/顶层窗口/最近 turn/last bucket，
+   顶层从 app 变非 app 打 `PAGE_LEFT`，turn 停超阈值打 `STALL`；只读），日志 `.hong/evidence/page-watch.tsv`。
    **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
    首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；
