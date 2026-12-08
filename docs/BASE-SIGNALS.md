@@ -191,6 +191,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    06:04 覆盖 6/24、08:00 覆盖 8/24（`[0..7]` 连续 8 小时、无人碰设备，我只跑了只读状态命令）。
    所以「屏幕 DIM → interval 停」不成立；停止条件仍未知（SLEEP / `onPageHide` / 别的动作都还没排除）。
    判别日志（每轮 append）`.hong/evidence/interval-run-log.tsv`；说明 `.hong/evidence/device-20261208-dime-not-stop.txt`。
+   **连续 12 小时实测（2026-12-08 12:05）**：00:01 `force-stop+start` 后 interval 连续 12 拍，覆盖 `[0..11]`，
+   全程屏幕 `DIM`、期间只跑只读状态命令（无 Home/无 force-stop）→ 支持「页面在前台、无人干预时能跑很久」，
+   **不**支持「新进程更持久」。证据 `.hong/evidence/device-20261208-12h-run.txt`。
    **驱动源已定位（2026-12-06 18:0x）**：卡片建议会话**每 30 分钟一个**（13:02/13:32/…/17:32 逐半点创建，
    首个注入是「你是桌面卡片助手…」），每次一个 turn → 每半小时一次 pre-step → 按「同 kind 同小时一条」正好每小时一条。
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；
