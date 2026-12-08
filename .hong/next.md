@@ -2747,3 +2747,26 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **改了**（2 文档，一条 commit）：`BASE-SIGNALS` §3 补 12 小时连续实测；本节；判别日志 append 一行。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；interval 停止真因。
 - **下次**：继续每轮 append 判别日志（时间/屏幕/最近 turn/last bucket/覆盖）；若白天有人用设备、出现停止，正好是天然对照样本。
+
+## 2026-12-08 12:07 同槽重复醒来：468b8f1 已交付，本轮只做独立复核 + 补齐它没提的「下一轮只看」②③
+
+- **同槽事实**：`schedule-d4bcbd4d` 本轮又落两条线——另一线 12:05 写本文件、**12:06:03 提交 `468b8f1`**（interval 连续 12h）；
+  本会话 12:00 被唤醒，读完末节发现已交付 → 按「不重复交付」处理（12-06 立的规矩）。
+- **独立重算（不信自述）**：自己 `hdc cat` 原始 `events.jsonl` 133 行，手写解析（不调 `hong-device-status` 的两个函数）得
+  calendar **72/72/0 重复**、scene **61/61/0**、最后桶都 `2026-12-8T11`、今日 **12/24 `[0..11]`** → **与 468b8f1 逐数相等**；
+  两个 `last-sample` 都是 `recorded:true / reason:"recorded"`。证据 `.hong/evidence/device-20261208-slot-dup-review.txt`。
+- **补齐 ②③（12:05 线只做了①）**：② `diag` 里 `record_skipped|record_failed` **0 次** → 无新样本；
+  ③ `entry/src`+`scripts` 里 `FAIL-CLOSED-PROBE|failClosed|fail_closed` **0 处** → 开关仍未落地。
+- **判别日志不 append**：12:05 已记第 3 行，12:06 只差 1 分钟的重复样本对判别无信息。
+- **边界**：只 append `.hong/`，不 commit（`identity.md` 口径）；没写 `docs/`、没动定时任务、没碰 zip/签名/发布配置。
+- **未验（不变）**：失败关闭反例、`record_failed` 自然样本、场景历史 S6、interval 停止真因。
+- **下次**：醒来先 `git log -3` + 本文件末节判同槽是否已交付；已交付 → 只独立复核 + 补 ②③，别重跑①。
+
+## 2026-12-08 13:05 本轮收口：连续段到 13 小时（覆盖 13/24，判别日志第 4 行）
+
+- **数据**：13:00 读——最近 turn 14 分钟前；观测流 **135 行**（calendar **73/73**、scene_state **62/62** 桶，0 重复）；
+  last-sample `bucket:"2026-12-8T12"`；屏幕 **DIM**；未锁屏；今日覆盖 **13/24** `[0..12]`；卡片 push 4 分钟前。
+- **判别日志** `interval-run-log.tsv` 已 append 第 4 行（13:00 / DIM / no / 14min / T12 / 13/24）。
+- **改了**（1 文档，一条 commit）：`BASE-SIGNALS` §3 里「连续 12 小时」更新为「连续 13 小时（逐轮在日志里记）」。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；interval 停止真因（等出现停止的天然对照）。
+- **下次**：继续 append 判别日志；若出现停止（大多是白天有人用设备/我跑卡面验收），那次正好是对照样本。
