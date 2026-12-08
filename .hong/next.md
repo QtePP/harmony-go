@@ -2921,3 +2921,33 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **边界**：没动 `dsh-payload.zip`/发布/签名、没碰支付、没碰别人 ArkTS/WIP；只改本线脚本 + 追加本文件 + 新增证据文件。
 - **收尾三行**：做了——PAGE_LEFT 监视器真实 dump 正控 / 单实例闸 / 事件语义收紧（并合并两个写者）；验了——三状态判定全对、
   selftest 16 项、旧实例在跑时 exit 3、底座基线 30/30；下次——明早先看 BLIND 再读事件，之后才是部署窗口。
+
+## 2026-12-09 01:5x 本轮收口：受控实验证明「页面在前台 = 采样必要条件」；拿到 PAGE_LEFT / STALL 首个活体正控
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座）。设备在线 `<serial>`、未锁屏、App pid=23816。
+> **prompt 的 A/B/C 仍是 12-01 旧状态**（A 受限视图已 12-03 真机三档 PASS、C 官方实现调研已收口、B 的真瓶颈=真人输入，23:35 已审计）；
+> 本轮改做底座另一半「时空连续行为特征」的**因果实验**。
+
+- **为什么做受控（不是继续等自然样本）**：`power-dump-before.txt` 实测 `Current State: DIM`、`ScreenOffTime: Timeout=-1ms`、
+  `Last Screen Off: 500574673` 距 dump 时刻 `Time=582620405` ≈ **22.8h**（SLEEP 未再发生）→ 屏幕不会自动熄、页面不会被踢后台
+  → 自然 `PAGE_LEFT` 今晚几乎不可能发生；而监视器 2h+ 0 事件、从未被活体正控过。预期已事前冻结在 `PREREG.md`。
+- **做了（一件）**：受控真机实验——等 01:00 那拍 turn 落定（`t=1796749224472`）→ 切后台 **47.5min** → 恢复。
+  - 切后台用 `uitest uiInput keyEvent Home`（**字面量**）；`keyEvent 3` 按了两次都无效（只把屏 DIM→AWAKE，`No Error` 是注入回执不是行为）
+    → **这是 `scripts/hong-card-check.mjs:281` 的真 bug**，其 `Home+左翻3` 路径起点不确定（12-05「翻 7 页找不到卡」可能同源）。只报不改（属卡片线）。
+- **验了（可复跑，逐行输出在 `RESULT.md` §1）**：
+  ① `17:04:21.652Z PAGE_LEFT app->launcher`（切走后 **105s**，≤120s 判据 PASS）——监视器第一条活体 `PAGE_LEFT`；
+  ② 后台 17:03:02Z→17:50:33Z **47.5 分钟 lastTurn 冻在 1796749224472**，01:30 那拍 turn 缺席 → 「后台 → turn 停」成立；
+  ③ `17:41:28.671Z STALL since=41min`（40min 阈值，PASS）；
+  ④ `17:50:33Z aa start` → `17:50:50Z lastTurn=1796752249030`（**17 秒**恢复，PASS）；设备收尾 `top=app`、`DIM`（回到实验前）；
+  ⑤ `bash scripts/hong-base-check.sh` → **30 项全过**（等待期间跑的离线基线）。
+- **顺带（诚实记）**：监视器 `17:24:42–17:27:13` 那段 `BLIND` 是**我造成的**——探针与监视器抢 `/data/local/tmp/pw.json`（并发 rm/dump），
+  不是设备读失败；已在 `page-watch.tsv` 末尾加 `# MANUAL-CONTROL-WINDOW ...` 注释行（不含事件关键词，不影响 `grep -cE` 计数）。
+- **结论（对底座）**：**当前 sampling 是「表现层绑定」的**——采样走 advisory turn 的 pre-step，turn 依赖页面在前台；
+  App 切后台 = 采样停。所以「时空连续行为特征」现状**不可能连续**。要真「常驻底层」，得把采样挪出 advisory turn
+  （WorkScheduler / 后台任务 / agent 心跳），否则底座只在用户开着 App 时活着。
+- **未验**：自然停止样本（今晚电源状态不支持）；12-07「后台停」的**触发者**仍未知（不是熄屏；本轮只证了后果、不证触发者）。
+- **边界**：没 deploy、没动 `dsh-payload.zip`/签名/发布、没改 `docs/`（发布目录）、没碰别人 ArkTS/WIP、没改 `hong-card-check`（只报）。
+- **下次**：① 明早巡检先读 `page-watch.tsv` 末尾的 `MANUAL-CONTROL-WINDOW` 注释——今晚 4 条 event 全是人工/污染，
+  自然段 = `15:55Z→17:02:36Z` ＋ `17:50:33Z` 之后；② 监视器 11:55 自然结束后才是 `auto-capture` 修复的部署窗口（23:35 的 name 抽取修复仍在仓库、未部署）；
+  ③ `hong-card-check.mjs:281 keyEvent 3 → Home` 一行修复交卡片线（或下轮带证据改）；④ `communication_style=简洁` 补录仍等陈景翀一句话。
+- **收尾三行**：做了——受控切后台实验 + 监视器活体正控；验了——PAGE_LEFT 105s / 后台 47.5min 零 turn / STALL 41min / aa start 17s 恢复 / 底座基线 30 项；下次——明早按人工控制标注读事件、部署窗口带 auto-capture 修复、keyEvent bug 交卡片线。
