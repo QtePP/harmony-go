@@ -1,0 +1,25 @@
+# 红→绿（2026-12-08T23:2x+08:00，auto-capture name 抽取吞子句）
+
+## 红（修前，设备原话测试）
+$ cd host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology && node --test test/auto-capture.test.mjs
+✖ a real unpunctuated device utterance cannot swallow a clause into the name (1.375334ms)
+ℹ tests 9
+ℹ pass 8
+ℹ fail 1
+✖ failing tests:
+✖ a real unpunctuated device utterance cannot swallow a clause into the name (1.375334ms)
+
+# 修前实际输出：
+actual: [ { subject: 'self', predicate: 'name', object: '陈景翀回答简短一点' }, { subject: 'self', predicate: 'communication_style', object: '简洁' } ],
+
+## 绿（修后）
+$ node --test test/auto-capture.test.mjs
+ℹ tests 9 / pass 9 / fail 0
+
+## 官方门
+$ node scripts/assemble-payload.mjs --skip-install --skip-pack && bash scripts/test.sh unit
+ℹ dsh-ontology (142 通过) · 全部通过（通过 15）
+
+## 设备上被部署的旧代码（证明 bug 曾经在线上）
+$ hdc shell "grep -n 我叫 <dsh-home>/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/auto-capture.js"
+58: const name = /(?:我叫|我的名字(?:是|叫))\s*([^\s，。；,;！!？?]{1,16})/u.exec(body);

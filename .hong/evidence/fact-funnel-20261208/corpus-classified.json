@@ -1,0 +1,229 @@
+{
+ "pulledAt": "2026-12-08T23:20+08:00",
+ "device": "<serial>",
+ "sessionsScanned": 172,
+ "userKindTotal": 198,
+ "advisoryMachine": 157,
+ "nonAdvisory": 41,
+ "human": [
+  {
+   "ts": "2026-11-28T18:27:01+08:00",
+   "session": "53732f4a-eb7a-4b6a-b093-22f11b378637",
+   "text": "用 git 工具 clone https://github.com/mdn/beginner-html-site-scripted（snapshot 即可），然后用 read_image 读 images/firefox-icon.png，告诉我你看到了什么，并把 read_image 的完整返回原样贴出来。"
+  },
+  {
+   "ts": "2026-11-28T18:28:52+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "用一句话说明当前日期，并注明这是模型回答。"
+  },
+  {
+   "ts": "2026-11-28T18:35:02+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "用 sys_calendar_add 把「交 HAP」写进系统日历，明天 15:00 到 16:00，提前 15 分钟提醒，只调用工具"
+  },
+  {
+   "ts": "2026-11-28T18:36:43+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "再用 sys_calendar_add 建一次：明天15:00到16:00，标题「交 HAP」，提前15分钟提醒，先不要解释"
+  },
+  {
+   "ts": "2026-11-28T18:38:19+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "用 sys_calendar_list 查明天（2026-11-29）全天的日程，把标题和时间列出来"
+  },
+  {
+   "ts": "2026-11-28T18:38:47+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "把文本 HarmonyGo-CLIP-2026 写入系统剪贴板，再用 sys_clipboard_read 读回来确认。读的时候会弹审批，请继续。"
+  },
+  {
+   "ts": "2026-11-28T18:39:34+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "用 sys_sms_compose 打开短信编辑界面：收件人 10086，正文 HarmonyGo SMS TEST。只调起界面，不要发送。"
+  },
+  {
+   "ts": "2026-11-28T18:41:22+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "用 sys_clipboard_read 读一下剪贴板内容，只报告文本"
+  },
+  {
+   "ts": "2026-11-28T18:42:23+08:00",
+   "session": "438d0d7b-493d-4c9d-82fd-5661acc5b492",
+   "text": "用 sys_clipboard_read 读剪贴板，只报告文本"
+  },
+  {
+   "ts": "2026-11-28T18:44:09+08:00",
+   "session": "fbfb32f5-e895-4824-b565-dd6e1aecd919",
+   "text": "用 sys_clipboard_read 读剪贴板"
+  },
+  {
+   "ts": "2026-11-28T18:46:14+08:00",
+   "session": "6f42a88a-c94a-4364-bc72-512168817d45",
+   "text": "用 sys_clipboard_read 读剪贴板"
+  },
+  {
+   "ts": "2026-11-28T18:47:06+08:00",
+   "session": "6f42a88a-c94a-4364-bc72-512168817d45",
+   "text": "用 sys_sms_compose 打开短信界面：收件人 10086，正文 HarmonyGo SMS TEST"
+  },
+  {
+   "ts": "2026-11-28T18:48:35+08:00",
+   "session": "6f42a88a-c94a-4364-bc72-512168817d45",
+   "text": "用 sys_open_app 打开系统设置"
+  },
+  {
+   "ts": "2026-11-28T18:48:56+08:00",
+   "session": "6f42a88a-c94a-4364-bc72-512168817d45",
+   "text": "用 sys_open_app 打开 bundle com.huawei.hmos.settings"
+  },
+  {
+   "ts": "2026-11-28T18:51:25+08:00",
+   "session": "2e50e9c5-5524-40f4-bea6-46fef595ebdb",
+   "text": "用 sys_open_app 打开 com.huawei.hmos.settings"
+  },
+  {
+   "ts": "2026-11-28T18:57:36+08:00",
+   "session": "d1d40a6b-7864-413c-9b9f-3b1c694dc624",
+   "text": "用 sys_triggers 新增规则：id clip-hap，source clipboard，contains HAP，thenAction clipboard_write，text 已识别: {match}，enabled true"
+  },
+  {
+   "ts": "2026-11-28T18:58:19+08:00",
+   "session": "d1d40a6b-7864-413c-9b9f-3b1c694dc624",
+   "text": "用 sys_clipboard_write 写入 HAP 触发测试"
+  },
+  {
+   "ts": "2026-11-28T18:59:23+08:00",
+   "session": "27a29fc2-d606-481f-96dd-13e00176e60d",
+   "text": "帮我看看张三的电话号码"
+  },
+  {
+   "ts": "2026-11-28T19:03:04+08:00",
+   "session": "50f04293-0fef-40e3-9d61-f989ece187cd",
+   "text": "启用规则 calendar-soon，再用 sys_calendar_add 建一个 25 分钟后开始、持续 30 分钟的日程，标题 日历触发验收"
+  },
+  {
+   "ts": "2026-11-28T19:14:22+08:00",
+   "session": "50f04293-0fef-40e3-9d61-f989ece187cd",
+   "text": "用一句话说明今天的日期，并注明这是卡片刷新测试"
+  },
+  {
+   "ts": "2026-11-28T19:18:56+08:00",
+   "session": "50f04293-0fef-40e3-9d61-f989ece187cd",
+   "text": "计算1到100的和并列出步骤"
+  },
+  {
+   "ts": "2026-11-28T19:19:48+08:00",
+   "session": "50f04293-0fef-40e3-9d61-f989ece187cd",
+   "text": "读一下我的剪贴板"
+  },
+  {
+   "ts": "2026-11-28T19:20:30+08:00",
+   "session": "50f04293-0fef-40e3-9d61-f989ece187cd",
+   "text": "用python计算1到1000000的和并解释每一步"
+  },
+  {
+   "ts": "2026-11-29T09:21:06+08:00",
+   "session": "987d86ec-89ff-4dcc-98ba-cb173d771852",
+   "text": "请严格按两行回答，不要输出其他内容：第一行写「先说清楚一件事：测试引言」；第二行写「结论：服务卡片摘要已修复」。"
+  },
+  {
+   "ts": "2026-11-29T15:44:34+08:00",
+   "session": "b48e6645-1181-4ff1-969f-74f82cae5cc0",
+   "text": "我叫陈景翀回答简短一点"
+  },
+  {
+   "ts": "2026-11-29T15:58:57+08:00",
+   "session": "b48e6645-1181-4ff1-969f-74f82cae5cc0",
+   "text": "你叫鸿"
+  },
+  {
+   "ts": "2026-11-29T18:52:43+08:00",
+   "session": "fbe8d1ef-e6a3-456b-9bc7-7470b463f1da",
+   "text": "最近感冒了，给出饮食计划可视化"
+  },
+  {
+   "ts": "2026-11-29T19:16:24+08:00",
+   "session": "4263c62b-8e99-4b4f-86cd-58401fd95ab9",
+   "text": "任务：只改文件，不要调用日历、剪贴板、ontology 工具。把这三个 SKILL.md 里的旧工具名换成设备实际暴露的名字，其它字一个都不要动：1) /data/storage/el2/base/haps/entry/files/dsh-home/skills/device-check/SKILL.md 2) /data/storage/el2/base/haps/entry/files/dsh-home/skills/daily-brief/SKILL.md 3) /data/storage/el2/base/haps/entry/files/dsh-home/skills/clipboard-help/SKILL.md 三份都要做同样的替换规则：clipboard.read 换成 sys_clipboard_read 并在括号里加「无参数」；calendar.list 换成 sys_calendar_list 并在括号里加「必填 from/to，ISO 时间」；ontology 的 list 动作 换成 ontology 工具 action=list。做法：先 read 每个文件，再用 edit 做精确替换，禁止重写全文。做完逐个 read 回读，把每个文件里含 sys_ 或 ontology 的整行原样贴出来当证据。"
+  },
+  {
+   "ts": "2026-11-29T19:18:10+08:00",
+   "session": "31554ab3-9079-48e2-b9e5-b5464c0e7e4e",
+   "text": "今天有什么安排"
+  },
+  {
+   "ts": "2026-11-30T00:05:18+08:00",
+   "session": "31554ab3-9079-48e2-b9e5-b5464c0e7e4e",
+   "text": "帮我看看张三的电话号码是多少"
+  },
+  {
+   "ts": "2026-11-30T21:02:39+08:00",
+   "session": "31554ab3-9079-48e2-b9e5-b5464c0e7e4e",
+   "text": "给一个健身计划新手"
+  },
+  {
+   "ts": "2026-12-01T09:22:54+08:00",
+   "session": "fbe8d1ef-e6a3-456b-9bc7-7470b463f1da",
+   "text": "继续"
+  },
+  {
+   "ts": "2026-12-02T10:09:47+08:00",
+   "session": "fbe8d1ef-e6a3-456b-9bc7-7470b463f1da",
+   "text": "我对花生过敏"
+  },
+  {
+   "ts": "2026-12-03T18:04:10+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "你记得我什么？ hi"
+  },
+  {
+   "ts": "2026-12-03T18:09:53+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "hi2"
+  },
+  {
+   "ts": "2026-12-04T05:37:33+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "你记得我什么？"
+  },
+  {
+   "ts": "2026-12-04T05:44:02+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "帮我把今天的关键进展记一句话"
+  },
+  {
+   "ts": "2026-12-04T11:21:15+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "在路上，要不要听个总结？"
+  },
+  {
+   "ts": "2026-12-04T15:46:41+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "你记得我什么？"
+  },
+  {
+   "ts": "2026-12-04T21:02:14+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "你好，用一句话回答我"
+  },
+  {
+   "ts": "2026-12-08T18:00:22+08:00",
+   "session": "c2bee278-4978-47ee-acf6-ecd66c9c6d85",
+   "text": "趁充电这会儿把明天日程排一下"
+  }
+ ],
+ "advisorySample": [
+  {
+   "ts": "2026-12-04T06:28:18+08:00",
+   "text": "你是桌面卡片助手。当前：06:27，静止，电量 100%，Wi-Fi，今天没有日程，剪贴板空，鸿记住 2 件事。请只输出一句给用户「现在可以立刻做」的中文建议，"
+  },
+  {
+   "ts": "2026-12-04T06:29:49+08:00",
+   "text": "你是桌面卡片助手。当前：06:29，静止，电量 100%，Wi-Fi，今天没有日程，剪贴板空，鸿记住 2 件事。请只输出一句给用户「现在可以立刻做」的中文建议，"
+  },
+  {
+   "ts": "2026-12-04T06:34:33+08:00",
+   "text": "你是桌面卡片助手。当前：06:34，静止，电量 100%，Wi-Fi，今天没有日程，剪贴板空，鸿记住 2 件事。请只输出一句给用户「现在可以立刻做」的中文建议，"
+  }
+ ]
+}

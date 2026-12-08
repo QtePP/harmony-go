@@ -1,0 +1,41 @@
+{
+ "checkedAt": "2026-12-08T14:57:05.599Z",
+ "humanMessages": 41,
+ "candidateMessages": 2,
+ "results": [
+  {
+   "ts": "2026-11-29T15:44:34+08:00",
+   "session": "b48e6645-1181-4ff1-969f-74f82cae5cc0",
+   "text": "我叫陈景翀回答简短一点",
+   "candidates": [
+    {
+     "subject": "self",
+     "predicate": "name",
+     "object": "陈景翀回答简短一点"
+    },
+    {
+     "subject": "self",
+     "predicate": "communication_style",
+     "object": "简洁"
+    }
+   ]
+  },
+  {
+   "ts": "2026-12-02T10:09:47+08:00",
+   "session": "fbe8d1ef-e6a3-456b-9bc7-7470b463f1da",
+   "text": "我对花生过敏",
+   "candidates": [
+    {
+     "subject": "self",
+     "predicate": "allergy",
+     "object": "花生"
+    }
+   ]
+  }
+ ],
+ "advisorySampleCandidates": [
+  [],
+  [],
+  []
+ ]
+}

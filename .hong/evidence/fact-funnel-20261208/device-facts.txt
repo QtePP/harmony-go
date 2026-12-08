@@ -1,0 +1,13 @@
+# 设备 ontology 快照（hong-backup 20261208-225232 拉取，2026-12-08T22:52+08:00）
+# sqlite3 ontology.db "SELECT status,count(*) FROM fact GROUP BY status"
+asserted|2
+
+# SELECT id,subject,predicate,object,status,source_kind,source_ref,recorded_at FROM fact
+id                 subject  predicate  object  status    source_kind  source_ref                                    recorded_at             
+-----------------  -------  ---------  ------  --------  -----------  --------------------------------------------  ------------------------
+fact_4d2263fcbb78  self     name       陈景翀  asserted  user         session:b48e6645-1181-4ff1-969f-74f82cae5cc0  2026-11-29T07:44:35.495Z
+fact_980cfb152fd9  self     allergy    花生    asserted  user         session:fbe8d1ef-e6a3-456b-9bc7-7470b463f1da  2026-12-02T02:09:50.557Z
+
+# meta
+version|4
+schema_version|3
