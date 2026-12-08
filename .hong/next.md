@@ -2800,3 +2800,14 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   日志 `.hong/evidence/page-watch.tsv`；下一次停止发生时，`PAGE_LEFT` 与 `STALL` 会带出确切时刻与屏幕状态。
 - **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；PAGE_LEFT 是否真与 STALL 对齐（等长跑样本）。
 - **下次**：巡检读 `page-watch.tsv` 的 `PAGE_LEFT`/`STALL` 行，与 `interval-run-log.tsv` 对齐；再决定要不要做成常驻。
+
+## 2026-12-08 19:05 本轮收口：监视器在跑（尚无 PAGE_LEFT/STALL）；interval 连续到 20/24
+
+- **监视器**（`.hong/evidence/page-watch.tsv`）：18:05 起每 120s 一行；到 18:58 仍 `DIM / top=app / lastTurn 19→27min`
+  （当时 18:31 那拍之后正常等 19:01）；**尚无 `PAGE_LEFT` 或 `STALL` 事件**。
+  上一次停止（17:16）在监视器启动之前，抓不到；**等下一次停止发生时才能拿到那一刻的时序**。
+- **现状**（19:03）：最近 turn **3 分钟前**（19:00 那拍）；观测流 **149 行**（calendar **80/80**、scene_state **69/69** 桶，0 重复）；
+  last-sample `bucket:"2026-12-8T19"`；今日覆盖 **20/24** `[0..19]`；缺 `[20,21,22,23]`。
+- **顺手**：`interval-run-log.tsv` 里我上一步用空字段凑的一行已替换成正常行（19:03 / DIM / no / 3min / T19 / 20/24）。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；`PAGE_LEFT` 与 `STALL` 对齐（等样本）。
+- **下次**：巡检先看 `page-watch.tsv` 是否有 `PAGE_LEFT`/`STALL`；有就对齐 `interval-run-log.tsv` 下结论；没有就继续记录。
