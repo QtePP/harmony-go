@@ -2842,3 +2842,15 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   本轮**未同步**，要写需先拍板或改由非发布渠道承载。
 - **下次**：巡检先读 `.hong/evidence/page-watch.tsv` 尾部——有 `PAGE_LEFT`/`STALL` 就与 `interval-run-log.tsv` 对齐，
   判「切后台 → 多久后 turn 停」；没有就继续攒。**监视器 07:20 自己退出**；若到那时仍未抓到停止，把时长加到 12h（或改常驻）再覆盖一个夜段。
+
+## 2026-12-08 21:50 本轮收口：白天监视器 0 事件结束（18:05–21:05 无停止）；启动整夜监视器 12h/180s
+
+- **白天监视器结果**（`.hong/evidence/page-watch.tsv`）：18:05–21:05 每 120s 一行，**0 个 `PAGE_LEFT`、0 个 `STALL`**；
+  期间覆盖从 19/24 涨到 22/24，interval 一直活着；最后一行 `13:49:02Z DIM app lastTurn=18min bucket=T21`。
+- **现状**（21:50）：观测流 **153 行**（calendar **82/82**、scene_state **71/71** 桶，0 重复）；最近 turn 20 分钟前；
+  last-sample `bucket:"2026-12-8T21"`；**今日覆盖 22/24** `[0..21]`；缺 `[22,23]`；卡片 push 5 分钟前。
+- **启动了整夜监视器**：`node scripts/hong-page-watch.mjs --minutes 720 --every 180`（12 小时、每 3 分钟一行，只读）。
+  目的：抓到「前台→后台」那一刻（`PAGE_LEFT`）或 turn 停滞（`STALL`），明早和 `interval-run-log.tsv` 对齐。
+  证据 `.hong/evidence/device-20261208-night-watch-start.txt`。
+- **未验**：失败关闭反例；`record_failed` 真机样本；场景历史 S6；`PAGE_LEFT`/`STALL`（等夜间样本）。
+- **下次**：明早巡检先读 `page-watch.tsv` 的事件行；若出现停止，就用 `PAGE_LEFT`/`STALL` 时刻对齐下结论。
