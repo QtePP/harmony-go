@@ -92,8 +92,11 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 存储：`<dsh-home>/ontology/behavior/events.jsonl`（append-only，一行一个观测）
 
 ```json
-{"v":1,"ts":"2026-12-02T07:59:00.000Z","kind":"calendar_day_count","value":3,"ref":"calendar:2026-12-02","source":"system","status":"proposed","srcTime":"2026-12-02T07:45:00.000Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T17:29:24.280Z","srcTime":"2026-12-09T16:59:00.000Z"}
 ```
+
+> 上例 = 12-10 00:5x 部署后真机首行（`.hong/evidence/src-time-deploy-20261210/newrow.txt`）：`ts` = 记录时刻（01:29），
+> `srcTime` = 源快照写出时刻（`DEVICE-STATE.md` 当时是 00:59 写的），相差 30m24s——旧形状只有 `ts`，事后分不清「刚采的 0」和「半小时前快照的 0」。
 
 - `kind` **代码白名单**（不可由模型/数据扩展），首批只收能脱敏的：
   `calendar_day_count`（今日日程数）、`calendar_busy_hour`（忙时段，0–23）、
@@ -157,7 +160,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    > stamp 缺失/解析不了 → `no_stamp`（fail closed，不猜日期）；源日期 ≠ 本地今天 → `stale_source`（跨日假 0 的判据）。
    > `index.js` 的 record 回调会转发 `srcTime`（原来只转 4 字段，会把 parser 刚解析出的源时刻丢掉）。
    > 离线：`observe` 27 / `sampler` 16 / 全包 163，红→绿证据 `.hong/evidence/src-time-20261209/`。
-   > **未部署**：设备现有 201 行仍是旧形状（无 `srcTime`），部署后新行才带——见 §8 与 `BASE-STATUS` §5。
+   > **已部署（12-10 00:5x）**：真机新增行已带 `srcTime` 且 `ts ≠ srcTime`（01:32 首验 30m24s / 02:50 复核 26m24s；现 211 行，旧 209 行仍无此字段）——见 §8 与 `BASE-STATUS` §5。
 4. **去重与冷却**：同 kind 同小时一条；无变化不写。
    **真机 ✅（2026-12-05 00:00 复核）**：设备 `ontology/behavior/events.jsonl` 15 行跨约 29 小时——
    `calendar_day_count` 13 条落在 13 个不同小时桶、`scene_state` 2 条落在 2 个不同小时桶，**同 kind 同小时重复 0**；
@@ -250,7 +253,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
   后续（存储映射）仍要求：**测试的 shape 必须等于生产的 shape**（教训：`view-store.test.mjs` 抓到过「名字当 id」）。
 - **`srcTime` 口径（2026-12-09 21:15 加，离线可判）**：① 行内 `srcTime` 一旦出现必须是合法 ISO（非法 → 整条作废，`bad_src_time`）；
   ② 同一份启动快照被每小时重放 → `ts` 新、`srcTime` 相同（`test/sampler.test.mjs`「same-day but hours-old snapshot is recorded WITH its srcTime」）；
-  ③ 没有 `srcTime` 的旧行（A 段 60 条）**永远不可自证**，不许当证据；④ 部署后必须回读：新行 `srcTime ≠ ts`，跨午夜仍 `stale_source`。
+  ③ 没有 `srcTime` 的旧行（A 段 60 条）**永远不可自证**，不许当证据；④ 部署后必须回读：新行 `srcTime ≠ ts`（**✅ 12-10 01:32 首验 / 02:50 复核**），跨午夜仍 `stale_source`（**未再真机触发**：写端刷新链健康 = 没发生，不是修好；离线应然证据 `.hong/evidence/src-time-20261209/sim-output.txt`）。
 - **真机（等设备）**：`ontology action=list` 的 `pending` 增加且 `source_kind=system`；
   `设置→它知道什么` 能看到、能逐条接受/忽略；**任何情况下都不自动 confirmed**。
 - **反例**：同一观测重复 3 次 → 只有 1 条候选；`ontology/behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
@@ -265,6 +268,10 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 3. **第一个观测 kind 选谁？** 建议 `calendar_day_count`：只出计数、已脱敏、数据现成、可立刻验证「候选能长出来」。
 
 ## 8. 变更历史
+
+- `2026-12-10T02:5x+08:00` **`srcTime` docs 回写「已部署」**：§3 示例换成 12-10 00:5x 部署后真机首行、§5.3 状态更新为「已部署（12-10 00:5x；真机新行 `srcTime≠ts` 30m24s / 26m24s）」、§6 回读口径 ④ 标 ✅（并写明 `stale_source` 应然未再触发）；
+  `docs/BASE-STATUS.md` 页头/§0/§1/§5 同步（02:50 真机 211 行 / calendar 111 / scene 100 / pid 58628）。
+  **只回写文档 + 真机只读复核，没改代码、没部署**；证据 `.hong/evidence/src-time-deploy-docs-20261210/`；门禁 `g20261209185249-d13k` PASS。
 
 - `2026-12-09T21:55+08:00` **docs 回写（本拍）**：§3 事件形状补「两个时间戳（`ts` vs `srcTime`）」、§5.1/§5.3 补 `srcTime` 实现说明、
   §5.4 reason 词表扩 `no_line` / `no_stamp` / `stale_source` / `bad_src_time`、§6 补 `srcTime` 验收四条；

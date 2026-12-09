@@ -1,0 +1,27 @@
+=== 2026-12-10 02:53:40 +0800 02:5x 槽 docs 回写回归 ===
+--- hong-base-check ---
+  [32m✓[0m 日历标题不上卡片（CardRedact）
+
+──────────────────────────────────────────
+[32m底座离线验收：全部通过（36 项）[0m
+--- ontology node --test ---
+--- test.sh unit ---
+──────────────────────────────────────────
+[1;32m全部通过[0m（通过 15）
+──────────────────────────────────────────
+--- check-doc-refs ---
+check-doc-refs: OK (23 section ids, 7 anchors, 108 markdown files)
+--- check-oss-hygiene ---
+检查 632 个受版本控制的文件
+✓ 开源卫生检查通过
+--- ontology node --test（完整尾段） ---
+✔ the vocabulary is closed (0.791792ms)
+✔ only the intended predicates are pinned (0.872666ms)
+ℹ tests 163
+ℹ suites 0
+ℹ pass 163
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 276.08375

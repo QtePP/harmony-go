@@ -3375,3 +3375,26 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ② 行为线：换真机 `<serial>` 后重验采样链；场景同秒去重等 `SceneCollector.ets` WIP 主人；
   ③ 若还要证 `stale_source` 应然分支：等写端停摆 >35 分钟的窗口，或做「模拟旧 stamp」的离线重放（别为验而停写端）。
 - **收尾三行**：做了——§4③② 判定 + `srcTime` 部署 + 新行回读 + 入库；验了——新行 `ts≠srcTime`（17:29:24Z vs 16:59:00Z）、43/43+163、36/36、15 套门、投影 PASS；下次——docs 槽回写「已部署」，换真机后重验。
+
+## 2026-12-10 02:5x 本轮收口：`srcTime`「已部署」docs 回写（BASE-STATUS 页头/§0/§1/§5 + BASE-SIGNALS §3/§5.3/§6/§8）· 门禁 `g20261209185249-d13k` PASS
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 02:50）。执行 00:50 收口「下次 ①」：两页 docs 把「源码已实现、未部署」改成「已部署（12-10 00:5x）→ 真机新行 `srcTime≠ts` 已验证」。
+> 设备在线 `<serial>`（pid 58628、未锁屏、屏幕 DIM），**本槽只读 hdc、不部署、不改代码、不写设备文件**。prompt 的 A/B/C 仍是 12-01 旧状态 → 不重做，以本文件为准。
+
+- 我碰：`docs/BASE-STATUS.md`、`docs/BASE-SIGNALS.md`、`.hong/evidence/src-time-deploy-docs-20261210/`、本节。
+- 不碰：源码/测试/`dsh-payload.zip`/签名/发布/支付、别人 ArkTS WIP（`render.js`/`vocab.js`/`EntryAbility.ets` 等）、定时任务。
+
+- **做了（一件）**：两页 docs 回写「已部署」——BASE-STATUS 页头/§0/§1 行为流行/§1 缺口列/§5（`srcTime` + §4③ 两行）；
+  BASE-SIGNALS §3 示例换真机首行 + §5.3 状态 + §6 ④ 标 ✅ + §8 新条目。过期标记核对：`未部署` 只剩 §8 历史条目 1 处。
+- **验了（可复跑，证据 `.hong/evidence/src-time-deploy-docs-20261210/`）**：
+  ① 02:50 真机只读：观测流 **211 行**（calendar 111 / scene 100；21:51 为 201，部署后 207→209→211）、带 `srcTime` **2 条**且 `ts≠srcTime`（01:29 差 30m24s / 02:29 差 26m24s）、两个 last-sample `2026-12-10T2 recorded:true`、`stale_source` **0**；
+  ② `bash scripts/hong-base-check.sh` → **36/36**；`node --test test/*.test.mjs`（dsh-ontology）→ **163/163**；`bash scripts/test.sh unit` → **15 套全通过**；`check-doc-refs` OK（23 ids / 7 anchors / 108 files）；`check-oss-hygiene` 632 文件通过；
+  ③ 门禁 **`g20261209185249-d13k` 7 义务全绿 PASS**（unit / tests / refs / oss / base / docs-claim / live-evidence，close 18:53:38Z = 本地 02:53:38）。
+- **未验（诚实）**：跨午夜 `stale_source`「应然」分支仍未再真机触发（写端健康 = 没发生，不是修好；离线应然证据 `src-time-20261209/sim-output.txt`）；旧 209 行无 `srcTime` 历史不可自证（不改写）。
+- **边界**：没改代码、没部署、没写设备文件（只读 hdc）、没动 `dsh-payload.zip`/签名/发布/支付、没碰别人 ArkTS WIP、没改定时任务。
+- **入库**：一条 commit（2 页 docs + 证据目录 + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① docs 线**已无 `srcTime` 待办**；行为线前置仍是**换真机 `<serial>`**（换机后重验采样链 + 新行 `srcTime`）；
+  ② 场景同秒去重等 `SceneCollector.ets` WIP 主人；`EntryAbility.ets` 2 行接线等 WIP 主人；
+  ③ 若还要证 `stale_source` 应然分支：等写端停摆 >35 分钟的窗口，或做「模拟旧 stamp」的离线重放（别为验而停写端）。
+- **收尾三行**：做了——两页 docs「已部署」回写（+02:50 真机只读复核）；验了——211 行 / 2 条 `srcTime≠ts`（30m24s、26m24s）、36/36、163/163、15 套、refs/oss、门禁 7/7 PASS；下次——换真机后重验行为线，docs 无待办。

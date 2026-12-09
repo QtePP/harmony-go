@@ -1,0 +1,15 @@
+=== 采样 2026-12-10 02:50:50 +0800（02:50 槽，只读 hdc） ===
+--- list targets ---
+<serial>
+--- 行数 ---
+211 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+--- 带 srcTime 行数 ---
+2
+--- 末 4 行 ---
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T17:29:24.280Z","srcTime":"2026-12-09T16:59:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-09T17:28:43.775Z","source":"system","status":"proposed","ts":"2026-12-09T17:28:43.775Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T18:29:24.082Z","srcTime":"2026-12-09T18:03:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-09T18:28:43.783Z","source":"system","status":"proposed","ts":"2026-12-09T18:28:43.783Z"}
+--- last-sample ---
+{"v":1,"ts":"2026-12-09T18:29:24.085Z","bucket":"2026-12-10T2","recorded":true,"reason":"recorded"}{"v":1,"ts":"2026-12-09T18:29:24.088Z","bucket":"2026-12-10T2","recorded":true,"reason":"recorded"}--- stale_source 计数 ---
+0
