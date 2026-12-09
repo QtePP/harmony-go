@@ -1,0 +1,7 @@
+  ✓ ontology.db  4.0 KB
+  ✓ ontology.db-shm  32.0 KB
+  ✓ ontology.db-wal  3118.2 KB
+  ✓ snapshot.json  3.1 KB
+  ✓ summary.md  0.5 KB
+
+备份 5/5 个文件 → /Users/apple/dshharmony/.hong/backup/20261209-215218（共 3157.8 KB）

@@ -92,7 +92,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 存储：`<dsh-home>/ontology/behavior/events.jsonl`（append-only，一行一个观测）
 
 ```json
-{"v":1,"ts":"2026-12-02T00:00:00.000Z","kind":"calendar_day_count","value":3,"ref":"calendar:2026-12-02","source":"system"}
+{"v":1,"ts":"2026-12-02T07:59:00.000Z","kind":"calendar_day_count","value":3,"ref":"calendar:2026-12-02","source":"system","status":"proposed","srcTime":"2026-12-02T07:45:00.000Z"}
 ```
 
 - `kind` **代码白名单**（不可由模型/数据扩展），首批只收能脱敏的：
@@ -100,6 +100,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
   `clipboard_kind`（`text|url|address|empty`，封闭枚举）、`device_unlock_hour`（解锁时段，0–23）。
 - **不存原文**：日程标题、剪贴板文本、联系人姓名一律不进（与 `RESTRICTED-VIEW.md` R4 一致）。
 - 去重/冷却：同 `kind` 同小时最多一条；无变化不写（避免把「采样次数」当成「行为」）。
+- **两个时间戳（2026-12-09 21:15 加）**：`ts` = **何时记的**；`srcTime` = **源快照何时写出的**（可选）。
+  `DEVICE-STATE.md` 是启动快照，同一份快照被每小时重放时 `ts` 会新、`srcTime` 不变——只有后者能事后回答
+  「这条 0 是刚采的还是几小时前的旧值」。**缺 `srcTime` = 旧行（12-08 前）不可自证**；stamp 没有时间部分时只给日、不硬编时刻。
 - 受限视图：只暴露**聚合派生**（如 `busyHourCount`），且加字段要改 `RESTRICTED-VIEW.md` §3 白名单（需拍板）。
 - 不进 prompt：行为事件不是画像，不注入（避免把噪声喂给模型）。
 
@@ -117,6 +120,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `kind` 白名单冻结在代码里（4 个：`calendar_day_count` / `calendar_busy_hour` / `clipboard_kind` / `device_unlock_hour`），
    `value` 只接受有界整数或封闭枚举，**`ref` 缺失即作废**（没证据坐标不算观测），多余字段一律丢弃
    （传 `title`/`body`/`contact` 也不会留在输出里）。`rejectionOf()` 给出丢弃原因码（日志/面板用）。
+   **2026-12-09 21:15 加 `srcTime`**：可选字段，一旦传入必须是合法 ISO（`Date.parse` 不过 → 整条作废，
+   `rejectionOf` 返回 `bad_src_time`）；`normalizeObservation` 只保留它、不改写。它是「源快照写出的时刻」，
+   与 `ts`（记录时刻）分开——有了它，新行能事后自证来源；没有它的旧行（A 段 60 条）就永远只能标「不可自证」。
    **存储与 fact 映射仍未实现**——那一步等 §7 的 A/B 拍板。
 2. **`observe` 入口——已实现（2026-12-02 19:10）**：ontology 工具新增 `action="observe"`，
    参数 `kind` / `value` / `ref`（证据坐标）/ 可选 `ts`；经 `lib/observe.js` 的 `normalizeObservation` 校验后
@@ -145,6 +151,13 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    > **2026-12-02 21:10 补**：采样决策逻辑抽到 `lib/sampler.js`（`sampleDeviceState({now,lastBucket,readDeviceState,record})`），
    > 六个分支有单测：计数落盘 / 同小时先跳过（连文件都不读）/ 无文件 / 读不到（不写成 0）/ 未知形状 / 记录抛错不外溢且不重复刷同小时。
    > 原来这段只在 `index.js` 里内联，**只有解析器被测过、决策逻辑没被测过**——抽出来的原因就是让它能离线验。
+   > **2026-12-09 21:15 补（源时间戳 `srcTime`——让假 0 可事后识别）**：`parseDeviceStateCalendar` 现在同时回
+   > **`srcTime`**（`DEVICE-STATE.md` 的 `- 时间：YYYY-MM-DD HH:mm` 解析成本地时刻再转 ISO）；`ts`=记录时刻、
+   > `srcTime`=源快照写出时刻——同一份启动快照被每小时重放时，只有后者能证明「这个 0 是不是旧的」。
+   > stamp 缺失/解析不了 → `no_stamp`（fail closed，不猜日期）；源日期 ≠ 本地今天 → `stale_source`（跨日假 0 的判据）。
+   > `index.js` 的 record 回调会转发 `srcTime`（原来只转 4 字段，会把 parser 刚解析出的源时刻丢掉）。
+   > 离线：`observe` 27 / `sampler` 16 / 全包 163，红→绿证据 `.hong/evidence/src-time-20261209/`。
+   > **未部署**：设备现有 201 行仍是旧形状（无 `srcTime`），部署后新行才带——见 §8 与 `BASE-STATUS` §5。
 4. **去重与冷却**：同 kind 同小时一条；无变化不写。
    **真机 ✅（2026-12-05 00:00 复核）**：设备 `ontology/behavior/events.jsonl` 15 行跨约 29 小时——
    `calendar_day_count` 13 条落在 13 个不同小时桶、`scene_state` 2 条落在 2 个不同小时桶，**同 kind 同小时重复 0**；
@@ -154,9 +167,13 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    `calendar:2026-12-05`（换日正确）；`scene_state` 也各一行（共 4 条）；00/01 桶不重复；
    两个 `last-sample*.json` 均指向 `2026-12-5T1`、`recorded:true`。
    证据 `.hong/evidence/device-20261204/cross-day-rollover.txt`。
-   **reason 词表（2026-12-05 20:35 真机后补）**：`recorded` / `same_hour`（进程内节流）/
+   **reason 词表（2026-12-05 20:35 真机后补；2026-12-09 21:15 扩）**：`recorded` / `same_hour`（进程内节流）/
    `record_skipped`（观察器按「同 kind 同小时」去重跳过——**不是失败**）/ `record_failed`（观察器拒绝或抛错）/
-   `no_file` / `unreadable` / `unknown_shape` / `bad_time`。
+   `no_file` / `no_line`（有文件但缺 `- 今天的日程：` 行）/ `no_stamp`（缺或解析不了 `- 时间：`，fail closed 不猜日）/
+   `stale_source`（源日期 ≠ 本地今天——**跨日假 0 的判据**，12-09 04:5x fail-closed 加）/ `unreadable` /
+   `unknown_shape` / `bad_time`。
+   观测本身的拒绝码（不进 `last-sample`，由 `rejectionOf` 返回）：`unknown_kind` / `missing_ref` / `ref_too_long` /
+   `value_not_int` / `value_out_of_range` / `value_not_in_enum` / `bad_ts` / `bad_src_time`（12-09 21:15 加）。
    **现场**：20:35 那拍原来记 `record_failed`，但 events 里 hour 20 已有 20:03 的行、之后没新增 → 其实是「跳过」；
    现在拆成 `record_skipped`，两个采样器都按 `error.recordSkipped` 区分。
    **同时更正**：我 12-04 说「`record_failed` 真机自然样本大概率不可观测」——**20:35 就出现了**，只是当时标签把跳过当失败；
@@ -222,15 +239,18 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 6. 验收（怎么算「做了」，缺一档不算）
 
-- **离线（观测契约已过，2026-12-02 06:10）**：
+- **离线（观测契约已过，2026-12-02 06:10；2026-12-09 21:5x 复核）**：
   ```bash
   cd /Users/apple/dshharmony/host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology
-  node --test test/observe.test.mjs      # 10/10
-  node --test test/*.test.mjs            # 全包 86/86
+  node --test test/observe.test.mjs      # 27/27
+  node --test test/*.test.mjs            # 全包 163/163
   ```
   断言：`status:"proposed"` + `source:"system"`；`kind` 不在白名单 → null；`value` 越界/非整数/非枚举 → null；
   `ref` 缺失或 >120 字 → null；传入的 `title`/`body`/`contact` **不出现在输出**（一个 `JSON.stringify` 就能验）。
   后续（存储映射）仍要求：**测试的 shape 必须等于生产的 shape**（教训：`view-store.test.mjs` 抓到过「名字当 id」）。
+- **`srcTime` 口径（2026-12-09 21:15 加，离线可判）**：① 行内 `srcTime` 一旦出现必须是合法 ISO（非法 → 整条作废，`bad_src_time`）；
+  ② 同一份启动快照被每小时重放 → `ts` 新、`srcTime` 相同（`test/sampler.test.mjs`「same-day but hours-old snapshot is recorded WITH its srcTime」）；
+  ③ 没有 `srcTime` 的旧行（A 段 60 条）**永远不可自证**，不许当证据；④ 部署后必须回读：新行 `srcTime ≠ ts`，跨午夜仍 `stale_source`。
 - **真机（等设备）**：`ontology action=list` 的 `pending` 增加且 `source_kind=system`；
   `设置→它知道什么` 能看到、能逐条接受/忽略；**任何情况下都不自动 confirmed**。
 - **反例**：同一观测重复 3 次 → 只有 1 条候选；`ontology/behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
@@ -246,6 +266,14 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-09T21:55+08:00` **docs 回写（本拍）**：§3 事件形状补「两个时间戳（`ts` vs `srcTime`）」、§5.1/§5.3 补 `srcTime` 实现说明、
+  §5.4 reason 词表扩 `no_line` / `no_stamp` / `stale_source` / `bad_src_time`、§6 补 `srcTime` 验收四条；
+  `docs/BASE-STATUS.md` 同步（observe **27** / sampler **16** / 全包 **163**；21:51 真机观测流 **201 行**）。
+  **只回写文档 + 真机只读复核，没改代码、没部署**；证据 `.hong/evidence/src-time-docs-20261209/`；
+  门禁 `g20261209135403-4j4t` PASS（7 义务：unit / tests / refs / oss / base / audit / docs-claim）。
+- `2026-12-09T21:15+08:00` **`observe` 源时间戳 `srcTime`（离线红→绿，未部署）**：`lib/observe.js` 保留/校验 `srcTime`
+  （非法 → `bad_src_time`）、`parseDeviceStateCalendar` 回 `srcTime`（`stampedSource` 同时给日与写端时刻）、
+  `index.js` 的 record 回调转发；`observe` **27** / `sampler` **16** / 全包 **163**。证据 `.hong/evidence/src-time-20261209/`。
 - `2026-12-09T20:50+08:00` **信息量 ≠ 行数**：补 §5 第 6 条 + §6 验收口径（值熵 0.000/0.085 bit、A 段 60 条不可自证、
   12 条跨日假 0、场景流 98.7% still / location 1412/1412 占位、同秒双写 183 次）；`docs/BASE-STATUS.md` 行为流行同步更正。
   **只读审计 + 文档回写，没改代码、没部署**；证据 `.hong/evidence/base-signals-writeback-20261209/`（20:50 复跑 199 行，门禁 `g20261209125103-y7gw`）。

@@ -1,0 +1,3 @@
+同一天采样: {"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-09","source":"system","status":"proposed","ts":"2026-12-09T13:30:00.000Z","srcTime":"2026-12-09T11:23:00.000Z"}
+跨午夜采样: {"reason":"stale_source"}
+只有日期的 stamp: {"v":1,"kind":"calendar_day_count","ref":"calendar:2026-12-09","source":"system","status":"proposed","ts":"2026-12-09T13:30:00.000Z","value":0}

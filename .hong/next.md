@@ -3225,3 +3225,72 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **边界**：没改代码、没 deploy、没写设备文件（只读 hdc）、没动 `dsh-payload.zip`/发布/签名/支付、没碰别人 ArkTS WIP、没改定时任务；除两页 docs 外只加证据目录 + 修一行坏锚点 + append 本段。
 - **下次**：① **12-10 00:5x 槽**按 `deploy-window-20261209/RESULT.md §4③` 验跨午夜（`- 时间：`=12-10、首桶 `ref=calendar:2026-12-10`、不允许连续 2 桶 `stale_source`）；② 若陈景翀认可「信息量≠行数」：开一单给 `observe` 加 `srcTime` + 场景同秒去重（离线红→绿，再等部署窗口）；③ 换真机（新手机 `<serial>`）是行为线前置。
 - **收尾三行**：做了——docs 两页回写「信息量 ≠ 行数」+ 20:50 审计复跑；验了——audit 199 行/值熵 0.000/12 假 0、门禁 5/5 PASS、refs 坏锚点修复；下次——12-10 跨午夜验，`srcTime`/场景去重等口径确认。
+
+## 2026-12-09 21:15 本轮认领：`observe` 源时间戳 `srcTime`（离线红→绿，不部署）
+
+> 本槽 = `schedule-d4bcbd4d`（鸿·自我构建 21:15）。prompt 里「让卡片能点开」是 11-29 旧指令
+> （`capabilities.md` §3.1 已真机 PASS，勿重做）；按 prompt「照 `.hong/next.md` 里写的」执行 20:5x 的「下次 ②」——
+> **`srcTime` 是 19:5x 审计 `RESULT.md`「下一步」第 1 条最小修复**（让假 0 可事后识别），不是新增量纲。
+> 设备在线、未锁屏（21:16 `hong-device-status`：App pid 1276 / 最近 turn 27 分钟前 / 观测流 199 行），但**本轮不部署、不写设备**。
+
+- **我碰**：`host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/observe.js`
+  + `index.js`（只改采样回调与 `observeEvent` 的字段转发）+ `test/observe.test.mjs` / `test/sampler.test.mjs` + 证据目录 + 本文件。
+- **不碰**：`docs/`（发布目录，本槽红线）、`SceneCollector.ets`（别人 WIP，场景同秒去重另案）、
+  `lib/render.js`/`vocab.js`（WIP）、卡片线 ArkTS、`dsh-payload.zip`、定时任务。
+- 6 小时内这条机制（observe）只由本会话改；21:50 槽要接先在本段追加「我接手」再动。
+
+## 2026-12-09 21:15 本轮收口：`observe` 源时间戳 `srcTime`（离线红→绿，未部署）
+
+> 本槽 = `schedule-d4bcbd4d`。prompt 的「让卡片能点开」是 11-29 旧指令，**不重做**（capabilities §3.1 已真机 PASS）；
+> 按 prompt「照 `.hong/next.md` 里写的」执行 20:5x「下次 ②」——`srcTime` 是 19:5x 审计 `RESULT.md`「下一步」第 1 条最小修复。
+
+- **做了（一件，源码 2 + 测试 2 文件）**：①`lib/observe.js`：`normalizeObservation` 保留并校验 `srcTime`（非法 ISO → 整条作废）、
+  `rejectionOf` 加 `bad_src_time`、`stampedDay`→`stampedSource`（同时给「日」与「写端时刻」）、`parseDeviceStateCalendar` 的观测带 `srcTime`（无 HH:mm 不硬编）；
+  ②`index.js`：`observeEvent` raw 带 `srcTime` + `runSampling` 的 record 回调**转发** `srcTime`（原来只转 4 字段，会把 parser 刚解析的源时刻丢掉）；
+  ③`test/observe.test.mjs` +3、`test/sampler.test.mjs` +2（含「同日但几小时前的快照被记录且带 srcTime」= B 段残余形态）。
+- **验了（可复跑，证据 `.hong/evidence/src-time-20261209/`）**：① 红（实现前 4 条新测全挂，`red.txt`）→ 绿 `node --test test/observe.test.mjs test/sampler.test.mjs`
+  → **43/43**；② 全包 **163/163**（原 159 + 4）；③ 官方门（staging 已 `assemble-payload --skip-install --skip-pack` 同步）→ `dsh-ontology (163 通过)` / 全部通过 15；
+  ④ `hong-base-check` → **36/36**；⑤ 端到端模拟 `sim.mjs`：同一天采样一行同时有 `ts=13:30Z`（记录）与 `srcTime=11:23Z`（源），跨午夜仍 `stale_source`（与 12-10 00:5x 的 §4③ 判据同向）。
+- **未验（诚实）**：**未部署** → 设备现有 199 行仍是旧形状，部署后新行才带 `srcTime`；`docs/` 未改（本槽红线，SIGNALS §3/§5.3 + BASE-STATUS 计数待 docs 槽）；
+  场景同秒双写未做（`SceneCollector.ets` 别人 WIP，另案）；设备上「新行真的带 srcTime」只能部署后回读。
+- **边界**：没 deploy、没写设备文件（只读 hdc）、没写 `docs/`、没动 `dsh-payload.zip`/发布/签名/支付、没碰别人 ArkTS WIP、没改定时任务；只改上述 2 源码 + 2 测试 + 证据目录 + 本段。
+- **下次**：① 部署窗口（原则上 12-10 00:5x 跨午夜槽**之后**，避免抢部署）——先 `bash scripts/deploy.sh --check-payload`（当前应 exit 1=仓库 zip 旧）→
+  `bash scripts/hong-deploy-test.sh <serial>`；部署后 `hdc cat .../ontology/behavior/events.jsonl` 回读：**新 `calendar_day_count` 行应带 `srcTime`，且 `ts ≠ srcTime`**，
+  跨午夜（00:5x）应继续 `stale_source`；② docs 槽补 `BASE-SIGNALS` §3 事件形状 + §5.3 reason 词表 + `BASE-STATUS` observe 计数（→27）与缺口行删除；③ 场景同秒去重等 WIP 主人。
+- **收尾三行**：做了——`observe` 契约加 `srcTime` 源时间戳（`lib/observe.js` + `index.js` + 2 测试）；验了——红 4 挂→绿 43/43、全包 163、官方门 15 套、基线 36/36、端到端模拟同/跨日两态；
+  下次——部署窗口后回读新行必须 `srcTime≠ts`，docs 三处待补。
+
+## 2026-12-09 21:5x 本轮认领：docs 槽接 `srcTime`（21:50 槽；只写 docs + 只读设备）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 21:50）。接 21:15 收口「下次 ②」：`BASE-SIGNALS` §3 事件形状 + §5.3 reason 词表 + `BASE-STATUS` observe 计数（→27）/ 缺口行。
+> **我接手** 21:15 段的 docs 尾部；**observe 契约代码不碰**（6h 单写者规则），本拍只做 docs 回写 + 真机只读复核 + 门禁。
+> 设备在线也只读（`hdc` 不写设备文件、不 deploy——部署窗口按 21:15 交接在 12-10 00:5x 跨午夜验证之后）。
+- 我碰：`docs/BASE-SIGNALS.md`、`docs/BASE-STATUS.md`、本文件、证据目录。
+- 不碰：`observe/sampler/scene-observe` 源码、别人 ArkTS WIP、`dsh-payload.zip`/签名/发布/支付、定时任务。
+
+## 2026-12-09 21:5x 本轮收口：`srcTime` docs 回写（BASE-SIGNALS §3/§5/§6/§8 + BASE-STATUS §0/§1/§5）· 门禁 `g20261209135403-4j4t` PASS
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 21:50）。接 21:15 收口「下次 ②」。设备在线 `<serial>`、未锁屏、App pid 1276、屏幕 DIM。
+> prompt 的 A/B/C 仍是 12-01 旧状态 → 不重做，以本文件为准。**本拍没改代码、没部署、没写设备文件。**
+
+- **做了（一件）**：两页 docs 回写 —— `docs/BASE-SIGNALS.md`：§3 事件形状补 `status`+`srcTime` 与「两个时间戳（`ts` vs `srcTime`）」；
+  §5.1 补 `srcTime` 契约（非法 ISO → `bad_src_time`）；§5.3 补 parser 回 `srcTime` + `no_stamp`/`stale_source`；
+  §5.4 reason 词表扩 4 个（`no_line`/`no_stamp`/`stale_source`/`bad_src_time`）；§6 更新离线计数 + 补 `srcTime` 验收四条；§8 变更历史 2 条。
+  `docs/BASE-STATUS.md`：页头/§0/§1（observe **27** / sampler **16** / 全包 **163**、观测流 **201 行**、fact 21:52 复验=2）；
+  §5「srcTime 未做」→「**源码已实现、未部署**」，场景同秒双写拆独立行。
+- **验了（可复跑，证据 `.hong/evidence/src-time-docs-20261209/`）**：
+  ① `hong-device-status` → **201 行**（calendar 106/106、scene 95/95 桶），21:51:27；两个 `last-sample` 均 `recorded:true`（T21）；
+  ② `hong-view-check` → **PASS**（投影 `{memoryCount:2,name:陈景翀}` + surface 同刻差 0s）；
+  ③ `hong-backup` 5/5（21:52:18）→ `v_live_fact` **2 条**（name/allergy）；
+  ④ `python3 analyze.py`（21:5x 快照）：calendar 106 全 0（0.000 bit）/ scene 94-95（0.084 bit）/ A60-B36-C10 / **12 条跨日假 0** / 场景流 1449 行 / 同秒 183；
+  ⑤ `node --test test/*.test.mjs` → **163/163**、observe+sampler **43/43**；`bash scripts/test.sh unit` → 15 套；`hong-base-check` → **36/36**；`check-doc-refs` OK / `check-oss-hygiene` 通过；
+  ⑥ 门禁 **7 义务全绿 PASS**（unit / tests / refs / oss / base / audit / docs-claim，close 13:54:33Z）。
+- **未验（诚实）**：**未部署** → 设备现有 201 行仍无 `srcTime`，部署后新行才带；场景同秒双写 183 次未去重（`SceneCollector.ets` 别人 WIP）；
+  `DEVICE-STATE.md` 21:23 写（29 分钟前，在「最长约 35 分钟前」设计边界内，不是异常）。
+- **边界**：没改代码、没 deploy、没写设备文件（只读 hdc）、没碰别人 ArkTS WIP、没动 `dsh-payload.zip`/签名/发布/支付、没改定时任务。
+- **入库**：一条 commit（2 页 docs + 证据目录 + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：① **12-10 00:5x 槽**按 `deploy-window-20261209/RESULT.md §4③` 验跨午夜（`- 时间：`=12-10、首桶 `ref=calendar:2026-12-10`、不允许连续 2 桶 `stale_source`）；
+  ② 部署窗口（原则上 00:5x 之后）部署 `srcTime` 后回读新行：`srcTime ≠ ts`、跨午夜仍 `stale_source`、`docs/` 再回写「已部署」；
+  ③ 换真机（新手机 `<serial>`）是行为线前置；④ `EntryAbility.ets` 2 行接线等 WIP 主人。
+- **收尾三行**：做了——`srcTime` 契约 docs 两页回写 + 21:5x 真机只读复核；验了——201 行/值熵 0.000-0.084/12 假 0/A60-B36-C10、163+43 单测、36/36 基线、门禁 7/7 PASS；
+  下次——12-10 跨午夜验，部署 `srcTime` 后回读新行。
