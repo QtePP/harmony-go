@@ -2951,3 +2951,185 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   自然段 = `15:55Z→17:02:36Z` ＋ `17:50:33Z` 之后；② 监视器 11:55 自然结束后才是 `auto-capture` 修复的部署窗口（23:35 的 name 抽取修复仍在仓库、未部署）；
   ③ `hong-card-check.mjs:281 keyEvent 3 → Home` 一行修复交卡片线（或下轮带证据改）；④ `communication_style=简洁` 补录仍等陈景翀一句话。
 - **收尾三行**：做了——受控切后台实验 + 监视器活体正控；验了——PAGE_LEFT 105s / 后台 47.5min 零 turn / STALL 41min / aa start 17s 恢复 / 底座基线 30 项；下次——明早按人工控制标注读事件、部署窗口带 auto-capture 修复、keyEvent bug 交卡片线。
+
+## 2026-12-09 02:5x 本轮收口：底座「留迟补洞」——后台采到的快照不再被下一次采样跳过（离线红绿，未部署）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座）。设备在线：`<serial>`、未锁屏、App pid 23816、屏幕 DIM；
+> PAGE_LEFT 监视器 29988 在跑（23:55→11:55，120s）；巡检（02:5x 快照）：最近 turn 6 分钟前、观测流 163 行
+> （calendar 87/87、scene 76/76、0 重复）、今日覆盖 3/24（hour 0–2）；page-watch 自 `17:50:33Z` 恢复后 0 新事件
+> （4 条 event 全在人工控制窗口内，已由 `# MANUAL-CONTROL-WINDOW` 标注）。
+> **prompt 的 A/B/C 仍是 12-01 旧状态**（A 受限视图 12-03 真机三档 PASS、C 官方实现调研已收口、B 真瓶颈 = 真人输入，23:35 已审计）
+> → 接 01:5x 的因果结论继续：**采样不能靠 node 定时器常驻**（11-28 实测「后台进程被挂起、定时器不走」，`docs/STATUS.md:193`）。
+
+- **问题**：01:5x 证明「页面在前台 = 采样必要条件」，但 ArkTS `SceneCollector` 在后台仍写 `behavior/events.jsonl`
+  （WorkScheduler 约 2h 一条）；旧 `sampleScene()` **只取最后一行**，于是后台那几个小时的快照，等回到前台时已被跳过——
+  **底座丢的是已经采到的数据，不是没采到**（设备真实数据：12-06/12-07 有 6 个这样的小时桶）。
+- **做了**（离线代码，未部署；新增 2 文件 + 改 2 文件）：
+  1) `host/.../dsh-ontology/lib/scene-backfill.js`：`readTailText()`（只读文件尾部 256 KB、丢掉被切断的半行；原始流无上界）
+     + `sceneBacklog()`（窗口 24h、当前小时排除、每桶取最后一条、一次 ≤48 条；坏行/坏时钟/未来 ts 各有计数；
+     产物复用 `observationFromScene()`，观测契约不另起一套）。
+  2) `host/.../dsh-ontology/index.js`：`runSampling()` 里采样前只读一次尾部文本，`sampleScene` 与补洞共用；
+     补洞逐条过 `recordViaObserver(observeEvent)`（同 kind 同小时去重仍归观察器，重复 tick 幂等）；诊断落 `behavior/last-backlog.json`。
+  3) `test/scene-backfill.test.mjs` 13 条（含「尾部半行丢弃」「未来 ts 丢弃」「上限保留最近」「产物过契约」）。
+  4) `scripts/hong-behavior-gaps.mjs`：验收仪器——设备拉两份流（只读）/ `--dir` 离线 / `--at` 回放历史；
+     **和线上同一条路径**（`sceneBacklog`→`normalizeObservation`→`shouldRecord`）模拟会写几条；`--selftest` 5 条断言。
+  5) `scripts/hong-base-check.sh`：+补洞语法、+接线 grep 2 条、+`hong-behavior-gaps --selftest`（30 → 36 项）。
+- **验了（命令 + 输出）**：
+  ① `node --test test/*.test.mjs` → **155/155**（142 → +13）；
+  ② `bash scripts/test.sh unit` → **全部通过（15 套）**，`dsh-ontology (155 通过)`；
+  ③ `bash scripts/hong-base-check.sh` → **36 项全过**；
+  ④ **设备真实数据回放**（只读 `hdc file recv`，样本 02:52，证据 `.hong/evidence/scene-backfill-20261209/`）：
+     - 当前时刻：24h 窗口 25 个原始桶 / 底座 24 桶 → **0 缺口**；线上路径候选 24 条全被同桶跳过（`写入 0 / 跳过 24`）= 健康时 no-op；
+     - `--at 2026-12-08T04:05Z`（12-08 12:05+08）：2 个真缺口 → **写入 2**（12-07 16:51 / 18:57+08，均 still/on）；
+     - `--at 2026-12-07T04:05Z`：4 个 → 写入 4；`--at 2026-12-08T00:05Z`：3 个 → 写入 3；
+       **3 个历史时刻合计找回 9 条（去重 6 个真实小时）**；
+     - 尾部读取实测：623,826 B 文件 → 读 261,944 B / 507 行，首尾行都可解析、覆盖 2.35 天（> 24h 窗口）。
+- **未验（诚实）**：**真机行为 = 未验**——代码没部署（监视器 11:55 才自然结束，重装会打断长跑）；`last-backlog.json` 设备上还不存在。
+  **代码未入库**（按 D-011「真机 PASS 后才 commit」）：未提交文件 = `lib/scene-backfill.js`(新) / `test/scene-backfill.test.mjs`(新) /
+  `index.js`(改) / `scripts/hong-behavior-gaps.mjs`(新) / `scripts/hong-base-check.sh`(改)；staging 已同步，部署窗口会带上。
+- **事故/口径（必须记）**：我误跑 `node scripts/assemble-payload.mjs --help`——**该脚本没有 help 分支，直接执行了完整装配并重打了
+  `entry/src/main/resources/rawfile/dsh-payload.zip`**（gitignored 构建产物；误跑后 `--check-payload` 曾 = 「89 个插件文件逐字节一致」）。
+  **没有 deploy、没有碰设备/发布/签名。** 随后用 `--skip-install --skip-pack` 同步 staging 跑门；本轮又改了源 → 现在
+  `--check-payload` 恢复为「载荷是旧的」（`异 index.js`、`缺 scene-backfill.*`）＝**部署前的正常状态**，部署窗口必须先完整重打。
+  按 12-01 口径「zip 是构建产物、正常构建步骤」，但任务 prompt 写「不动 dsh-payload.zip」——如实记录。
+- **下次**：①监视器 11:55 自然结束后才是部署窗口：**完整** `node scripts/assemble-payload.mjs` → `bash scripts/test.sh arkts` →
+  `bash scripts/deploy.sh <serial>`（带上 12-08 的 `auto-capture` name 修复 + 本轮补洞）；②部署后先 `node scripts/hong-behavior-gaps.mjs`
+  （应 0 缺口）并确认 `behavior/last-backlog.json` 落盘；**真机补洞要等一个真洞（后台跨小时）出现**——判据：`events.jsonl` 末尾出现
+  ts 早于写入时刻的 `scene_state` 行、ref 指向原始快照、该桶此前无行，且下一拍不再新增；③`docs/BASE-SIGNALS.md` §5 补一段
+  「留迟补洞」（本轮按边界不写 `docs/`）；④`communication_style=简洁` 是否补录仍等陈景翀一句话。
+- **边界**：没 deploy、没动设备/发布/签名、没碰支付、没碰别人 ArkTS/WIP（`lib/hits.js` / `render.js` / `vocab.js` 的未提交改动不是我的）；
+  没写 `docs/`；没改定时任务。
+- **收尾三行**：做了——留迟补洞（有界尾部读 + 按缺失小时回填 + 诊断 + 验收脚本）；验了——本体 155/155、官方门 15/15、底座基线 36/36、
+  设备真实数据 3 个历史时刻回放找回 9 条；下次——11:55 监视器结束后部署，部署后再看 `last-backlog.json` 与真机补洞。
+
+## 2026-12-09 04:5x 本轮收口：`calendar_day_count` 把「启动快照」记成每小时当天真相（离线红→绿，未部署）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座）。设备在线 `<serial>`、未锁屏、App pid 23816、屏幕 DIM。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 12-03 真机三档 PASS、C 调研已收口、B 真瓶颈=真人输入 12-08 23:35 已审计）
+> → 本轮改做底座**数据可信度**：先把「采到的数是不是真的」查一遍。
+
+- **查法（量级体检，不是读代码）**：全量拉设备两份流（`ontology/behavior/events.jsonl` 167 行、`behavior/events.jsonl` 1236 行，`hdc file recv`），
+  算值分布：`calendar_day_count` **89 行全 0（89/89）**、`scene_state` 78 行里 **77 行 `still/on`**（唯一变化 12-05 14:04 一条 `walking/on`）。
+  两个 kind 基本都是常量——先记着（见下一条「真瓶颈」）。
+- **找到的可证伪 bug**：`parseDeviceStateCalendar` 只读 `- 今天的日程：` 行，**不读文件自己的 `- 时间：` 行**；
+  而 `DEVICE-STATE.md` 只在 **App 启动**时写一次（`NodeHost.ets:105` 唯一调用点，`:370` 定义）——
+  设备当前文件声明 `- 时间：2026-12-08 00:00`，但 **12-09 的 5 条观测仍记 `value:0 / ref=calendar:2026-12-09`**（可证伪的假 0）。
+- **做了**（1 函数 + 2 测试文件）：`lib/observe.js` 增加 `stampedDay()`/`localDay()`，先归因再解析：
+  文件声明日 ≠ 本地今天（含跨午夜）→ `reason:"stale_source"`；无/坏时间行 → `reason:"no_stamp"`；两者都 fail-closed 不写观测。
+  `test/observe.test.mjs` +3 条（真机 12-09 形状 / 无时间戳 / 跨午夜），`test/sampler.test.mjs` 夹具补时间行 +1 条 reason 传播。
+- **验了（可复跑，证据 `.hong/evidence/calendar-stale-20261209/`）**：
+  ① 红：旧 `observe.js` + 新测试 → `tests 39 / pass 35 / fail 4`，失败输出打出的正是 `ref:calendar:2026-12-09, value:0`（`tests-red.txt`）；
+  ② 绿：同命令 → **39/39**（`tests-green.txt`）；③ 本体全包 → **159/159**；
+  ④ 官方门（先 `assemble-payload --skip-install --skip-pack` 同步 staging）→ `dsh-ontology (159 通过)` / **全部通过（15 套）**；
+  ⑤ 底座基线 `bash scripts/hong-base-check.sh` → **36/36**；
+  ⑥ **设备真文件 A/B**（`verify.mjs`，用设备原样的 `DEVICE-STATE.md` + 04:52 本地时刻）：旧版 → `value:0, ref:calendar:2026-12-09`；新版 → `stale_source`。
+- **未验（诚实）**：**真机行为 = 未验**——未部署（夜间 PAGE_LEFT 监视器 29988 跑到 11:55；`entry/src` 有别的线 1004 行未提交 ArkTS WIP，deploy 会夹带）；
+  **代码未入库**（按 D-011「真机 PASS 后才 commit」，与 02:5x 同口径；staging 已同步、载荷待重打）。
+  部署后判据写在证据 `RESULT.md` §4：跨午夜后 `last-sample.reason` 出现 `stale_source`，且不再新增「ref=今天而文件时间=前一天」的行；重启后恢复 `recorded:true`。
+- **相邻发现（同根因，交卡片线）**：`WidgetState.readTodayEventsLabel` / `readCalendarCount` 读**同一份陈旧文件**，同样不校验 `- 时间：` →
+  卡片「今天 N 个」与建议引擎的日历数在连续运行跨天后也吃启动快照。修法同源：`NodeHost` 按轮/阈值重写那三行（一处修，两个消费者都受益）。
+- **事故（如实记）**：本轮误跑 `node scripts/assemble-payload.mjs --check-payload`——**该脚本没有 `--check-payload` 分支，直接执行了完整装配并重打 zip**
+  （与 02:5x 误跑 `--help` 同一形状）。zip 是 gitignored 构建产物、**没有 deploy、没碰设备/发布/签名**；现 `dsh-payload.zip` 是 04:51 用当时工作区打的。
+  正确查法是 `bash scripts/deploy.sh --check-payload`（脚本里才有这个分支）；本轮改动后载荷又变旧（`异 observe.js`）＝部署前正常状态。
+- **下次**：① 部署窗口（监视器 11:55 结束后）**完整**重打 → `bash scripts/test.sh arkts` → `deploy.sh`（带 12-08 auto-capture name 修复 + 02:5x 补洞 + 本轮 stale 修复）；
+  ② 部署后按 `RESULT.md` §4 三条判据验；③ **下一件单文件方案**：`NodeHost` 重写 `DEVICE-STATE.md` 的「时间/剪贴板/今天的日程」（阈值式，避免每轮读日历）——
+  能让采样与卡片都拿到当天数据，是本 bug 的真因修复；写方案不写代码，等部署窗口确认 arkts 门后再动；
+  ④ `communication_style=简洁` 补录仍等陈景翀一句话；⑤ `docs/BASE-SIGNALS.md` §5.3 的 reason 词表要补 `no_stamp`/`stale_source`（本轮按边界不写 docs/）。
+- **边界**：没 deploy、没动设备/发布/签名/支付、没碰别人 ArkTS/WIP、没改定时任务、没写 `docs/`；只改本线 1 个 lib + 2 个 test，追加本文件与证据目录。
+- **收尾三行**：做了——`calendar_day_count` 陈旧源 fail-closed（真因=启动快照被当当天真相）；验了——红 4→绿 39、全包 159、官方门 15 套、基线 36/36、设备真文件 A/B；
+  下次——11:55 后部署并按跨午夜判据验，然后写 `NodeHost` 刷新方案。
+
+## 2026-12-09 06:56 本轮收口：`DEVICE-STATE.md` 写端真因修复——启动后按阈值/跨日刷新（离线红→绿，未部署）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座）。设备在线 `<serial>`、未锁屏、App pid 23816、屏幕 DIM；
+> 巡检（06:51，`hong-device-status`）：最近 turn 1 分钟前、观测流 171 行、今天 7/7 桶、page-watch 监视器 29988 在跑、
+> 自 01:50+08 `aa start` 恢复后无自然 PAGE_LEFT/STALL。prompt 的 A/B/C 仍是 12-01 旧状态（A 12-03 已真机三档 PASS、
+> C 调研已收口、B 真瓶颈=真人输入 12-08 23:35 已审计）→ 接 04:5x 的「下次 ③」，把**写端**的真因修掉。
+
+- **现场（设备原文）**：`DEVICE-STATE.md` 的 `- 时间：2026-12-08 00:00`、设备 `ls -l` mtime 也是 12-08 00:00 → **30.9 小时没更新**；
+  App pid=23816 自 12-08 00:00 起没重启，而文件只在 boot 写一次 → 12-09 的 7 个桶仍把 12-08 快照记成「今天的日程」
+  （`calendar_day_count` **91/91 全 0**）。**采样端 fail-closed 只能少记坏数据，写入端不刷新 = 跨日数据永远丢。**
+- **做了（一件）**：写端刷新，4 个文件 + 2 个新文件：
+  1) `common/DeviceStateRefresh.ets`（新，纯函数，不 import @ohos）：`shouldRefreshDeviceState(stamp, now, maxAge=30)` →
+     跨日必刷 `stale_day` / 同日超阈值 `stale_age` / 坏 stamp `no_stamp` / 未来 stamp `future_stamp` / 否则 `fresh`。
+  2) `host/NodeHost.ets`：`writeDeviceState` 成功写后记 `deviceStateStamp`；新增 public `refreshDeviceStateIfStale(context)`（互斥、失败静默）；
+     文件头/尾 + 「鸿」AGENTS.md 段 + device-check/daily-brief 两个内置技能文案同步，**技能版本 '1'→'2'**（不 bump 既有安装拿不到新正文）。
+  3) `entryability/EntryAbility.ets`：`collectSceneQuietly()` 第一行调用刷新——它已在 onCreate / onForeground / 5 分钟 interval 三处被调
+     → **一个调用点覆盖三种触发**，不另开定时器（避免再和场景定时器抢节奏）。
+  4) `test/DeviceStateRefresh.test.ets`（新，7 条）+ `test/List.test.ets`：真机夹具（12-08→12-09）、20min 不刷、31min 刷、跨午夜、空/坏、未来、阈值常量。
+- **验了（可复跑，证据 `.hong/evidence/device-state-refresh-20261209/`）**：
+  ① 红：helper stub = 线上「启动后不刷新」→ `bash scripts/test.sh local` **5 条断言失败**（跨日/超阈值/跨午夜/no_stamp/future_stamp）；
+  ② 绿：真实现 → **全部通过**（17.4% 行覆盖）；③ 覆盖证明：`DeviceStateRefresh.ets` **32/36 行 = 88.89%**、functions 2/2、branches 14/18、
+  两个函数各执行 **7 次**（=7 条用例都跑了，不是「零报错=没发生」）；④ `bash scripts/test.sh arkts` → **97 文件无 error**；
+  ⑤ `bash scripts/hong-base-check.sh` → **36/36**。
+- **未验（诚实）**：**真机行为 = 未验**——未部署（监视器 11:55 才结束；`EntryAbility.ets` 里有**别人 12-04 的 1004 行未提交 WIP**，
+  本轮只加 2 行 `import NodeHost` + 刷新调用，没动他们的行）；**代码未入库**（D-011：真机 PASS 后才 commit）。
+  `RESULT.md` §4 已冻结五条真机判据（不重启也刷新：>35min 两次采样 mtime 前进 / 跨午夜 stamp 变 12-10 且不连续 2 桶 stale_source /
+  卡片同源 / `.skills-version` device-check=2 & daily-brief=2 / 部署后立刻 stamp=12-09）。
+- **边界**：没 deploy、没写设备文件（只读 `hdc file recv`/`ls`）、没动 `dsh-payload.zip`/发布/签名/支付、没写 `docs/`、没改定时任务；
+  本轮**没有**误跑 `assemble-payload`（02:5x/04:5x 的事故形状没有重演）。
+- **下次**：① **08:50 槽 = 部署预检**：`bash scripts/test.sh arkts` + `bash scripts/deploy.sh --check-payload`（应报「载荷旧」=正常，
+  说明有新改动待部署）；确认监视器 29988 还在跑（`ps aux | grep hong-page-watch`），**不要提前 deploy**（会打断 11:55 结束的长跑）；
+  ② **12:50 槽 = 部署窗口**：完整 `node scripts/assemble-payload.mjs` → `bash scripts/test.sh arkts` → `bash scripts/deploy.sh <serial>`
+  （必须带：12-08 auto-capture name 修复 + 02:5x 留迟补洞 + 04:5x 日历 stale fail-closed + **06:5x 本轮写端刷新**）→ 按 `RESULT.md` §4 五条验；
+  ③ 部署后若午夜后出现**连续 2 个桶** `stale_source`，说明 5 分钟刷新拍与采样拍撞了 → 下一件把刷新提前到 `onForeground` 并缩短阈值（**先别改判据**）；
+  ④ `communication_style=简洁` 补录仍等陈景翀一句话；⑤ `docs/BASE-SIGNALS.md` §5.3 reason 词表补 `no_stamp`/`stale_source`（本轮没写 docs/）。
+- **收尾三行**：做了——`DEVICE-STATE.md` 写端按阈值/跨日刷新（纯判据 + 单点接线 + 技能文案/版本）；
+  验了——红 5→绿、覆盖 32/36（88.89%）、arkts 97 文件、基线 36/36；下次——08:50 部署预检，12:50 部署后按 RESULT §4 五条打勾。
+
+## 2026-12-09 08:5x 本轮收口：部署预检 PASS（arkts 红→绿 / 载荷旧=应然 / 监视器在跑）——按计划未部署
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座）。设备在线 `<serial>`、未锁屏、App pid 23816、屏幕 DIM。
+> 本轮只做 06:5x 留下的「08:50 槽 = 部署预检」，**没有部署**（监视器 29988 要跑到 11:55）。
+
+- **做了（一件）**：部署预检四项 + 修掉一个假红：
+  ① `bash scripts/test.sh arkts` 首跑 **红（7 error / 1 项失败）**——7 个 error 全指向
+     `.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets`（证据副本），同刻源文件是绿的。
+     根因：`test.sh` 自 12-04 起把**未跟踪 `.ets`** 也送检（GATES.md §3，为不漏新源码），而 06:5x 把两份与源码
+     **逐字节相同**的 `.ets` 快照拷进了证据目录 → 副本不在 `entry/src/test/**` 的 ignore 里、相对 import 也解析不到。
+     修法（最小、不碰源码/脚本）：两份副本改名 `.ets.txt`（内容逐字节不变，`evidence-rename.txt` = SAME）→ 重跑 **✓ 97 个文件 EXIT=0**。
+  ② `bash scripts/deploy.sh --check-payload` → **EXIT=1**（与源码不同 **3**：`lib/observe.js` + `observe.test.mjs` + `sampler.test.mjs`；zip 里缺 0）
+     = **应然**（04:5x 日历 stale 修复未装配），12:50 重打后应变绿。
+  ③ `ps -p 29988` → 监视器在跑（23:55:08 起、ELAPSED 08:57、`--minutes 720` → **预计 11:55 结束**）→ **没提前 deploy**。
+  ④ `node scripts/hong-device-status.mjs` → 在线/未锁屏/pid 23816/DIM/最近 turn 2 分钟前/观测流 **175 行**（06:5x 171，2h +4）/
+     日历 93 条 93 桶/场景 82 条 82 桶/last-sample `recorded:true`/卡片最后 push 2 分钟前 = 采集没停。
+- **验了（可复跑，证据 `.hong/evidence/deploy-precheck-20261209/`）**：`arkts-red-before.txt`（首跑 7 error）→ `arkts-green-after.txt`（97 文件/全部通过）；
+  `payload-check.txt`（EXIT=1 / 3 差 / 缺 0）；`monitor.txt`；`device-status.txt`；`git-status-precheck.txt`（工作区 **146 行**，
+  与 06:5x 差异只在本次证据目录 + 2 个副本改名）；`RESULT.md` 汇总（含 §5 下一件候选）。
+- **未做/未验（诚实）**：**没部署**（按 06:5x 计划留给 12:50 槽）；真机行为仍未验；没改 `scripts/test.sh`
+  （类修 `grep -v '^\.hong/'` 按 `AGENTS.md` §8 要开 `gate_*`，且该文件压着卡片线 12-04 未提交 WIP，留给带门禁的槽，已记 `RESULT.md §5 ③`）；没写 `docs/`。
+- **下次（12:50 槽）**：① `node scripts/assemble-payload.mjs` 完整重打（**别加 `--help`/`--check-payload`**——这脚本不认，会直接全量装配）
+  → `bash scripts/deploy.sh --check-payload` 应 EXIT=0；② `bash scripts/test.sh arkts` 保持 **97 绿**（**证据目录冻结源码快照必须存 `.ets.txt`，别用 `.ets`**）；
+  ③ 等 29988 自然结束后 `bash scripts/deploy.sh <serial>`；④ 按 `device-state-refresh-20261209/RESULT.md §4` 五条真机判据打勾，
+  真机没打勾前不 commit（D-011）；⑤ 其余候选见本证据 `RESULT.md §5`（午夜连续 2 桶 stale 的处理 / arkts `.hong/` 排除 / communication_style 补录 / BASE-SIGNALS reason 词表）。
+- **边界**：没 deploy、没写设备文件、没重启 App、没动 `dsh-payload.zip`/发布/签名/支付、没写 `docs/`、没改定时任务、没改 `scripts/test.sh`；
+  只改 `.hong/evidence/`（改名 2 + 新增 1 目录）并 append 本文件；未提交未推送。
+- **收尾三行**：做了——部署预检四项 + 修掉证据副本导致的 arkts 假红；验了——arkts 红 7 error→绿 97 文件、载荷旧 EXIT=1（应然，3 文件差）、
+  监视器 29988 在跑到 11:55、设备 175 行/93 桶/`recorded:true`；下次——12:50 重打→arkts→deploy→按 RESULT §4 五条真机判据打勾。
+
+## 2026-12-09 12:2x 本轮收口：**部署窗口已执行**——真机已带 4 项改动；§4 ①⑤ 真机 PASS，②③④ 待时点
+
+> 本槽 = `schedule-d4bcbd4d`（鸿·自我构建 12:15）。设备在线、未锁屏；page-watch 29988 已于 11:55 自然结束（无 page-watch 进程）= 部署前置条件满足。
+> 与 08:5x 计划的差别：**提前到 12:15–12:21 完成部署**（08:5x 写的是 12:50 槽；因为监视器 11:55 已结束、无其他写者：next.md mtime 08:53、entry/src WIP mtime 停在 12-04）。12:50 槽不要再部署。
+
+- **做了（一条命令）**：`bash scripts/hong-deploy-test.sh <serial>`
+  ① 重打 payload（97M）→ 载荷闸「91 个插件文件与 host/ 源码逐字节一致」；② `BUILD SUCCESSFUL`（10.97s）+ `Smoke: PASS`；
+  ③ 重装并重启 App：**pid 23816 → 1276**；④ 退出时**逐字节还原** `dsh-payload.zip`（sha256 `aa1686350…` 与部署前相同）+ `build-profile.json5` 已还原。
+  带上批次：12-08 auto-capture name / 02:5x scene 补洞 / 04:5x calendar stale fail-closed / **06:5x DeviceStateRefresh 写端刷新**（+ 别人 12-04 的 ArkTS WIP，部署本来就会一并带，已记录）。
+- **验了（真机，不是编译通过；全量证据 `.hong/evidence/deploy-window-20261209/RESULT.md`）**：
+  - **§4 ① PASS**：`DEVICE-STATE.md` `- 时间：2026-12-09 12:18`、mtime 12:18（部署前是 12-08 00:00）；**文件头已是新文案**（「启动时与前台每 5 分钟按需刷新」）= 新写端在跑。
+  - **§4 ⑤ PASS**：`.skills-version` → `device-check=2 / daily-brief=2`（部署前 =1/1）。
+  - 新 payload 在设备上：`observe.js` `stale_source`=3、`index.js` `sceneBacklog`=2、`scene-backfill.js` 存在、`auto-capture.js` 新边界=1、index.js 53,964 B。
+  - 启动/采样健康：`boot-report tools(40)`（12:19:40Z）；采样 12:19:51 恢复（两个 last-sample 均 `recorded:true`，无 `stale_source`）；观测流 183 行；
+    `last-backlog.json` 落盘（lines 507 / buckets 24 / candidates 24 / recorded 0 / skipped 24 / failed 0 = 健康 no-op）；
+    `node scripts/hong-behavior-gaps.mjs` → **缺口 0 桶**（EXIT=0）；`bash scripts/hong-base-check.sh` → **36/36**；部署前 `bash scripts/test.sh arkts` → 97 文件 EXIT=0。
+- **仓库状态（别误读）**：`deploy.sh --check-payload` 现又 **EXIT=1**（异 3：`lib/observe.js` + 2 个 test）= **hong-deploy-test 还原 zip 后的应然状态**；设备装的是新 payload。
+  **下次要验新代码只能再走 `hong-deploy-test.sh`；直接 `deploy.sh` 会被载荷闸拒绝（这次是它对，不是坑）。**
+- **未验（不许写成 done）**：§4 ② 不重启刷新（需部署后 >35 分钟：mtime 前进且 **pid 仍 1276**）；③ 跨午夜（12-10 00:5x）；④ 卡片同源（要卡面/`keyEvent 3` 那条在卡片线）；
+  留迟补洞的**真漏洞**（等设备真出现「后台跨小时」桶；现在是 0 缺口 no-op）；auto-capture 真机行为（等真人说「我叫X…」）。
+- **下次（给 12:50 / 后续槽）**：① **别再部署**。② 先读本节 + `deploy-window-20261209/RESULT.md`，只做 §4 ② 复核（`hdc shell ls -l …/files/workspace/DEVICE-STATE.md` + `pidof`，判 mtime >12:48 且 pid=1276）。
+  ③ ② PASS 后按批次清单把代码入库（live 目录：`lib/scene-backfill.js`(新)/`index.js`/`lib/observe.js`/2 个 test/`scripts/hong-behavior-gaps.mjs`(新)/`scripts/hong-base-check.sh`/`DeviceStateRefresh.ets`(新)+test/`List.test.ets`/`NodeHost.ets`/`EntryAbility.ets`）——**别把别人 12-04 的 WIP 一起 add**。
+  ④ `communication_style=简洁` 补录仍等陈景翀一句话；⑤ `docs/BASE-SIGNALS.md` 的 reason 词表（`no_stamp`/`stale_source`）本轮仍没写（边界：docs/ 是发布目录）。
+- **边界**：没写 `docs/`、没动签名/发布/支付、没改定时任务、没删数据；只跑部署脚本 + 追加 `.hong/`。
+- **收尾三行**：做了——部署窗口执行（`scripts/hong-deploy-test.sh`，真机带 4 项改动 + 还原 zip）；
+  验了——§4 ①⑤ PASS、新 payload 5 个标记命中、采样恢复、缺口 0、基线 36/36；下次——12:50 先别部署，只验 §4 ②（mtime 前进 + pid 1276），PASS 后按批次入库。
