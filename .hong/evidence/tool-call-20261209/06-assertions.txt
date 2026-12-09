@@ -1,0 +1,6 @@
+A1 PASS  tool/call name = calendar_today, args = {}
+A2 PASS  tool/result JSON keys = ['count'] ⊆ {count,busyHour,unreadable}
+A3 PASS  no 'title' in tool result text; isError = False
+A4 PASS  count = 0 (integer, 0 events today)
+A5 PASS  final answer text = '0'
+A6 INFO  human-readable summary = '2026-12-09 没有日程'

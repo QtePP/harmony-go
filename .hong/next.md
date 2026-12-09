@@ -3154,3 +3154,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **边界**：没 deploy、没写设备文件（只读 hdc）、没写 `docs/`、没动 zip/发布/签名/支付、没碰别人 ArkTS WIP、没改定时任务、没 `add -A`。
 - **下次**：① 12-10 00:5x 槽按 §4 ③ 验跨午夜（`- 时间：` 变 12-10、首个桶 `ref=calendar:2026-12-10`、**不允许连续 2 桶 `stale_source`**）；② WIP 主人入库 `EntryAbility.ets` 后补 2 行接线（或由 WIP 主人一起带）；③ `communication_style=简洁` 补录仍等陈景翀一句话。
 - **收尾三行**：做了——§4 ② 真机复核 + 批次入库；验了——mtime 12:19→12:53 / pid 1276 / hilog interval 拍 / unit 15 套 / 基线 36/36；下次——12-10 跨午夜验，EntryAbility 接线等 WIP 一起入库。
+
+## 2026-12-09 13:5x 本轮收口：工具注册层真机复核——`calendar_today` 真调用 PASS（当前载荷）；「关权限反例」仍未验
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 13:50）。设备在线 `<serial>`、未锁屏、App pid=1276、屏幕 DIM。
+> 巡检（13:51 `hong-device-status`）：最近 turn 1 分钟前、观测流 185 行、calendar 98/98 桶、scene 87/87 桶、两个 last-sample 均 `recorded:true`、卡片最后 push 1 分钟前 = 采集没停。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 12-03 真机三档 PASS、C 已收口、B 真瓶颈=真人输入 12-08 23:35 已审计）
+> → 本轮关掉状态页上「工具注册」这条挂了 6 天的未验项的前一半，**不碰代码**。
+
+- **做了（一件）**：真机复核 `calendar_today` 真调用。方法 = 不碰代码（`aa start --ps quickAskText` 预填 → `uitest uiInput click` 发送 → 只读拉 session/ledger → 截图）。
+- **验了（真机，证据 `.hong/evidence/tool-call-20261209/`）**：
+  ① 13:53:42 turn 9 起；云端 `deepseek-official/deepseek-flash` 发 `tool/call calendar_today {}`；13:53:43 返回 `{"count":0}`（`isError:false`、无 `title`）；
+  ② 界面「已完成 · 2 步」+ 最终回答 `0`（`09-chat-answer-clean.jpeg`）；
+  ③ 另一套账 `context-ledger` turn 9 step 1 `n:1` 对上；结构断言 A1–A5 全过（`06-assertions.txt`）；
+  ④ 同刻旁证：`node scripts/hong-view-check.mjs` → PASS（投影 {memoryCount:2,name:陈景翀} + surface.json 同刻差 0s）；`bash scripts/hong-base-check.sh` → 36/36。
+- **一个更正（重要）**：这条 gap **在状态页上过期了**——历史会话 `c2bee278` turn 5（12-04 11:21，daily-brief 技能链）与 turn 8（12-08 18:00）**早就真调过** `calendar_today`（两次都返回 `{"count":0}`；turn 5 另有 `sys_clipboard_read` 被拒样本）。
+  所以「真调用一次」从 12-04 起就该打勾，只是没人回写 `docs/BASE-STATUS.md`（该页最后更新 12-03）。本轮是**当前载荷（12-18 部署后）的复核**，不是首次。
+- **未验（诚实，不许写成 done）**：**关权限反例（`unreadable:true`）未做**——`ohos.permission.READ_CALENDAR` 当前 GRANTED
+  （`DEVICE-STATE.md` =「今天的日程：无」= 已授权+0 事件；第三态文案是「（未授权，读不到）」）；设备 shell 无撤销手段（`/system/bin/acm` 不可执行、`bm dump` 只读），
+  只有「设置 UI 手动关（需人在场）」或「App 调试开关（同 `docs/FAIL-CLOSED-PROBE.md` 一类）」两条路。
+- **下次**：① 12-10 00:5x 槽按 `deploy-window-20261209/RESULT.md §4③` 验跨午夜（不变）；② 状态页回写（`docs/BASE-STATUS.md` 工具注册行：真调用 PASS 12-04/12-09、关权限反例仍缺）要改 `docs/` → 按 §8.8 开 `gate_*` 做一单（本槽按边界没写 docs/）；
+  ③ 关权限反例：若陈景翀愿意在设置里关一次日历权限，同型预填可一条命令验；否则等 App 调试开关；④ `EntryAbility.ets` 2 行接线仍等 WIP 主人入库；⑤ `communication_style=简洁` 补录仍等陈景翀一句话。
+- **边界**：没改代码、没 deploy、没写设备文件（只读 + 预填/点击两个 UI 动作）、没写 `docs/`、没动 zip/发布/签名/支付、没碰别人 ArkTS WIP、没改定时任务；
+  证据里删了一张带无关私人通知横幅的截图（提交的是重拍版）；测试消息只落在 12-03 起的测试会话 `c2bee278`，陈景翀自己的会话 `b48e6645` 未碰。
+- **收尾三行**：做了——工具层 `calendar_today` 真调用真机复核（当前载荷）；验了——云端 tool/call + tool/result `{"count":0}` / 界面 0 / ledger `n:1` / 断言 5 条 / view-check PASS / 基线 36/36；
+  下次——12-10 跨午夜验；状态页回写需要 `docs/` 门禁，关权限反例需要人在场或 App 调试开关。

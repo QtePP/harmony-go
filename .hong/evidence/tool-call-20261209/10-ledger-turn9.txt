@@ -1,0 +1,7 @@
+{"v":2,"k":"e","t":1796795622106,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","seq":177,"turn":9,"step":1,"kind":"inject","label":"@ohos/dsh-findings-inject","d":399}
+{"v":2,"k":"e","t":1796795622107,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","seq":178,"turn":9,"step":1,"kind":"inject","label":"ontology","d":61}
+{"v":2,"k":"e","t":1796795622107,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","seq":179,"turn":9,"step":1,"kind":"inject","label":"time-context","d":74}
+{"v":1,"t":1796795623253,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":1,"seq":182,"p":"deepseek-official","m":"deepseek-flash","ctx":21374,"win":1048576,"sys":913,"tools":9277,"msg":7247,"inp":1278,"out":38,"cr":20096,"cw":0,"rs":0,"u":106,"au":3165,"tr":513,"ij":3463,"thr":727040,"rsv":256000}
+{"v":2,"k":"s","t":1796795623352,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":1,"ms":1254,"tool":84,"n":1}
+{"v":1,"t":1796795624576,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":2,"seq":188,"p":"deepseek-official","m":"deepseek-flash","ctx":21438,"win":1048576,"sys":913,"tools":9277,"msg":7275,"inp":190,"out":2,"cr":21248,"cw":0,"rs":0,"u":106,"au":3178,"tr":528,"ij":3463,"thr":727040,"rsv":256000}
+{"v":2,"k":"s","t":1796795624584,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":2,"ms":1158,"tool":0,"n":0}

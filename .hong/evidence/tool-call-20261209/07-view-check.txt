@@ -1,0 +1,7 @@
+=== hong-view-check 2026-12-09 13:54:41 ===
+设备：<serial>
+投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-MlALeH/operator-view.json
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-MlALeH/surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）
+EXIT=0

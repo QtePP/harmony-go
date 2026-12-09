@@ -1,0 +1,5 @@
+=== baseline 2026-12-09 13:53:26 ===
+1800 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/context-ledger.jsonl
+{"v":1,"t":1796795382238,"s":"4002b4b6-846a-43cd-afb1-7f41780926f3","turn":1,"step":1,"seq":19,"p":"deepseek-official","m":"deepseek-flash","ctx":12670,"win":1048576,"sys":913,"tools":9277,"msg":1533,"inp":2302,"out":281,"cr":10368,"cw":0,"rs":0,"u":38,"au":213,"tr":0,"ij":1282,"thr":727040,"rsv":256000}
+{"v":2,"k":"s","t":1796795382254,"s":"4002b4b6-846a-43cd-afb1-7f41780926f3","turn":1,"step":1,"ms":2571,"tool":0,"n":0}
+192

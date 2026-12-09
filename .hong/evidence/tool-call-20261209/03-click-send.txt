@@ -1,0 +1,6 @@
+=== click send 2026-12-09 13:53:40 center(1505,2402) ===
+No Error
+1807 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/context-ledger.jsonl
+{"v":2,"k":"s","t":1796795623352,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":1,"ms":1254,"tool":84,"n":1}
+{"v":1,"t":1796795624576,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":2,"seq":188,"p":"deepseek-official","m":"deepseek-flash","ctx":21438,"win":1048576,"sys":913,"tools":9277,"msg":7275,"inp":190,"out":2,"cr":21248,"cw":0,"rs":0,"u":106,"au":3178,"tr":528,"ij":3463,"thr":727040,"rsv":256000}
+{"v":2,"k":"s","t":1796795624584,"s":"c2bee278-4978-47ee-acf6-ecd66c9c6d85","turn":9,"step":2,"ms":1158,"tool":0,"n":0}
