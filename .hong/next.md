@@ -3331,3 +3331,25 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ③ 换真机（新手机 `<serial>`）仍是行为线前置；`EntryAbility.ets` 2 行接线等 WIP 主人。
 - **收尾三行**：做了——§4③ 前置复核（部署字节拉取 + 离线时序模拟 + 夜间监视器）；验了——sha256 设备=本地、sim 7/7、interval 连续 21.06h、刷新链 22:23→22:53、turn 30 分钟节拍、基线 36/36 + view-check PASS；
   下次——23:50 保 interval 跨午夜，00:50 按预登记判 §4③ 后再部署 `srcTime`。
+
+## 2026-12-10 00:0x 本轮收口：interval 活着跨午夜 + **§4③ ① 已 PASS**（`- 时间：2026-12-10 00:03`）；无干预
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 23:50）。执行 22:5x 交接的「一件」：**保 5 分钟 interval 活着跨午夜**（12-10 00:03 跨日刷新前置）。
+> 设备在线 `<serial>`、未锁屏、App 前台 pid 1276、屏幕 DIM。**未部署、未改代码、未写设备文件、无屏操作。**
+
+- **做了（一件）**：跨午夜前后连续采样（23:50→00:04），按 mtime/节拍判 interval 死活与刷新链；**判活着即收口，不留新机制、不做别的**。
+- **验了（可复跑，证据 `.hong/evidence/interval-midnight-20261209/RESULT.md`）**：
+  ① 原始场景流 `behavior/events.jsonl` 连续三拍 `15:53:57Z / 15:58:57Z / 16:03:57Z` = 本地 23:53:57 / 23:58:57 / **00:03:57**，间隔恰 **300s**，第三拍 `time.hour=0,minute=3,dayOfWeek=4`；
+  ② **§4③ ① 已 PASS**：`workspace/DEVICE-STATE.md` mtime `2026-12-10 00:03`、正文 **`- 时间：2026-12-10 00:03`**（预登记窗口 x∈0–3）；
+  ③ 监视器 pid 18154 存活（22:56 起 120 分钟 → 覆盖到 00:56），窗口内 `topWindow=app`、无 `PAGE_LEFT`/`STALL`；23:49:39 turn 落地（`lastTurn=0min`）；
+  ④ App 前台 `durationMs=42300456`（11.75h）、`foreground:true`、充电 80%、屏幕 DIM；设备时钟与主机一致（`Thu Dec 10 00:04:14 CST 2026`）。
+- **未验（诚实）**：§4③ ②（首个 calendar 桶 `ref=calendar:2026-12-10`）要等 **00:19:39** 的 turn，归 00:50 槽；`srcTime` 仍未部署（设备 201 行仍是旧形状）。
+- **边界**：没部署、没改代码、没写 `docs/`、没写设备文件（只读 hdc）、没做屏操作（故**无** `MANUAL-CONTROL-WINDOW` 行）、没动 `dsh-payload.zip`/签名/发布/支付、没碰别人 ArkTS WIP、没改定时任务。
+- **入库**：一条 commit（`.hong/evidence/interval-midnight-20261209/` + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **00:50 槽只判 §4③ ②**（① 已 PASS）：`"$HDC" shell "grep calendar <FILES>/dsh-home/ontology/behavior/events.jsonl | tail -1"` 应为
+     `ref="calendar:2026-12-10"`、`ts≈2026-12-09T16:19:39Z`；`last-sample.json` `bucket:"2026-12-10T0"` `recorded:true`。
+     ②没有 → 先看监视器 00:00–00:35 有无 `PAGE_LEFT`/`STALL`，再看 00:19:39 turn 是否落地（`lastTurn` 归零）。
+  ② ② PASS 后按 21:15 收口「下次 ①」进部署窗口（`hong-deploy-test.sh` → 新行 `srcTime≠ts` → 再入库 `srcTime` 代码）。
+  ③ 监视器 `--minutes 120` **00:56 自动结束**；00:50 槽若要继续观察需重启（先查单实例，`ps aux | grep hong-page-watch`）。
+- **收尾三行**：做了——保 interval 跨午夜（23:50–00:04 连续采样，无干预）；验了——00:03:57 拍正常（300s 节拍）+ **§4③ ① PASS**（`- 时间：2026-12-10 00:03`）+ 监视器无事件 + App 前台；下次——00:50 判 ②，PASS 后进部署窗口。

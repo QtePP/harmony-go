@@ -1,0 +1,41 @@
+=== sample @2026-12-10T00:04:13+0800（本机） ===
+--- device date ---
+Thu Dec 10 00:04:14 CST 2026
+--- behavior/scene.json ---
+-rw-r--r-- 1 20020237 20020237 515 2026-12-10 00:03 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/scene.json
+{"ts":"2026-12-09T16:03:57.419Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":80,"charging":true,"temperature":250},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":0,"minute":3,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":42300456},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+--- behavior/events.jsonl ---
+-rw-r--r-- 1 20020237 20020237 761393 2026-12-10 00:03 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+--- DEVICE-STATE.md ---
+-rw-rw---- 1 20020237 20020237 306 2026-12-10 00:03 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+- 时间：2026-12-10 00:03
+--- page-watch tail ---
+2026-12-09T15:47:39.158Z	DIM	app	lastTurn=27min	bucket=2026-12-9T23
+2026-12-09T15:50:41.398Z	DIM	app	lastTurn=0min	bucket=2026-12-9T23
+2026-12-09T15:53:43.564Z	DIM	app	lastTurn=4min	bucket=2026-12-9T23
+2026-12-09T15:56:45.692Z	DIM	app	lastTurn=7min	bucket=2026-12-9T23
+2026-12-09T15:59:47.842Z	DIM	app	lastTurn=10min	bucket=2026-12-9T23
+2026-12-09T16:02:50.137Z	DIM	app	lastTurn=13min	bucket=2026-12-9T23
+=== final probe @2026-12-10T00:04:25+0800 ===
+--- DEVICE-STATE full ---
+# 设备当前状态（HarmonyGo 写入；启动时与前台每 5 分钟按需刷新）
+
+- 时间：2026-12-10 00:03
+- 剪贴板：（空）
+- 今天的日程：无
+
+> 这是最近一次刷新的快照（最长约 35 分钟前），不是实时状态。要最新的就调 clipboard.read / calendar.list。
+--- ontology events tail (calendar rows) ---
+-rw-r--r-- 1 20020237 20020237 30783 2026-12-09 23:19 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-09","source":"system","status":"proposed","ts":"2026-12-09T15:19:39.927Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-09T15:18:57.415Z","source":"system","status":"proposed","ts":"2026-12-09T15:18:57.415Z"}
+--- raw scene stream tail (interval cadence) ---
+{"ts":"2026-12-09T15:53:57.419Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b
+{"ts":"2026-12-09T15:58:57.419Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b
+{"ts":"2026-12-09T16:03:57.419Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b
+--- page-watch last 3 ---
+2026-12-09T15:56:45.692Z	DIM	app	lastTurn=7min	bucket=2026-12-9T23
+2026-12-09T15:59:47.842Z	DIM	app	lastTurn=10min	bucket=2026-12-9T23
+2026-12-09T16:02:50.137Z	DIM	app	lastTurn=13min	bucket=2026-12-9T23
+--- monitor alive ---
+18154 01:08:23 node scripts/hong-page-watch.mjs --minutes 120 --every 180
