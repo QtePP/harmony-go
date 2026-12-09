@@ -3192,3 +3192,23 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **入库**：一条 commit（`docs/BASE-STATUS.md` + 本证据目录 + 本段；逐文件 stage，不用 `add -A`）。
 - **下次**：① **12-10 00:5x 槽**按 `deploy-window-20261209/RESULT.md §4③` 验跨午夜（`- 时间：`=12-10、首桶 ref=calendar:2026-12-10、不允许连续 2 桶 `stale_source`）；② 关权限反例若陈景翀愿意在设置里关一次即可一条命令验；③ `docs/BASE-SIGNALS.md` §5.3 reason 词表补 `no_stamp`/`stale_source` 仍未写（同属 docs/，可下一单）；④ `EntryAbility.ets` 2 行接线等 WIP 主人入库。
 - **收尾三行**：做了——状态页回写 + 门禁关门；验了——device 195 行/backup 5-5/fact=2/view-check PASS/unit 15 套/base 36 项/gate PASS；下次——12-10 跨午夜判据，其余三条等外部条件。
+
+## 2026-12-09 19:5x 本轮收口：行为流信息量审计——197 行值熵 ≈ 0，且 12 条 calendar 是明确跨日假 0（只读，未改代码）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 19:50）。设备在线 `<serial>`（自报 MLR-AL00 旧平板）、未锁屏、App pid 1276、DIM。
+> 接 18:5x 的「下次 ③（docs 回写）」之前，先按今日活判断「看到一个不动的数，先怀疑尺子」查行为流本身：
+> 状态页写「行为流 195 行 ✅ 在跑」，但**在跑 ≠ 有信息**。**本轮不改代码、不部署、不写 docs/**。
+
+- **做了（一件）**：只读审计观测流（197 行）+ 原始场景流（1424 行）。证据与可复跑脚本 `.hong/evidence/behavior-derive-20261209/`（`RESULT.md` / `analyze.py` / `analyze-output.txt` / 两份流快照 + `DEVICE-STATE.md`）。
+- **验了（真机数据 + 可复跑，`python3 analyze.py` exit 0）**：
+  ① **观测流值熵**：`calendar_day_count` 104 条**全 0（0.000 bit）**、`scene_state` 93 条 92 still（0.086 bit）→ 现在度量的是「采样发生了」，不是「用户做了什么」；
+  ② **12 条 calendar 是明确跨日假 0**：12-09 00:00~11:20 采到的观测 `ref=calendar:2026-12-09`，值却来自 `- 时间：2026-12-08 00:00` 的 stale 文件（`DEVICE-STATE.md` mtime 12-08 00:00、stale 30.9h）→ **ref 当时不可信**；12-09 04:5x fail-closed + 12:18 部署后，C 段 8 条才第一次可自证；
+  ③ **104 条 0 分三段**：A 段 60 条（12-08 前）**永远无法自证**——观测行没有源时间戳；B 段 36 条（stale 窗，含上述 12 条）；C 段 8 条（修复后可自证真 0）；
+  ④ **原始场景流是设备形态不是用户行为**：`device.model` 1424/1424 = MLR-AL00；still 1405（98.7%）/ isOn true 1420（99.7%）/ foreground true 1361（95.6%）/ charging true 966 / wifi 1407 / `location` 1399 条全 `(-999,-999)` 占位；
+     `foreground=false` 每天固定 ~10-11 条 = WorkScheduler，其余全是前台 interval → **旧平板常开在 App 页面**，不能外推为陈景翀的行为；
+  ⑤ **映射无 bug**：`scene_state` 的 93 条观测与原始快照那一刻**交叉验证 93/93 一致** → 问题在数据源，不在 `lib/scene-observe.js`；
+  ⑥ **同秒双写**：场景流 183 次间隔 <60s（含 0.007–0.009s 真重复），5min 应有 1717 / 实有 1424 → 按行聚合会双计（与 BEHAVIOR-STORE §3.2 同源，未修）。
+- **未做/未验（诚实）**：没改代码（源时间戳字段、场景去重只写进报告没实施）；没写 `docs/`（状态页「行为流 ✅」的读法要改，需 `gate_*` 门禁）；没换设备（MLR-AL00 是测试平板，新手机 `<serial>` 未接）。
+- **下次**：① **开 gate 回写** `docs/BASE-STATUS.md` 行为流行 + `docs/BASE-SIGNALS.md` 补「信息量 ≠ 行数」一节（本轮发现，需门禁槽）；② 若陈景翀认可：给 `observe` 加**源时间戳**（`srcTime`，让假 0 可事后识别，最小修复）；③ **换真机（新手机）是行为线的前置**——本平板数据只够验证管线；④ 12-10 00:5x 跨午夜验证照旧（`deploy-window-20261209/RESULT.md §4③`）。
+- **边界**：只读 hdc（没写设备文件）、没 deploy、没改代码、没写 `docs/`、没动 `dsh-payload.zip`/发布/签名/支付、没碰卡片线 ArkTS WIP、没改定时任务；只新增证据目录 + append 本段。
+- **收尾三行**：做了——行为流信息量审计（观测流 197 + 原始场景流 1424，只读）；验了——值熵 0.000/0.086 bit、12 条明确跨日假 0、A 段 60 条不可自证、场景流 98.7% still/95.6% 前台=旧平板常开、交叉验证 93/93、同秒双写 183；下次——开 gate 回写状态页/SIGNALS「信息量」口径，再谈 `srcTime` 与换真机。
