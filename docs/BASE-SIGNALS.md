@@ -208,6 +208,17 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    证据 `.hong/evidence/device-20261206-facts-and-cadence.txt`；
    background 的 scene 采集与卡片推送**不需要 turn**。证据 `.hong/evidence/device-20261205-{morning-audit,sampling-not-hourly}.txt`。
 5. **受限视图派生**：若要把行为特征送上卡片，改白名单（§3），同样走 `RESTRICTED-VIEW.md` §9 的变更流程。
+6. **信息量 ≠ 行数——行为流现在测的是「采样发生了」，不是「用户做了什么」（2026-12-09 审计，只读）**：
+   `events.jsonl` 行数、同 kind 同小时 0 重复只证明**节拍**；看值分布：`calendar_day_count` **105 条全 0（值熵 0.000 bit）**、
+   `scene_state` 94 条里 93 条 `still/on`（**0.085 bit**）→ **在它上面派生「作息/习惯」只会得到「每天静止亮屏」的假画像**。
+   还有三段可追溯性问题：**A 段 60 条（12-08 前）没有源时间戳，永远无法自证**；B 段 36 条采的是 `DEVICE-STATE.md`
+   12-08 00:00 的 stale 值（该文件当时 stale 30.9h）；**12 条 calendar 是明确跨日假 0**（12-09 00:00–11:20 的观测
+   `ref=calendar:2026-12-09`，值来自 12-08 00:00 的文件）；12-09 04:5x fail-closed + 12:18 部署后 C 段 9 条才第一次可自证。
+   原始场景流同理（1437 行）：`device.model` 1437/1437 = `MLR-AL00`（测试旧平板常开在 App 页面）、`motion.state` still 1418（98.7%）、
+   `app.foreground` true 1373（95.5%）、`location` **1412/1412 全是占位 `(-999,-999)`** → **管线能验，行为画像不能从这台机器外推**。
+   **缺的最小代码（只写进报告，未实施）**：① `observe` 加**源时间戳**（`srcTime`，让假 0 / 跨日错值可事后识别）；
+   ② 场景流**同秒双写去重**（1437 行 / 144.1h 跨度，**183 次间隔 <60s**，含 0.007–0.009s 真重复；按 5min 应有 1729）。
+   证据 `.hong/evidence/behavior-derive-20261209/RESULT.md` + `.hong/evidence/base-signals-writeback-20261209/`（20:50 复跑同结论）。
 
 ## 6. 验收（怎么算「做了」，缺一档不算）
 
@@ -223,6 +234,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 - **真机（等设备）**：`ontology action=list` 的 `pending` 增加且 `source_kind=system`；
   `设置→它知道什么` 能看到、能逐条接受/忽略；**任何情况下都不自动 confirmed**。
 - **反例**：同一观测重复 3 次 → 只有 1 条候选；`ontology/behavior/events.jsonl` 与候选里**日程标题 / 剪贴板正文 / 联系人姓名 0 命中**。
+- **行为流验收口径（2026-12-09 加，因为「195 行 ✅」只验了节拍）**：验收行为流**不能只报行数**，必须同时报
+  ① **值熵**（同一 kind 的值分布；当前 `calendar_day_count` = 0.000 bit）；② **每行可自证性**（有无源时间戳 / 派生自哪个文件时刻）；
+  ③ **场景流是不是设备形态**（型号 / 前台比例 / 占位字段比例）。复跑：`cd .hong/evidence/base-signals-writeback-20261209 && python3 analyze.py`。
 
 ## 7. 待陈景翀拍板（3 条，边界由他划）
 
@@ -232,6 +246,9 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 
 ## 8. 变更历史
 
+- `2026-12-09T20:50+08:00` **信息量 ≠ 行数**：补 §5 第 6 条 + §6 验收口径（值熵 0.000/0.085 bit、A 段 60 条不可自证、
+  12 条跨日假 0、场景流 98.7% still / location 1412/1412 占位、同秒双写 183 次）；`docs/BASE-STATUS.md` 行为流行同步更正。
+  **只读审计 + 文档回写，没改代码、没部署**；证据 `.hong/evidence/base-signals-writeback-20261209/`（20:50 复跑 199 行，门禁 `g20261209125103-y7gw`）。
 - `2026-12-03T04:20+08:00` **静默可查**：`lib/sampler.js` 新增 `sampleState(result, nowMs)`；`index.js` 每次非节流 tick 写
   `<dsh-home>/ontology/behavior/last-sample.json`（`{v,ts,bucket,recorded,reason}`）；sampler 单测 7 条。
   合跑 ontology + tool-system **139/139**，官方门 `dsh-ontology (127 通过)`。真机未验（要设备上真跑出一次 tick 才有文件）。

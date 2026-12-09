@@ -34,7 +34,7 @@
 | `bash scripts/test.sh unit` | **全部通过（通过 15）**；`dsh-ontology (159 通过)`；exit 0 | `unit.txt` |
 | `bash scripts/hong-base-check.sh` | **全部通过（36 项）**；exit 0 | `base-check.txt` |
 
-## 3. 门禁（AGENTS.md#8.8，docs/** 改动）
+## 3. 门禁（`AGENTS.md#gate` §8.8，docs/** 改动）
 
 - `gate_open` → **`g20261209105238-imjd`**（4 义务：`unit` / `refs` / `oss` / `base`）
 - 四次 `gate_prove` 全部 **exit 0**（台账 `.dsh-gate/ledger.jsonl` 4 行，stdout sha256 已记）
