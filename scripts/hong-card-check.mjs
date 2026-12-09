@@ -237,6 +237,15 @@ function selftest() {
 		["form 1253384991 在 NEGATIVE_SCREEN", formLocations[1].location, "NEGATIVE_SCREEN"],
 		["App 在前台 → OCR 不能当卡面判据", screenUsable(true), "contaminated"],
 		["App 不在前台 → 可以判", screenUsable(false), "judge"],
+		// 2026-12-10：`keyEvent 3` 在本机不是 Home（真机受控实验见 .hong/evidence/keyevent-home-20261210/），
+		// 这条锁住「Home 必须是字面量」，防止有人改回数字键。
+		["nav Home 用字面量 keyEvent Home", navCommands({ actions: ["home"] })[0]?.join(" ") ?? "", "shell uitest uiInput keyEvent Home"],
+		["nav 不含无效的 keyEvent 3", navCommands({ actions: ["home"] }).some((argv) => argv.join(" ").includes("keyEvent 3")), false],
+		["nav 左翻 1 次 = 1 条 swipe", navCommands({ actions: ["home", "left"] }).length, 2],
+		// 2026-12-10：桌面上的卡片 frame id 就是 `CardsView_CardFrame_com.qtepp.harmonygo_<uuid>`，
+		// 所以「布局里含 harmonygo」会把桌面误判成 App 前台（旧探针的回归根因）。
+		["布局根窗口是 App → 前台", isAppForegroundLayout('{"attributes":{"bundleName":"com.qtepp.harmonygo"},"children":[]}'), true],
+		["桌面卡片 frame id 含 harmonygo ≠ App 前台", isAppForegroundLayout('{"attributes":{"id":"CardsView_CardFrame_com.qtepp.harmonygo_9579f728","bundleName":"com.ohos.sceneboard"},"children":[]}'), false],
 	];
 	let failed = 0;
 	for (const [label, actual, expected] of checks) {
@@ -276,11 +285,32 @@ const PATHS = [
 
 const settle = (ms) => execFileSync("sleep", [(ms / 1000).toFixed(1)], { timeout: ms + 5000 });
 
-function gotoPath(serial, path) {
+/**
+ * 一条路径要注入的按键/滑动手势（纯函数，selftest 可断言）。
+ *
+ * 2026-12-10 04:5x 修：Home 必须用**字面量** `keyEvent Home`，
+ * `keyEvent 3` 在本机**不是 Home**，按了完全没有效果（只把屏 DIM→AWAKE）。
+ * 证据（受控实验 `.hong/evidence/keyevent-home-20261210/`，2026-12-10 04:56）：
+ *   App 在前台（`bundleName: com.qtepp.harmonygo`）→ `keyEvent 3` → 仍是 App；
+ *   → `keyEvent Home` → `com.ohos.sceneboard`（桌面）；再 `aa start` 还原（pid 不变）。
+ * 旧行为的真实代价：App 不在前台时按 Home 不生效，于是后面的滑动会落在**别的 App** 上。
+ *
+ * @param {{actions: string[]}} path - PATHS 里一条。
+ * @returns {string[][]} hdc 参数数组（不含 `-t <serial>`）。
+ */
+export function navCommands(path) {
+	const commands = [];
 	for (const action of path.actions) {
-		if (action === "home") hdc(serial, ["shell", "uitest uiInput keyEvent 3"]);
-		if (action === "left") hdc(serial, ["shell", "uitest uiInput swipe 1450 1280 120 1280 400"]);
-		if (action === "right") hdc(serial, ["shell", "uitest uiInput swipe 50 1280 1500 1280 400"]);
+		if (action === "home") commands.push(["shell", "uitest uiInput keyEvent Home"]);
+		if (action === "left") commands.push(["shell", "uitest uiInput swipe 1450 1280 120 1280 400"]);
+		if (action === "right") commands.push(["shell", "uitest uiInput swipe 50 1280 1500 1280 400"]);
+	}
+	return commands;
+}
+
+function gotoPath(serial, path) {
+	for (const args of navCommands(path)) {
+		hdc(serial, args);
 		settle(600); // 2026-12-04 18:2x：不等动画落定会 dump 到上一屏（图标页），假「未找到」
 	}
 	settle(400);
@@ -416,14 +446,25 @@ function main(argv) {
 	// 2026-12-05 20:0x：验收不该顺手把陈景翀的 App 杀掉。
 	// 只有「App 窗口确实在前台」时才需要 force-stop（它在时会挡住 Home/桌面）；
 	// App 不在前台就跳过——尤其 --no-nav 单页验收，凭什么要杀进程。
-	const appForeground = (() => {
+	//
+	// 2026-12-10 04:5x：改成**可复测**的探针 + `let`。force-stop 之后前台已经变成桌面，
+	// 旧代码沿用杀之前的 `true`，于是 report() 一律按「App 在前台」判未验——
+	// 7 条路径里即使真找到卡片也永远 PASS 不了（12-10 04:58 真机实测：path「原地」+OCR 已找到文案，
+	// 却被过期的 appForeground 判成 contaminated exit 2）。
+	const probeAppForeground = (serial) => {
 		try {
-			return hdc(serial, ["shell", "uitest dumpLayout -p /data/local/tmp/hong-card-precheck.json >/dev/null 2>&1; "
-				+ "grep -c 'com.qtepp.harmonygo' /data/local/tmp/hong-card-precheck.json"]).trim() !== "0";
+			// 2026-12-10 04:5x 修：不能问「布局里有没有 harmonygo」——桌面上的卡片节点 id 就是
+			// `CardsView_CardFrame_com.qtepp.harmonygo_<uuid>`（04:5x 真机取证），所以卡片只要在
+			// **可见页**上，旧探针就把桌面误判成「App 在前台」→ --force-stop/默认路径永远 未验 exit 2。
+			// 只看**根窗口**的 bundleName：App 真在前台时，布局里第一个 bundleName 才是它。
+			const top = hdc(serial, ["shell", "uitest dumpLayout -p /data/local/tmp/hong-card-precheck.json >/dev/null 2>&1; "
+				+ "grep -o '\"bundleName\":\"[^\"]*\"' /data/local/tmp/hong-card-precheck.json | head -1"]).trim();
+			return isAppForegroundLayout(top);
 		} catch {
 			return true; // 读不到就按「可能在」处理，宁可多停一次也别验收失败
 		}
-	})();
+	};
+	let appForeground = probeAppForeground(serial);
 	const appWasRunning = (() => {
 		try {
 			return hdc(serial, ["shell", "pidof com.qtepp.harmonygo 2>/dev/null"]).trim().length > 0;
@@ -436,6 +477,9 @@ function main(argv) {
 			hdc(serial, ["shell", "aa force-stop com.qtepp.harmonygo"]);
 			execFileSync("sleep", ["2"], { timeout: 10000 });
 			console.log("已 force-stop App（它在前台会挡住桌面；验收结束会自动重新打开）");
+			// 2026-12-10 04:5x：杀完重新探一次前台。系统（或看门狗）可能已把它拉回来，
+			// 所以不假设 false，探针说真话——探针说了算，前置的 appForeground 不算。
+			appForeground = probeAppForeground(serial);
 		} catch {
 			/* 失败就照常试 */
 		}
@@ -519,6 +563,23 @@ export function analyzeText(text, forbid = DEFAULT_FORBID) {
 /** OCR 文本是否像**锁屏**（dumpLayout 失败、只剩截图时用）。 */
 export function isLockScreenText(text) {
 	return /现在时间|滑动解锁|输入密码|指纹解锁|上滑解锁/.test(String(text));
+}
+
+/**
+ * 纯函数：这段布局是不是说明「App 窗口在最前台」。
+ *
+ * 只看**根窗口**的 bundleName（布局里第一个 `"bundleName":"…"`）。
+ * 反例（2026-12-10 04:5x 真机取证）：桌面布局里有
+ * `CardsView_CardFrame_com.qtepp.harmonygo_<uuid>` 这样的**节点 id**，
+ * 但根 bundleName 是 `com.ohos.sceneboard`——按「布局里含 harmonygo」判，
+ * 卡片只要在可见页上就会把桌面误判成「App 在前台」。
+ *
+ * @param {string} text 布局原文（或已抽出的第一个 bundleName 行）
+ * @returns {boolean}
+ */
+export function isAppForegroundLayout(text) {
+	const match = /"bundleName":"([^"]*)"/.exec(String(text));
+	return match?.[1] === "com.qtepp.harmonygo";
 }
 
 /**

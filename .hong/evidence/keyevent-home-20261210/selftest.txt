@@ -1,0 +1,1 @@
+✓ hong-card-check selftest：36 项断言通过（找到/缺失/泄漏/垃圾输入）

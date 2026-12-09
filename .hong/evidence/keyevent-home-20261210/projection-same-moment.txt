@@ -1,0 +1,9 @@
+# 同刻投影（卡面「记住 2件事」== memoryCount:2 的对照）
+时间：2026-12-10 04:57:04 +0800
+
+-rw-r--r-- 1 20020237 20020237 45 2026-12-10 04:56 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/operator-view.json
+---
+{
+  "memoryCount": 2,
+  "name": "陈景翀"
+}

@@ -1,0 +1,7 @@
+设备：<serial>
+卡片注册表：forms=2 · 最后 push 2026-12-09T20:54:13.879Z (forms=0)
+卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)
+屏幕：AWAKE
+已 force-stop App（它在前台会挡住桌面；验收结束会自动重新打开）
+未验  路径「原地」+OCR：App 窗口在前台（当前屏=未知屏），OCR 抓到的是 App 内容，不能当卡面判据（不是卡片没了，也不是泄漏）
+已重新打开 App（验收前它本来在跑）

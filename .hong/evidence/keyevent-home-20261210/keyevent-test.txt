@@ -1,0 +1,17 @@
+=== T0 基线（App 在前台，先前 aa start 过）===
+"bundleName":"com.qtepp.harmonygo"
+Current State: AWAKE  Reason: 30  Time: 684615436
+=== T1 uitest uiInput keyEvent 3 ===
+No Error
+"bundleName":"com.qtepp.harmonygo"
+Current State: AWAKE  Reason: 30  Time: 684615436
+=== T2 uitest uiInput keyEvent Home（字面量）===
+No Error
+"bundleName":"com.ohos.sceneboard"
+Current State: AWAKE  Reason: 30  Time: 684615436
+=== T3 还原：aa start 拉回 App ===
+start ability successfully.
+"bundleName":"com.qtepp.harmonygo"
+Current State: AWAKE  Reason: 30  Time: 684615436
+=== T4 pid ===
+58628

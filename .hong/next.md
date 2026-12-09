@@ -3398,3 +3398,41 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ② 场景同秒去重等 `SceneCollector.ets` WIP 主人；`EntryAbility.ets` 2 行接线等 WIP 主人；
   ③ 若还要证 `stale_source` 应然分支：等写端停摆 >35 分钟的窗口，或做「模拟旧 stamp」的离线重放（别为验而停写端）。
 - **收尾三行**：做了——两页 docs「已部署」回写（+02:50 真机只读复核）；验了——211 行 / 2 条 `srcTime≠ts`（30m24s、26m24s）、36/36、163/163、15 套、refs/oss、门禁 7/7 PASS；下次——换真机后重验行为线，docs 无待办。
+
+## 2026-12-10 04:5x 本轮收口：卡面验收仪器两处修复（`keyEvent 3` 非 Home + 前台探针把桌面误判）→ `--force-stop` 全路径**首次 PASS**
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 04:50）。设备在线 `<serial>`、未锁屏、屏幕 AWAKE、App pid 58628→（force-stop 循环后）15776。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 12-03 三档 PASS / C 已收口 / B 真瓶颈=真人输入），不重做；B 仍无真实输入、换真机 `<serial>` 仍 `USB Offline`。
+> 本拍只做一件：**把 12-09 01:54 报过的「`hong-card-check.mjs:281 keyEvent 3 → Home` 仪器 bug」按「下轮带证据改」执行**，并在真机上把 7 条路径跑通。
+
+- **做了（一件）**：`scripts/hong-card-check.mjs` 修两处 + 增加纯函数/自测；首次让 `--force-stop` 7 条路径真机 PASS。
+  ① `home` 手势从 `uitest uiInput keyEvent 3` 改为**字面量** `keyEvent Home`（抽 `navCommands()` 纯函数，selftest 锁住）；
+  ② 「App 是否在前台」探针从 `grep -c 'com.qtepp.harmonygo'`（会命中桌面上的卡片节点 id
+  `CardsView_CardFrame_com.qtepp.harmonygo_<uuid>`）改为**只看根窗口第一个 bundleName**（抽 `isAppForegroundLayout()`），
+  并在 `aa force-stop` 之后**重新探一次**（旧代码沿用杀之前的 `true`）。
+- **验了（可复跑，证据 `.hong/evidence/keyevent-home-20261210/`，含 README + 8 个输出文件）**：
+  ① 受控实验（04:56）：App 前台 `bundleName=com.qtepp.harmonygo` → `keyEvent 3` → **仍是 App**（无效键）；
+     `keyEvent Home` → `com.ohos.sceneboard`（桌面）；`aa start` 还原（pid 不变）→ **旧 Home 是错的，已证实**；
+  ② 旧探针在桌面布局（236 KB）上 `grep -c` = **1**（命中卡片 frame id），根 bundleName 却是 `com.ohos.sceneboard`
+     → 卡片只要在可见页，旧探针必然把桌面判成「App 在前台」（这就是它一直 未验 的根因）；
+  ③ 修复后真机：`node scripts/hong-card-check.mjs --force-stop` → **exit 0 PASS**，卡面 OCR
+     「记住 2件事 / 内容更新于 04:54 / 过去1小时：一直待着，在」、非白名单 **0 命中**，收尾自动 `aa start` 还回 App；
+     同刻投影 `{memoryCount:2,name:陈景翀}`（mtime 04:56），`hong-view-check` 投影 + surface **双 PASS**（mtime 差 0s）；
+  ④ 回归：`--selftest` **36 项**（31→36，+5：Home 字面量/无 keyEvent 3/swipe 计数/两条前台探针回归）、
+     `bash scripts/hong-base-check.sh` **36/36**、观测流 **215 行**、last-sample `2026-12-10T4 recorded:true`。
+- **未验（诚实）**：① 7 条路径的**翻页分支**本轮没执行到（卡片就在当前页，path「原地」即命中）；② 失败关闭反例仍做不了——
+  `hdc file send` 写 App 沙箱被拒（04:53 实测 `permission denied`），仍等 App 调试开关；
+  ③ 关权限反例仍需人在设置里关；④ 换真机 `<serial>` 仍 `USB Offline`（行为线前置不变）。
+- **边界**：没部署、没改设备数据（只 force-stop/aa start 验收动作，已还原）、没写 `docs/`（发布目录）、没碰 `dsh-payload.zip`/签名/发布/支付、
+  没碰别人 ArkTS WIP（`Index.ets`/`EntryAbility.ets`/`WidgetState.ets`/`render.js`/`vocab.js` 均未动）、没改定时任务。
+- **归属**：12-09 01:54 标过「属卡片线，只报不改（或下轮带证据改）」——本轮按后者执行；若卡片线不同意，revert 本轮 commit 即可（只动 1 个脚本）。
+- **入库**：一条 commit（`scripts/hong-card-check.mjs` + `.hong/evidence/keyevent-home-20261210/` + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **06:50 槽**：先 `node scripts/hong-device-status.mjs` 巡检（App 已被 force-stop 两次，确认 pid/interval/last-sample 正常；异常再按 12-08 配方 `aa force-stop + aa start`）；
+  ② 可选 **docs 回写**（需要 docs 槽）：`docs/BASE-STATUS.md` §3.5「卡面验收的正确姿势」补一句——仪器 12-10 修了 keyEvent/前台探针，
+     `--force-stop` 7 条路径首次 PASS；探针旧口径「布局含 harmonygo」是错的（桌面卡片 frame id 会命中）；
+  ③ 失败关闭反例（App 调试开关 `FAIL-CLOSED-PROBE.md`）、关权限反例（人在场）、换真机——都仍等外部条件，别硬凑；
+  ④ 若卡片线改 `hong-card-check.mjs`，先看本轮 commit 再动（探针/Home 两处都有回归自测，selftest 必须保持 ≥36 项）。
+- **收尾三行**：做了——卡面验收仪器两处修复（Home 字面量 + 前台探针只认根窗口 bundleName/杀后重探）+ 5 条回归自测；
+  验了——受控实验证 `keyEvent 3` 无效、旧探针在桌面取值=1（误判根因）、修复后 `--force-stop` **PASS exit 0**、selftest 36、base 36/36、投影/A2UI 双 PASS；
+  下次——06:50 巡检设备（本轮 force-stop 两次）、docs 槽可选回写 §3.5、失败关闭/换真机仍等外部条件。

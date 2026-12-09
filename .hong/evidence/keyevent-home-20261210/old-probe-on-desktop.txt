@@ -1,0 +1,15 @@
+# 旧探针判据在「桌面（App 在后台）」上的取值 —— 2026-12-10 05:0x 真机（dump 来自 04:5x force-stop 后的桌面布局 /data/local/tmp/fx.json）
+
+## 设备上已保存的桌面布局（force-stop 后 0.6s 起的 /data/local/tmp/fx.json）
+-rw-r--r-- 1 shell shell 236386 2026-12-10 04:55 /data/local/tmp/fx.json
+236386
+
+## 根窗口 bundleName（修复后的判据：只看第一个）
+"bundleName":"com.ohos.sceneboard"
+"bundleName":"com.ohos.sceneboard"
+
+## 旧判据 `grep -c 'com.qtepp.harmonygo'` 的取值（错误地把桌面判成 App 前台）
+1
+
+## 命中上下文：卡片节点 id（不是 bundleName）
+:"","hitTestBehavior":"HitTestMode.Default","hostWindowId":"13","id":"CardsView_CardFrame_com.qtepp.harmonygo_9579f728-876a-4db2-9543-37d32c23db40","key":"CardsView_CardFrame_com.qtepp.harmonygo_9579
