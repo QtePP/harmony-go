@@ -1,0 +1,59 @@
+# 采样时刻（主机）: 2026-12-10 06:51:17 CST
+# 设备时间: Thu Dec 10 06:51:18 CST 2026
+
+## behavior/events.jsonl
+-rw-r--r-- 1 20020237 20020237 807796 2026-12-10 06:46 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+1567
+{"ts":"2026-12-09T22:36:24.232Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":36,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6000191},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-09T22:41:24.224Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":41,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6300186},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-09T22:46:24.226Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":46,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6600186},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+
+## ontology/behavior/events.jsonl (30min sampler)
+-rw-r--r-- 1 20020237 20020237 33112 2026-12-10 06:26 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+219
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T22:26:31.486Z","srcTime":"2026-12-09T22:26:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-09T22:26:24.226Z","source":"system","status":"proposed","ts":"2026-12-09T22:26:24.226Z"}
+
+## last-sample（日历/场景）
+
+
+ls: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/dsh-home/ontology/last-sample*.json: No such file or directory
+ls: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/dsh-home/ontology/operator-view.json: No such file or directory
+# 第二采样（主机）: 2026-12-10 06:51:57 CST
+# 设备时间: Thu Dec 10 06:51:57 CST 2026
+
+## 间隔节拍：尾部 4 行 ts + durationMs（应 300s 递增）
+-rw-r--r-- 1 20020237 20020237 808312 2026-12-10 06:51 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+{"ts":"2026-12-09T22:36:24.232Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":36,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6000191},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-09T22:41:24.224Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":41,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6300186},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-09T22:46:24.226Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":46,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6600186},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-09T22:51:24.227Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":78,"charging":true,"temperature":230},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":6,"minute":51,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":6900189},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+
+## last-sample（正确路径）
+-- /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/last-sample.json
+/bin/sh: cat: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/last-sample.json: No such file or directory
+
+-- /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/last-sample-scene.json
+/bin/sh: cat: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/last-sample-scene.json: No such file or directory
+
+-rw-r--r-- 1 20020237 20020237   45 2026-12-10 04:56 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/operator-view.json
+-rw-r--r-- 1 20020237 20020237 3175 2026-12-10 04:56 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/snapshot.json
+## hong-view-check（受限视图投影 + A2UI surface，只读）
+设备：<serial>
+投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-qNxHeI/operator-view.json
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-qNxHeI/surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）
+view_check_exit=0
+
+## card-metrics 末 1 行
+{"ts":1796856684286,"event":"push","status":"idle","forms":2}
+
+## stale_source 计数（观测流尾 40 行）
+0
+
+## 观测流行数与小时桶（同刻）
+219
+115
+104
+-rw-r--r-- 1 20020237 20020237 33112 2026-12-10 06:26 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl

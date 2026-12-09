@@ -3436,3 +3436,29 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——卡面验收仪器两处修复（Home 字面量 + 前台探针只认根窗口 bundleName/杀后重探）+ 5 条回归自测；
   验了——受控实验证 `keyEvent 3` 无效、旧探针在桌面取值=1（误判根因）、修复后 `--force-stop` **PASS exit 0**、selftest 36、base 36/36、投影/A2UI 双 PASS；
   下次——06:50 巡检设备（本轮 force-stop 两次）、docs 槽可选回写 §3.5、失败关闭/换真机仍等外部条件。
+
+## 2026-12-10 06:5x 本轮收口：设备巡检（只读）——04:5x 双 force-stop 后 App 自恢复，interval/采样器/turn 都在走；无干预
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 06:50）。执行 04:5x 交接「下次 ①」：`node scripts/hong-device-status.mjs` 巡检。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档真机 PASS、C 已收口、B 真瓶颈=真人输入），**不重做**；以本文件尾部为准。
+> 设备在线 `<serial>`（pid 15776、未锁屏、屏幕 DIM）。**本轮只读 hdc：未部署、未改代码、未 force-stop、未翻页、未写设备文件。**
+
+- **做了（一件）**：设备巡检（04:5x force-stop 两次后的恢复确认）——两采判 interval 落盘，断言 A1–A8 全绿，**正常即收口，没有做任何干预**。
+- **验了（可复跑，证据 `.hong/evidence/device-status-20261210-0650/`：`report.md` + `status.txt` + `device.txt`）**：
+  ① 在线未锁屏：`锁屏：否（0） · App：在跑 pid=15776 · 屏幕：DIM`；App 前台计时 `durationMs 6000191→6900189` 每拍 **+300000±3ms**、起点≈04:56:24 = 04:5x 重启时刻（连续 115 分钟，**无人肉重启**）；
+  ② **5 分钟 interval 活着**：`behavior/events.jsonl` 尾 4 行 Δ=**299.992 / 300.002 / 300.001s**（22:36:24Z→22:51:24Z），mtime 06:46→06:51（06:51:17 首采未落、06:51:5x 二采落盘——**判 interval 必须两采**）；
+  ③ **30 分钟采样器活着**：观测流 **219 行**（04:5x 215，**+4** = 04:56/05:26/05:56/06:26 四桶；calendar 115 + scene 104 = 219），两 `last-sample` 均 `{"bucket":"2026-12-10T6","recorded":true}`，尾 40 行 `stale_source`=**0**；
+  ④ 受限视图重启后仍白名单：投影 `{"memoryCount":2,"name":"陈景翀"}`，`node scripts/hong-view-check.mjs` **PASS**（投影 + A2UI surface，mtime 差 0s）；
+  ⑤ 卡片 `{"event":"push","status":"idle","forms":2}`（最后 push 5 分钟前）、最近 turn 25 分钟前（30 分钟节拍内）；
+  ⑥ 环境：battery 78 charging / motion still / wifi / location `-999`（无权限）——**值熵≈0 的已知现状，不是本轮回归**。
+- **未验（诚实）**：① `snapshot.updatedAt` 仍 `2026-12-09T20:56:30Z`（= 本地 04:56 重启写；投影/snapshot mtime 同为 04:56）——按 `index.js` 写入门槛（`if (changed)` / `added>0`）facts 未变不重写是预期，但**「事实变化时投影会重写」本轮没验**；它与「卡片内容更新于」显示口径是否一致属卡片线，不归本槽；
+  ② 卡面 OCR 本轮没做（只巡检，不翻页不动屏）；③ 跨午夜 `stale_source`「应然」分支仍未被真机触发（写端健康 = 没发生，不是修好）。
+- **边界**：没部署、没改代码、没写 `docs/`（发布目录）、没写设备文件（只读 hdc）、没做屏操作、没动 `dsh-payload.zip`/签名/发布/支付、没碰别人 ArkTS WIP、没改定时任务。
+- **入库**：一条 commit（`.hong/evidence/device-status-20261210-0650/` + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **08:50 槽**：先同口径巡检（`node scripts/hong-device-status.mjs` + 两采 interval + view-check），异常再按 12-08 配方 `aa force-stop + aa start`；
+  ② **唯一未做的文档待办 = `docs/BASE-STATUS.md` §3.5 回写**（仪器 12-10 修了 `keyEvent Home` 字面量 + 前台探针只认根窗口 bundleName；旧口径「布局含 harmonygo」是错的）。需 docs 槽；改前先 `git log -1` 看卡片线是否已改，若已改则跳过；
+  ③ 外部条件不变：换真机 `<serial>`（USB Offline）、失败关闭反例（App 调试开关）、关权限反例（人在设置里关）——**都别硬凑**。
+- **收尾三行**：做了——设备巡检（两采判 interval、A1–A8 断言、无干预）；
+  验了——Δ300s×3、durationMs +300000×3 连续 115 分钟、观测流 219 行=04:5x 的 215+4、last-sample `T6 recorded:true`、stale_source 0、投影/`hong-view-check` PASS、card push idle/forms=2；
+  下次——08:50 同口径巡检；docs §3.5 回写是唯一文档待办（需 docs 槽）。
