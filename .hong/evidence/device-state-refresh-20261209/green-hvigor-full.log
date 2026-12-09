@@ -1,0 +1,579 @@
+> hvigor [32mUP-TO-DATE :entry:default@PreBuild...  [39m
+> hvigor [32mFinished :entry:default@CreateModuleInfo... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@CreateBuildProfile...  [39m
+> hvigor [32mFinished :entry:default@PreCheckSyscap... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateUnitTestTemplate...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@GeneratePkgContextInfo...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@MergeProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessRouterMap...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessShareConfig...  [39m
+> hvigor [32mFinished :entry:default@ProcessStartupConfig... after 1 ms [39m
+> hvigor [32mFinished :entry:default@ProcessProfile... after 41 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateLoaderJson...  [39m
+> hvigor [32mFinished :entry:default@UnitTestProcessProfile... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessResource...  [39m
+> hvigor [32mFinished :entry:default@CompileResource... after 531 ms [39m
+> hvigor [32mFinished :entry:default@ReplaceUnitTestIndexFile... after 2 ms [39m
+> hvigor [32mFinished :entry:default@BuildUnitTestHook... after 1 ms [39m
+> hvigor [33mWARN: [33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/oh_modules/.ohpm/@fellow99+node-bridge@0.1.0/oh_modules/@fellow99/node-bridge/src/main/ets/runtime/Types.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/oh_modules/.ohpm/@fellow99+node-bridge@0.1.0/oh_modules/@fellow99/node-bridge/src/main/ets/bridge/HostBridge.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/oh_modules/.ohpm/@fellow99+node-bridge@0.1.0/oh_modules/@fellow99/node-bridge/src/main/ets/runtime/NodeRuntime.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/oh_modules/.ohpm/@fellow99+node-bridge@0.1.0/oh_modules/@fellow99/node-bridge/src/main/ets/log/Logger.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/oh_modules/.ohpm/@fellow99+node-bridge@0.1.0/oh_modules/@fellow99/node-bridge/src/main/ets/util/Env.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/oh_modules/.ohpm/@fellow99+node-bridge@0.1.0/oh_modules/@fellow99/node-bridge/Index.d.ets:2:1
+ Switching off type checks with in-place comments is not allowed (arkts-strict-typing-required)
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN: For details about ArkTS syntax errors, see FAQs[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/SkillImport.ets:101:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/SkillImport.ets:110:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/SkillImport.ets:124:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/SkillImport.ets:126:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/SkillImport.ets:128:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:114:41
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:115:41
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:116:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:117:41
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:118:47
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:119:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:120:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:121:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:122:42
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:123:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:124:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:129:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:130:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:167:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:169:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:170:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:171:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:172:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:173:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:187:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:216:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:369:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:371:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:372:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:380:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:382:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:383:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:398:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:400:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:401:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:416:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:418:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:419:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:420:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:428:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:430:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:431:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/AppConfig.ets:432:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/SceneCollector.ets:302:10
+ The system capacity of this api 'geoLocationManager' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/SceneCollector.ets:305:23
+ The system capacity of this api 'geoLocationManager' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/SceneCollector.ets:306:17
+ The system capacity of this api 'geoLocationManager' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/SceneCollector.ets:307:17
+ The system capacity of this api 'geoLocationManager' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WidgetState.ets:222:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WidgetState.ets:223:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WidgetState.ets:978:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WidgetState.ets:980:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WidgetState.ets:982:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WidgetState.ets:984:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:26:54
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:30:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:30:39
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:30:63
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:39:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:42:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:43:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:48:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:49:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:50:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:53:31
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:59:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:65:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:69:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/Payload.ets:73:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/DshClient.ets:81:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/DshClient.ets:82:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/DshClient.ets:148:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/DshClient.ets:182:32
+ 'decodeWithStream' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/AcpClient.ets:108:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/AcpClient.ets:109:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/AcpClient.ets:233:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/AcpClient.ets:281:32
+ 'decodeWithStream' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:242:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:354:34
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:375:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:393:31
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:403:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:405:35
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:427:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:433:57
+ To use this API, you need to apply for the permissions: ohos.permission.READ_PASTEBOARD [since 12]
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:433:57
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:520:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/HostBridge.ets:543:26
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:317:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:318:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:321:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:324:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:326:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:328:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:362:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:364:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:366:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/host/NodeHost.ets:380:61
+ To use this API, you need to apply for the permissions: ohos.permission.READ_PASTEBOARD [since 12]
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/accessibility/NotifyAccessibility.ets:77:33
+ 'attributeValue' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/accessibility/NotifyAccessibility.ets:94:34
+ 'attributeValue' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/Rollback.ets:74:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/Rollback.ets:90:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/Rollback.ets:91:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ProjectModel.ets:39:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ProjectModel.ets:172:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ProjectModel.ets:173:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ProjectModel.ets:219:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ProjectModel.ets:226:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ProjectModel.ets:227:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:231:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:239:34
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:337:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:338:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:339:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:346:34
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:424:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:471:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:481:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:482:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:527:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:528:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:547:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:548:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:573:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:574:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:597:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:644:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:645:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:646:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:661:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:662:34
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:672:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:686:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/ChatModel.ets:687:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Speech.ets:155:25
+ The system capacity of this api 'audio' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Speech.ets:156:21
+ The system capacity of this api 'audio' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Speech.ets:157:25
+ The system capacity of this api 'audio' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Speech.ets:158:25
+ The system capacity of this api 'audio' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Speech.ets:161:19
+ The system capacity of this api 'audio' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Speech.ets:165:30
+ The system capacity of this api 'audio' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/WorkspaceFiles.ets:63:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ShareCard.ets:25:46
+ 'get' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ShareCard.ets:27:33
+ 'packing' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/Markdown.ets:79:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/Markdown.ets:786:23
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/Markdown.ets:797:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/ChatView.ets:484:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/ChatView.ets:966:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/ChatView.ets:1622:14
+ 'onScroll' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/ChatView.ets:2424:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/ChatView.ets:2685:21
+ 'getContext' has been deprecated.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/view/ChatView.ets:2694:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:216:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:234:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:235:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:273:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:277:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:340:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:359:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:384:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:388:57
+ To use this API, you need to apply for the permissions: ohos.permission.READ_PASTEBOARD [since 12]
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/Interop.ets:388:57
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/Usage.ets:94:28
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/Usage.ets:122:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/model/Usage.ets:123:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:307:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:314:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:348:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:350:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:471:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:475:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:596:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:603:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:623:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:659:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:660:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:1090:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: /Users/apple/dshharmony/entry/src/main/ets/common/ProjectSync.ets:1101:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33mWARN: [33m[33m[39m [33mArkTS:WARN Property 'sourceMapsPath' not found in '@fellow99/node-bridge'.[39m [33m[39m[39m[39m
+[33mWARN: [33m[33m[39m [33mArkTS:WARN Property 'sourceMapsPath' not found in '@fellow99/node-runtime'.[39m [33m[39m[39m[39m
+[39m
+> hvigor [32mFinished :entry:default@UnitTestArkTS... after 1 s 969 ms [39m
+> hvigor [32mDarwin[39m
+[32m[2026-12-09T06:55:00.927] [INFO] default - [39mFinished write html report
+> hvigor [32mFinished :entry:default@GenerateUnitTestResult... after 868 ms [39m
+> hvigor [32mFinished :entry:test... after 1 ms [39m
+> hvigor [32mBUILD SUCCESSFUL in 4 s 631 ms [39m
+
+20 tasks in total: 11 executed, 9 up-to-date
+[32m[2026-12-09T06:55:00.939] [INFO] default - [39mFinished file written successfully

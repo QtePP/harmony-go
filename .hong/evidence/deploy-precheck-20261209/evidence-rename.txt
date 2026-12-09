@@ -1,0 +1,3 @@
+# 证据副本重命名后仍与源文件逐字节一致（rename 前已 diff -q = SAME，rename 后再核一次）
+SAME: DeviceStateRefresh
+SAME: DeviceStateRefresh.test

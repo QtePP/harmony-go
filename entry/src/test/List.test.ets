@@ -4,6 +4,7 @@ import contextLedgerTest from './ContextLedger.test';
 import localGateTest from './LocalGate.test';
 import turnDetailTest from './TurnDetail.test';
 import skillPayloadTest from './SkillPayload.test';
+import deviceStateRefreshTest from './DeviceStateRefresh.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -12,4 +13,5 @@ export default function testsuite() {
   localGateTest();
   turnDetailTest();
   skillPayloadTest();
+  deviceStateRefreshTest();
 }

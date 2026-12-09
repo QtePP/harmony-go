@@ -1,0 +1,6 @@
+path: src/main/ets/common/DeviceStateRefresh.ets
+lines: 32 / 36 = 88.89 %
+functions: 2 / 2
+branches: 14 / 18
+function parseDeviceStateStamp count= 7
+function shouldRefreshDeviceState count= 7

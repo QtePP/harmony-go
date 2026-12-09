@@ -1,0 +1,12 @@
+[1;34m==>[0m 本地单测 LocalUnit（hvigor test）
+[1;31m  ✗[0m local（5 个断言失败）
+> hvigor [91mERROR: Error in 真机夹具：12-08 写的快照，12-09 06:50 必须刷（stale_day）, expect true, actualValue is false[39m
+> hvigor [91mERROR: Error in 同一天超过阈值要刷（stale_age）, expect true, actualValue is false[39m
+> hvigor [91mERROR: Error in 跨午夜必刷——哪怕只隔 20 分钟（昨日日程不能当今天）, expect true, actualValue is false[39m
+> hvigor [91mERROR: Error in 空 / 格式坏 → 刷（no_stamp；fail-open 到重写，不沿用坏快照）, expect fresh equals no_stamp[39m
+> hvigor [91mERROR: Error in 未来时间戳 → 刷（future_stamp；时钟回拨/坏 stamp 不当作新鲜）, expect true, actualValue is false[39m
+
+──────────────────────────────────────────
+[1;31m1 项失败[0m（通过 0）
+  ✗ local（5 个断言失败）
+──────────────────────────────────────────

@@ -1,0 +1,16 @@
+=== 采样 2026-12-09 12:17:52 +0800 ===
+--- DEVICE-STATE.md ls ---
+-rw-rw---- 1 20020237 20020237 260 2026-12-08 00:00 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+--- DEVICE-STATE.md head ---
+# 设备当前状态（HarmonyGo 启动时写入，每次启动覆盖）
+
+- 时间：2026-12-08 00:00
+- 剪贴板：（空）
+- 今天的日程：无
+
+--- skills-version ---
+device-check=1
+daily-brief=1
+clipboard-help=1
+--- app pids ---
+23816

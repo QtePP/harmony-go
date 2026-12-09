@@ -1,0 +1,6 @@
+设备快照自身声明： - 时间：2026-12-08 00:00
+采样时刻（本地）： Wed Dec 09 2026 04:52:00 GMT+0800 (China Standard Time)
+修复前 → {"observation":{"v":1,"kind":"calendar_day_count","ref":"calendar:2026-12-09","source":"system","status":"proposed","ts":"2026-12-08T20:52:00.000Z","value":0}}
+修复后 → {"reason":"stale_source"}
+观测流总行 167 · calendar 89 行 · 12-09 当天 5 行（全部基于 12-08 启动快照 = 可证伪）
+✓ PASS：旧版写假 0，新版 fail-closed

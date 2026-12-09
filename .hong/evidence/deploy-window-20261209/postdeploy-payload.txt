@@ -1,0 +1,15 @@
+=== 采样 2026-12-09 12:20:25 +0800 ===
+observe.js stale_source: 3
+index.js sceneBacklog: 2
+auto-capture 新正则: 1
+index.js bytes: -rw-r--r-- 1 20020237 20020237 53964 2026-12-09 12:19 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/index.js
+skills-version: device-check=2
+daily-brief=2
+clipboard-help=1
+--- last-backlog.json ---
+ls: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/last-backlog.json: No such file or directory
+--- last-sample ---
+{"v":1,"ts":"2026-12-09T04:19:51.650Z","bucket":"2026-12-9T12","recorded":true,"reason":"recorded"}--- boot-report tail ---
+[2026-12-09T04:19:40.892Z] [boot-report] git network: direct (no system proxy)
+[2026-12-09T04:19:40.902Z] [boot-report] models: deepseek-official=2, deepseek-account=0
+[2026-12-09T04:19:40.911Z] [boot-report] web: search=auto (deepseek-official for deepseek-official) fetch=ready (http)

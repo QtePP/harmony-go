@@ -1,0 +1,146 @@
+ M .hong/capabilities.md
+ M .hong/decisions.md
+ M .hong/next.md
+ M .hong/today.md
+ M entry/src/main/ets/common/LocalGate.ets
+ M entry/src/main/ets/common/WidgetState.ets
+ M entry/src/main/ets/entryability/EntryAbility.ets
+ M entry/src/main/ets/host/NodeHost.ets
+ M entry/src/main/ets/model/QuickAskInbox.ets
+ M entry/src/main/ets/pages/Index.ets
+ M entry/src/main/module.json5
+ M entry/src/main/resources/base/element/string.json
+ M entry/src/test/List.test.ets
+ M entry/src/test/LocalGate.test.ets
+ M host/profile-ohos/profiles/ohos/cordis.patch.yml
+ M host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/index.js
+ M host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/observe.js
+ M host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/render.js
+ M host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/vocab.js
+ M host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/test/observe.test.mjs
+ M host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/test/sampler.test.mjs
+ M scripts/e2e-acceptance.mjs
+ M scripts/hong-base-check.sh
+ M scripts/hong-health.mjs
+ M scripts/test.sh
+?? .hong/evidence/calendar-stale-20261209/
+?? .hong/evidence/card-e2e/
+?? .hong/evidence/deploy-guard-20261203/
+?? .hong/evidence/deploy-precheck-20261209/
+?? .hong/evidence/device-20261203/behavior-verified.txt
+?? .hong/evidence/device-20261203/card-acceptance.txt
+?? .hong/evidence/device-20261203/payload-revert-2026.log
+?? .hong/evidence/device-20261203/scene-events.jsonl
+?? .hong/evidence/device-20261203/scene-stats-s1.txt
+?? .hong/evidence/device-20261203/scene-stats-s2.txt
+?? .hong/evidence/device-20261204/card-check-false-fail.txt
+?? .hong/evidence/device-20261204/card-check-pass-19.txt
+?? .hong/evidence/device-20261204/card-dumplayout-blind.txt
+?? .hong/evidence/device-20261204/cross-day-rollover.txt
+?? .hong/evidence/device-20261204/observation-dedupe-verified.txt
+?? .hong/evidence/device-20261204/sampler-honesty-lie.txt
+?? .hong/evidence/device-20261204/scene-state-first-row.txt
+?? .hong/evidence/device-20261204/scene-stats-s3.txt
+?? .hong/evidence/device-20261204/scene-stats-s4.txt
+?? .hong/evidence/device-20261204/skip-case-attempt.txt
+?? .hong/evidence/device-20261205-card-check-non-invasive.txt
+?? .hong/evidence/device-20261205-card-not-rendered.txt
+?? .hong/evidence/device-20261205-card-singlepage.txt
+?? .hong/evidence/device-20261205-cardwake/
+?? .hong/evidence/device-20261205-locked-cannot-start.txt
+?? .hong/evidence/device-20261205-morning-audit.txt
+?? .hong/evidence/device-20261205-projection-freshness.txt
+?? .hong/evidence/device-20261205-record-skipped-verified.txt
+?? .hong/evidence/device-20261205-record-skipped-vs-failed.txt
+?? .hong/evidence/device-20261205-sampling-not-hourly.txt
+?? .hong/evidence/device-20261205-surface-json.txt
+?? .hong/evidence/device-20261206-card-pass-21.txt
+?? .hong/evidence/device-20261206-card-pass-22.txt
+?? .hong/evidence/device-20261206-card-replay-20.txt
+?? .hong/evidence/device-20261206-card-review-21.jpeg
+?? .hong/evidence/device-20261206-card-review-21.txt
+?? .hong/evidence/device-20261206-device-selection-audit.txt
+?? .hong/evidence/device-20261206-facts-and-cadence.txt
+?? .hong/evidence/device-20261206-long-run.txt
+?? .hong/evidence/device-20261206-runbook-replay.txt
+?? .hong/evidence/device-20261206-view-check-exitcode.txt
+?? .hong/evidence/device-20261207-7d-window.txt
+?? .hong/evidence/device-20261207-aa-start-one-tick.txt
+?? .hong/evidence/device-20261207-advisory-correction.txt
+?? .hong/evidence/device-20261207-advisory-stopped-after-restart.txt
+?? .hong/evidence/device-20261207-card-false-fail.txt
+?? .hong/evidence/device-20261207-day-coverage.txt
+?? .hong/evidence/device-20261207-diagnostics-7d.txt
+?? .hong/evidence/device-20261207-dim-stop-22.txt
+?? .hong/evidence/device-20261207-foreground-resume.txt
+?? .hong/evidence/device-20261207-hours-view.txt
+?? .hong/evidence/device-20261207-interval-resumes.txt
+?? .hong/evidence/device-20261207-locked-18.txt
+?? .hong/evidence/device-20261207-tick-12-and-card-regression.txt
+?? .hong/evidence/device-20261207-tick-19.txt
+?? .hong/evidence/device-20261207-tick-23.txt
+?? .hong/evidence/device-20261208-12h-run.txt
+?? .hong/evidence/device-20261208-crossday-and-restart-recipe.txt
+?? .hong/evidence/device-20261208-dime-not-stop.txt
+?? .hong/evidence/device-20261208-natural-stop.txt
+?? .hong/evidence/device-20261208-night-watch-start.txt
+?? .hong/evidence/device-20261208-overnight-run.txt
+?? .hong/evidence/device-20261208-page-watch-validity.txt
+?? .hong/evidence/device-20261208-screen-covariate.txt
+?? .hong/evidence/device-20261208-six-hour-run.txt
+?? .hong/evidence/device-20261208-slot-dup-review.txt
+?? .hong/evidence/device-20261208-watch-alive-19.txt
+?? .hong/evidence/device-20261208-watch-no-stop.txt
+?? .hong/evidence/device-20261209-page-left-live/
+?? .hong/evidence/device-state-refresh-20261209/
+?? .hong/evidence/interval-run-log.tsv
+?? .hong/evidence/page-watch-night.out
+?? .hong/evidence/page-watch.tsv
+?? .hong/evidence/scene-backfill-20261209/
+?? .hong/evidence/window-20261206/
+?? artifacts/real-device/after-send.jpeg
+?? artifacts/real-device/card-activity.jpeg
+?? artifacts/real-device/card-final.jpeg
+?? artifacts/real-device/card-with-place.jpeg
+?? artifacts/real-device/debug-render.jpeg
+?? artifacts/real-device/e2e-final.jpeg
+?? artifacts/real-device/e2e-render.jpeg
+?? artifacts/real-device/evening-state.jpeg
+?? artifacts/real-device/final-card.jpeg
+?? artifacts/real-device/final-home.jpeg
+?? artifacts/real-device/final-verify.jpeg
+?? artifacts/real-device/home-windowed.jpeg
+?? artifacts/real-device/home-with-card.jpeg
+?? artifacts/real-device/location-perm.jpeg
+?? artifacts/real-device/location-perm2.jpeg
+?? artifacts/real-device/location-perm3.jpeg
+?? artifacts/watch-send/
+?? docs/CARD-E2E.md
+?? docs/END-TO-END-CHAIN-FIXES.md
+?? docs/END-TO-END-CHAIN.md
+?? docs/END-TO-END-INDEX.md
+?? docs/MISTAKES-20261204-NIGHT.md
+?? docs/ONTOLOGY-DFS.md
+?? entry/src/main/ets/common/CardAdvisor.ets
+?? entry/src/main/ets/common/ChainLog.ets
+?? entry/src/main/ets/common/DeviceStateRefresh.ets
+?? entry/src/main/ets/common/FindingsLog.ets
+?? entry/src/main/ets/common/SceneAggregator.ets
+?? entry/src/main/ets/common/SceneCollector.ets
+?? entry/src/main/ets/workscheduler/
+?? entry/src/test/CardAdvisor.test.ets
+?? entry/src/test/DeviceStateRefresh.test.ets
+?? host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-findings-inject/
+?? host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/hits.js
+?? host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/scene-backfill.js
+?? host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/test/scene-backfill.test.mjs
+?? scripts/card-e2e.mjs
+?? scripts/card-loop.sh
+?? scripts/deploy-and-verify-dfs.sh
+?? scripts/hong-behavior-gaps.mjs
+?? scripts/ocr.swift
+?? scripts/read-image.sh
+?? scripts/real-device-verify.mjs
+?? scripts/scene-replay.mjs
+?? scripts/verify-after-send.sh
+?? scripts/watch-send.sh

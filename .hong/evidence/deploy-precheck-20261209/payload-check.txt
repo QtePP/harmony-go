@@ -1,0 +1,7 @@
+    payload：共 91 个插件文件 · 与源码不同 3 · zip 里缺 0
+      异：dsh-ontology/test/sampler.test.mjs
+      异：dsh-ontology/test/observe.test.mjs
+      异：dsh-ontology/lib/observe.js
+[1;31m[x][0m 载荷是旧的，装上去会让设备退回旧运行时（今天 19:21 / 20:21 已各发生一次：tools(40) → tools(39)）。
+  正确姿势：bash scripts/hong-deploy-test.sh <serial>    # 重打 payload → 部署 → 自动还原
+  只想先查：bash scripts/deploy.sh --check-payload

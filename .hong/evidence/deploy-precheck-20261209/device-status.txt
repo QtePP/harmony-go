@@ -1,0 +1,9 @@
+# 采样时刻：2026-12-09T08:52:23+0800
+设备：<serial> · Wed Dec  9 08:52:24 CST 2026
+锁屏：否（0） · App：在跑 pid=23816 · 屏幕：DIM
+最近一轮 turn：2 分钟前
+观测流：175 行 · calendar_day_count 93条/93桶 · scene_state 82条/82桶
+last-sample（日历）：{"v":1,"ts":"2026-12-09T00:20:34.872Z","bucket":"2026-12-9T8","recorded":true,"reason":"recorded"}
+last-sample（场景）：{"v":1,"ts":"2026-12-09T00:20:34.882Z","bucket":"2026-12-9T8","recorded":true,"reason":"recorded"}
+卡片注册：["1253384991","105636407"] · 最后 push：2 分钟前
+# EXIT=0

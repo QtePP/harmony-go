@@ -26,8 +26,8 @@ no() { fail=$((fail + 1)); printf '  \033[31m✗\033[0m %s\n' "$1"; }
 section() { printf '\n== %s ==\n' "$1"; }
 
 section "1. 关键文件语法（node --check）"
-for file in "$ONTO/index.js" "$ONTO/lib/view.js" "$ONTO/lib/observe.js" "$ONTO/lib/sampler.js" "$ONTO/lib/a2ui.js" "$ONTO/lib/surface.js" \
-	"$TOOLS/index.js" "$TOOLS/lib/calendar.js" "scripts/hong-view-check.mjs"; do
+for file in "$ONTO/index.js" "$ONTO/lib/view.js" "$ONTO/lib/observe.js" "$ONTO/lib/sampler.js" "$ONTO/lib/scene-observe.js" "$ONTO/lib/scene-backfill.js" "$ONTO/lib/a2ui.js" "$ONTO/lib/surface.js" \
+	"$TOOLS/index.js" "$TOOLS/lib/calendar.js" "scripts/hong-view-check.mjs" "scripts/hong-behavior-gaps.mjs"; do
 	if node --check "$file" 2>/dev/null; then ok "$file"; else no "$file (syntax)"; fi
 done
 
@@ -76,6 +76,11 @@ if node scripts/hong-scene-stats.mjs --selftest >/dev/null 2>&1; then
 else
 	no "hong-scene-stats --selftest（log: node scripts/hong-scene-stats.mjs --selftest）"
 fi
+if node scripts/hong-behavior-gaps.mjs --selftest >/dev/null 2>&1; then
+	ok "hong-behavior-gaps --selftest（缺口识别/当前小时排除/同桶去重）"
+else
+	no "hong-behavior-gaps --selftest（log: node scripts/hong-behavior-gaps.mjs --selftest）"
+fi
 
 section "3c. 设备快照（只报告，不计入通过项）"
 node scripts/hong-device-status.mjs 2>/dev/null | while IFS= read -r line; do printf '  · %s\n' "$line"; done
@@ -119,6 +124,8 @@ check_grep "entry/src/main/ets/common/WidgetState.ets" 'operator-view.json' "读
 check_grep "$ONTO/index.js" 'action === "observe"' "observe 动作已注册"
 check_grep "$ONTO/index.js" 'runSampling()' "采样已接进 pre-step"
 check_grep "$ONTO/index.js" 'last-sample.json' "采样结果落 last-sample.json（静默可查）"
+check_grep "$ONTO/index.js" 'sceneBacklog(' "留迟补洞已接进采样（sceneBacklog）"
+check_grep "$ONTO/index.js" 'last-backlog.json' "补洞结果落 last-backlog.json（静默可查）"
 check_grep "$ONTO/index.js" 'surface.json' "A2UI 下发落 surface.json"
 check_grep "$TOOLS/index.js" 'name: "calendar_today"' "首个工具 calendar_today 已注册（名字不能带点）"
 check_grep "entry/src/main/ets/common/CardRedact.ets" 'calendarCardLabel' "日历标题不上卡片（CardRedact）"

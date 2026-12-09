@@ -1,0 +1,18 @@
+# 首次运行（08:50，修复前，原始输出；颜色码已去）
+# 命令：bash scripts/test.sh arkts
+# EXIT=1（1 项失败）
+
+==> ArkTS 静态检查
+  ✗ arkts
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:5:8 - error: Cannot find module '../main/ets/common/DeviceStateRefresh' or its corresponding type declarations.
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:17:13 - error: Use explicit types instead of "any", "unknown" (arkts-no-any-unknown)
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:23:13 - error: Use explicit types instead of "any", "unknown" (arkts-no-any-unknown)
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:29:13 - error: Use explicit types instead of "any", "unknown" (arkts-no-any-unknown)
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:35:13 - error: Use explicit types instead of "any", "unknown" (arkts-no-any-unknown)
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:42:13 - error: Use explicit types instead of "any", "unknown" (arkts-no-any-unknown)
+.hong/evidence/device-state-refresh-20261209/DeviceStateRefresh.test.ets:48:13 - error: Use explicit types instead of "any", "unknown" (arkts-no-any-unknown)
+
+──────────────────────────────────────────
+1 项失败（通过 0）
+  ✗ arkts
+──────────────────────────────────────────

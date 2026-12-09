@@ -1,0 +1,38 @@
+# 证据 · 2026-12-09 12:50 槽 · 部署后 §4 ② 不重启刷新复核
+采样时刻：2026-12-09T12:54:15+0800
+
+## 判据（RESULT §4 ②）：mtime > 12:48 且 pid 仍 = 1276
+
+### 12:51 基线采样（部署后 32 分钟，未刷新）
+```
+$ hdc shell "ls -l .../files/workspace/DEVICE-STATE.md; pidof com.qtepp.harmonygo"
+-rw-rw---- 1 20020237 20020237 306 2026-12-09 12:19 .../workspace/DEVICE-STATE.md
+1276
+```
+
+### 12:53:57 复采样（mtime 前进、pid 不变）
+```
+-rw-rw---- 1 20020237 20020237 306 2026-12-09 12:53 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+--- file ---
+# 设备当前状态（HarmonyGo 写入；启动时与前台每 5 分钟按需刷新）
+
+- 时间：2026-12-09 12:53
+- 剪贴板：（空）
+- 今天的日程：无
+
+> 这是最近一次刷新的快照（最长约 35 分钟前），不是实时状态。要最新的就调 clipboard.read / calendar.list。
+--- pid ---
+1276
+```
+
+### 设备日志：12:53:57 interval 拍（证明是 5 分钟定时器触发的刷新，不是重启）
+```
+12-09 12:53:57.093  1276  1276 I A00000/com.qtepp.harmonygo/testTag: 场景已采集（interval）：still → 过去 1 小时：一直待着，在家，Wi-Fi，电量 76%→充电，最长连续 625 分钟
+```
+
+### 设备侧对比：无新 pid（进程未重启）
+```
+  1276     -58:-46 com.qtepp.harmonygo
+  1687     -58:-56 sh -c grep -c 回答|请 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/auto-capture.js
+ 15559      -34:-6 sh -c ps -A -o pid,etime,args 2>/dev/null | grep -i qtepp | head -3
+```

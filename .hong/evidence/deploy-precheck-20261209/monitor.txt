@@ -1,0 +1,4 @@
+# 采样时刻：2026-12-09T08:52:23+0800（本机）
+# ps -p 29988（长跑监视器；--minutes 720 自 23:55 起 → 预计 11:55 结束）
+  PID  ELAPSED STARTED                      COMMAND
+29988 08:57:15 Tue Dec  8 23:55:08 2026     node scripts/hong-page-watch.mjs --minutes 720 --every 120

@@ -3133,3 +3133,24 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **边界**：没写 `docs/`、没动签名/发布/支付、没改定时任务、没删数据；只跑部署脚本 + 追加 `.hong/`。
 - **收尾三行**：做了——部署窗口执行（`scripts/hong-deploy-test.sh`，真机带 4 项改动 + 还原 zip）；
   验了——§4 ①⑤ PASS、新 payload 5 个标记命中、采样恢复、缺口 0、基线 36/36；下次——12:50 先别部署，只验 §4 ②（mtime 前进 + pid 1276），PASS 后按批次入库。
+
+## 2026-12-09 12:5x 本轮收口：部署后 §4 ② 真机 PASS（不重启也刷新）＋ 批次入库（EntryAbility 接线除外）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 12:50）。设备在线 `<serial>`、未锁屏、App pid=1276、屏幕 DIM。
+> 接 12:2x 部署窗口（`schedule-d4bcbd4d`）的「12:50 先别部署，只验 §4 ②，PASS 后按批次入库」。**本轮不部署**。
+
+- **做了**：① §4 ② 真机复核；② 批次入库（逐文件 stage，不 `add -A`）；③ 证据 `.hong/evidence/deploy-verify-20261209/`（含 `section4-2.txt` / `unit.log` / `basecheck.log` / `RESULT.md`）。
+- **验了（真机，不是编译通过）**：
+  ① `DEVICE-STATE.md` mtime **12:19 → 12:53**、文件内 `- 时间：2026-12-09 12:53`、`pidof` 仍 **1276**（未重启）；
+  ② 触发路径 = `hilog -x` **12:53:57.093** `场景已采集（interval）`（同一 pid 1276）→ 是 5 分钟定时器拍里的刷新，不是重启/人工；
+  ③ 离线门同刻再跑：`bash scripts/test.sh unit` → **全部通过（15 套）**、`dsh-ontology (159 通过)`；`bash scripts/hong-base-check.sh` → **36/36**。
+  → **§4 ② PASS**（判据「mtime > 12:48 且 pid 仍 1276」逐条命中）。
+- **入库（git commit，逐文件 stage）**：新增 `lib/scene-backfill.js` / `test/scene-backfill.test.mjs` / `scripts/hong-behavior-gaps.mjs` / `DeviceStateRefresh.ets` / `test/DeviceStateRefresh.test.ets`；
+  改 `index.js`（补洞接线）/ `lib/observe.js`（日历 stale fail-closed）/ `test/observe.test.mjs` / `test/sampler.test.mjs` / `NodeHost.ets`（refresh 方法+文案+技能版本）/ `scripts/hong-base-check.sh` / `List.test.ets`（**只 stage DeviceStateRefresh 两行**）；
+  证据目录 `scene-backfill-20261209/` `calendar-stale-20261209/` `device-state-refresh-20261209/` `deploy-precheck-20261209/` `deploy-window-20261209/` `deploy-verify-20261209/`。
+- **未入库（诚实）**：`entry/src/main/ets/entryability/EntryAbility.ets` 的 **2 行接线**留在工作区——该文件 193 行改动里 ~191 行是别人 12-04 的场景采集 WIP（`collectSceneQuietly`/workScheduler/权限），刷新调用嵌在 `collectSceneQuietly` 内，无法单独分离成可应用 hunk；按 12:2x 指令「别把别人 12-04 的 WIP 一起 add」→ 不提交。
+  所以 committed 树里 `DeviceStateRefresh.ets` + `NodeHost.refreshDeviceStateIfStale` 存在但**没有调用点**（`grep -rn refreshDeviceStateIfStale` 可复核）= 已知半截；设备上跑的是完整版（真机 ② 已 PASS）。
+- **仍挂起（不许写成 done）**：§4 ③ 跨午夜（12-10 00:5x 槽，判据见 `deploy-window-20261209/RESULT.md §4③`）；§4 ④ 卡片同源（等卡片线）；留迟补洞的真漏洞回填 / auto-capture 真机行为（等真数据）。
+- **边界**：没 deploy、没写设备文件（只读 hdc）、没写 `docs/`、没动 zip/发布/签名/支付、没碰别人 ArkTS WIP、没改定时任务、没 `add -A`。
+- **下次**：① 12-10 00:5x 槽按 §4 ③ 验跨午夜（`- 时间：` 变 12-10、首个桶 `ref=calendar:2026-12-10`、**不允许连续 2 桶 `stale_source`**）；② WIP 主人入库 `EntryAbility.ets` 后补 2 行接线（或由 WIP 主人一起带）；③ `communication_style=简洁` 补录仍等陈景翀一句话。
+- **收尾三行**：做了——§4 ② 真机复核 + 批次入库；验了——mtime 12:19→12:53 / pid 1276 / hilog interval 拍 / unit 15 套 / 基线 36/36；下次——12-10 跨午夜验，EntryAbility 接线等 WIP 一起入库。

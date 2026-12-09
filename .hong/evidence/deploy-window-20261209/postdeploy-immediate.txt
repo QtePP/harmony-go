@@ -1,0 +1,25 @@
+=== 部署后即时采样 2026-12-09 12:19:05 +0800 ===
+--- pid ---
+1276
+--- DEVICE-STATE.md ls ---
+-rw-rw---- 1 20020237 20020237 306 2026-12-09 12:18 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+--- DEVICE-STATE.md ---
+# 设备当前状态（HarmonyGo 写入；启动时与前台每 5 分钟按需刷新）
+
+- 时间：2026-12-09 12:18
+- 剪贴板：（空）
+- 今天的日程：无
+
+> 这是最近一次刷新的快照（最长约 35 分钟前），不是实时状态。要最新的就调 clipboard.read / calendar.list。
+--- skills-version ---
+device-check=1
+daily-brief=1
+clipboard-help=1
+--- ontology lib 新版文件 ---
+ls: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/scene-backfill.js: No such file or directory
+--- observe.js stale_source 命中 ---
+0
+--- index.js sceneBacklog 命中 ---
+0
+--- auto-capture name 新正则 ---
+/bin/sh: 请: inaccessible or not found

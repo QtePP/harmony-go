@@ -10,6 +10,7 @@ import { DshClient } from '../model/DshClient'
 import { AcpClient } from '../model/AcpClient'
 import { ProxyProbe } from '../common/ProxyProbe'
 import { HostBridge } from './HostBridge'
+import { shouldRefreshDeviceState } from '../common/DeviceStateRefresh'
 
 const HILOG_DOMAIN = 0x0000
 const HILOG_TAG = 'NodeHost'
@@ -48,6 +49,10 @@ export class NodeHost {
   client: DshClient = new DshClient()
   acp: AcpClient = new AcpClient()
   private runtime: NodeRuntime = NodeRuntime.getInstance()
+  /** 最近一次成功写入 DEVICE-STATE.md 的时间戳（'' = 还没写过）；刷新判据用它，不读盘。 */
+  private deviceStateStamp: string = ''
+  /** 刷新互斥：剪贴板/日历是异步读，避免两次刷新重叠。 */
+  private deviceStateRefreshing: boolean = false
   private payloadRoot: string = ''
   private booting: boolean = false
 
@@ -363,7 +368,7 @@ export class NodeHost {
   }
 
   /**
-   * 写一份「设备当前状态」到工作区（每次启动覆盖）。
+   * 写一份「设备当前状态」到工作区（启动时写，之后 `refreshDeviceStateIfStale` 按需覆盖）。
    * 端侧独有的信息：剪贴板、时间。读不到也继续写——采集失败不该让启动失败。
    * 读不到时写（读取失败），不写（空）——快照要能区分「不知道」和「没有」。
    */
@@ -388,20 +393,47 @@ export class NodeHost {
       // 应用侧默认日历 0 条，快照写「无」）。现在先查授权状态再读，三态分离。
       const todayCalendar = await this.todayCalendarLabel(context, d, p)
       const lines: string[] = [
-        '# 设备当前状态（HarmonyGo 启动时写入，每次启动覆盖）',
+        '# 设备当前状态（HarmonyGo 写入；启动时与前台每 5 分钟按需刷新）',
         '',
         `- 时间：${stamp}`,
         `- 剪贴板：${clipFailed ? '（读取失败）' : clip.length > 0 ? clip : '（空）'}`,
         `- 今天的日程：${todayCalendar}`,
         '',
-        '> 这是启动那一刻的快照，不是实时状态。要最新的就调 clipboard.read / calendar.list。',
+        '> 这是最近一次刷新的快照（最长约 35 分钟前），不是实时状态。要最新的就调 clipboard.read / calendar.list。',
         '',
       ]
       const fp = fs.openSync(`${workspace}/DEVICE-STATE.md`, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC)
       fs.writeSync(fp.fd, lines.join('\n'))
       fs.closeSync(fp)
+      // 记下写入时刻：刷新判据只认「最近一次成功写入」，不读盘（2026-12-09）
+      this.deviceStateStamp = stamp
     } catch (error) {
       // 采集失败不阻塞启动
+    }
+  }
+
+  /**
+   * 按需刷新 DEVICE-STATE.md（2026-12-09）。
+   *
+   * 为什么需要：这份文件原来只在 boot 写一次，而 App 可以连续跑几十小时——
+   * 真机实测 12-08 00:00 写的快照被 12-09 的采样当成「今天的日程」（值 0）。
+   * 现在由 EntryAbility 的 5 分钟前台采集顺带调用（onCreate / onForeground / interval 同一个函数）。
+   *
+   * 判据是纯函数（`DeviceStateRefresh.ets`，host 侧单测）：跨日立即刷；同一天 30 分钟内复用。
+   * 失败静默——刷新失败沿用旧快照，不阻塞场景采集（writeDeviceState 自己吞异常）。
+   */
+  async refreshDeviceStateIfStale(context: common.UIAbilityContext): Promise<void> {
+    if (this.deviceStateRefreshing) {
+      return
+    }
+    if (!shouldRefreshDeviceState(this.deviceStateStamp, new Date()).refresh) {
+      return
+    }
+    this.deviceStateRefreshing = true
+    try {
+      await this.writeDeviceState(`${context.filesDir}/workspace`, context)
+    } finally {
+      this.deviceStateRefreshing = false
     }
   }
 
@@ -588,7 +620,7 @@ const HONG_DEVICE_IDENTITY: string = `# 我是鸿（这台设备上的助手）
 
 ## 我先看设备状态
 
-**每次会话开始，先读一次工作区里的 DEVICE-STATE.md**——里面是 App 启动那一刻的设备快照：
+**每次会话开始，先读一次工作区里的 DEVICE-STATE.md**——里面是最近一次刷新的设备快照（启动时写，之后前台每 5 分钟按需刷新，最长约 35 分钟前）：
 时间、你剪贴板里的内容。这是云端 AI 看不到的东西，是我离设备近的意义。
 
 要最新状态就调工具（clipboard.read / calendar.list），文件只是快照。
@@ -657,8 +689,8 @@ const SKILLS_VERSION_FILE: string = '.skills-version'
  * 内置技能版本：**正文一改就必须 bump**（'1' → '2' …），否则既有安装拿不到新内容。
  * 设备上 .skills-version 与本表不一致时，只覆盖那一个技能的 SKILL.md。
  */
-const BUILTIN_SKILL_DEVICE_CHECK_VERSION: string = '1'
-const BUILTIN_SKILL_DAILY_BRIEF_VERSION: string = '1'
+const BUILTIN_SKILL_DEVICE_CHECK_VERSION: string = '2'
+const BUILTIN_SKILL_DAILY_BRIEF_VERSION: string = '2'
 const BUILTIN_SKILL_CLIPBOARD_HELP_VERSION: string = '1'
 
 /** 一个内置技能的写入规格：目录名 + 正文 + 版本。 */
@@ -682,7 +714,7 @@ whenToUse: 用户问设备状态、今天日程、剪贴板内容，或第一次
 
 按顺序做三件事，把结果合成一段话回答用户：
 
-1. **读快捷快照**：工作区的 DEVICE-STATE.md（App 启动时写入，含时间/剪贴板/今日日程数）。
+1. **读快捷快照**：工作区的 DEVICE-STATE.md（启动时写入、前台按需刷新，最长约 35 分钟前；含时间/剪贴板/今日日程数）。
 2. **要最新就调工具**：sys_clipboard_read（剪贴板现在有什么，无参数）、sys_calendar_list（今天的日程明细，必填 from/to，ISO 时间如 2026-11-29T00:00:00 与 2026-11-29T23:59:59）。
 3. **看自己记得什么**：调 ontology，action=list（pinned + 最近 10 条）。
 
@@ -713,8 +745,8 @@ whenToUse: 用户问「今天」「简报」「有什么安排」。
 
 ## 步骤
 
-1. **日程**：先读工作区的 DEVICE-STATE.md（App 启动时写入，含今日日程数与下一条日程）。要明细再调 sys_calendar_list（必填 from/to，ISO 时间，覆盖今天 00:00–23:59）。
-2. **剪贴板**：读 DEVICE-STATE.md 里的剪贴板快照。要最新的就调 sys_clipboard_read（无参数）。回答时注明这份内容是「启动那一刻」的还是「刚刚的」。
+1. **日程**：先读工作区的 DEVICE-STATE.md（启动时写入、前台按需刷新，含今日日程数与下一条日程）。要明细再调 sys_calendar_list（必填 from/to，ISO 时间，覆盖今天 00:00–23:59）。
+2. **剪贴板**：读 DEVICE-STATE.md 里的剪贴板快照。要最新的就调 sys_clipboard_read（无参数）。回答时注明这份内容是「快照（最长约 35 分钟前）」还是「刚刚的」。
 3. **鸿记住的事**：调 ontology，action=list，优先取 pinned 的，最多 3 条。
 
 ## 回答格式
