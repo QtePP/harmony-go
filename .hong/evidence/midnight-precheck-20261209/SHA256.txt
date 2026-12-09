@@ -1,0 +1,15 @@
+# 部署版字节 sha256（设备侧 sha256sum vs 本地 recv 后 shasum）
+PATH_ON_DEVICE=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/
+采样时刻: 2026-12-09 22:55:42 +0800
+
+## 设备侧（hdc shell sha256sum）
+e1cedfa7718e455be94c34bf20d04797dc572d1c5460094ee4633ddd06446bc5  lib/observe.js
+8fac8865a0dcc982f0d8c8098e2a5ff46b70b16d2e696fe10058e133b37db7eb  lib/sampler.js
+d376c1ad8ff1eb75ccec108f8248ad894f11e7fb6ff6e8c96440aa2837ac7946  lib/scene-observe.js
+451bb0f4cf20de28b98028514435c85b722e1d9c749d58027af092c410fca6cd  index.js
+
+## 本地 recv 副本（deployed/，sim.mjs 实际 import 的就是这些）
+451bb0f4cf20de28b98028514435c85b722e1d9c749d58027af092c410fca6cd  index.js
+e1cedfa7718e455be94c34bf20d04797dc572d1c5460094ee4633ddd06446bc5  observe.js
+8fac8865a0dcc982f0d8c8098e2a5ff46b70b16d2e696fe10058e133b37db7eb  sampler.js
+d376c1ad8ff1eb75ccec108f8248ad894f11e7fb6ff6e8c96440aa2837ac7946  scene-observe.js

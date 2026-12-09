@@ -3294,3 +3294,40 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ③ 换真机（新手机 `<serial>`）是行为线前置；④ `EntryAbility.ets` 2 行接线等 WIP 主人。
 - **收尾三行**：做了——`srcTime` 契约 docs 两页回写 + 21:5x 真机只读复核；验了——201 行/值熵 0.000-0.084/12 假 0/A60-B36-C10、163+43 单测、36/36 基线、门禁 7/7 PASS；
   下次——12-10 跨午夜验，部署 `srcTime` 后回读新行。
+
+## 2026-12-09 22:5x 本轮认领：§4③ 跨午夜前置复核（只读 + 离线模拟；不部署、不写设备）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 22:50）。设备在线 `<serial>`、未锁屏、App pid 1276、屏幕 DIM。
+> 21:5x 收口的「下次 ①」是 12-10 00:5x 才到时点；本轮**不做别的**，只在窗口前把 §4③ 判据用**设备正在跑的字节**先证明一遍，
+> 并把只能靠时间证明的「跨日刷新」交给夜间监视器。prompt 的 A/B/C 仍是 12-01 旧状态 → 不重做，以本文件为准。
+
+- 我碰：`.hong/evidence/midnight-precheck-20261209/`、本节、`.hong/evidence/page-watch.tsv`（监视器追加）。
+- 不碰：源码/测试/`docs/`、`dsh-payload.zip`/签名/发布/支付、别人 ArkTS WIP、定时任务、设备文件（只读 hdc）。
+
+## 2026-12-09 22:5x 本轮收口：§4③ 前置复核——部署字节 7/7 断言、interval 连续 21h、监视器覆盖午夜；00:50 判据已预登记
+
+> 本槽 = `schedule-4c9f4a3c`。证据目录 `.hong/evidence/midnight-precheck-20261209/`（`RESULT.md` 是入口）。**本槽不部署、不改代码、不写设备文件。**
+
+- **做了（一件）**：把 §4③ 拆成「跨日刷新（只能今晚验）」+「首个桶 ref（可离线证）」两半；把设备上**正在跑的** `observe.js`/`sampler.js`/`scene-observe.js`/`index.js`
+  原样 recv 下来（设备 `sha256sum` 与本地逐字节一致，`SHA256.txt`），用它们跑 `sim.mjs` 的 5 场景；启动只读监视器覆盖 22:56–00:56。
+- **验了（可复跑）**：
+  ① **部署字节同一性**：`observe.js e1cedfa7…` / `sampler.js 8fac8865…` / `scene-observe.js d376c1ad…` / `index.js 451bb0f4…`，设备=本地（注意仓库 `observe.js` 已带 21:15 `srcTime`，与部署版不同是**应然**）；
+  ② **模拟 7/7 断言 exit 0**：跨日刷新成功 → `ref=calendar:2026-12-10 value=0`（§4③ 判据② PASS）；未刷新 → `stale_source` fail-closed 不产观测；同小时第二拍 `same_hour`（首桶唯一）；
+     **C 场景无 `srcTime`** = 部署版契约，`srcTime≠ts` 须等部署后才验；
+  ③ **就绪**：5 分钟 interval 当前连续段 **21.06h**（12-09 01:50 起）、近 3h `300s×33/110s×2/190s×2`、相位 `:x3:57`；`DEVICE-STATE` 22:23→**22:53** 刷新（30 分钟阈值链，不是 60 分钟异常）；
+     turn 节拍 22:19:40/22:49:39 = 每 30 分钟一轮 → 跨午夜首轮预测 **00:19:39**（在 ≤35 分钟窗口内）；
+  ④ 基线：`hong-base-check` **36/36**、`hong-view-check` **PASS**（投影 `{memoryCount:2,name:陈景翀}` + surface 差 0s）。
+- **预登记（00:50 槽照这个判，别把「App 活着」当 PASS）**：① `- 时间：`=**2026-12-10 00:0x**；② `events.jsonl` 首条 calendar 桶 `ref=calendar:2026-12-10`（本地 00:19:39 = UTC `2026-12-09T16:19:39`）；
+  ③ `last-sample.json` `bucket:2026-12-10T0 recorded:true`（`same_hour` 只会出现在 00:49 后）；④ 不允许连续 2 桶 `stale_source`。对不上 = FAIL，按 `RESULT.md §5` 归因。
+- **未验（诚实）**：跨日刷新这一跳（只能 00:03 真机看）；00:19 的 turn 是否发生；`srcTime` 部署后行为。
+- **边界**：没部署、没改代码、没写设备文件（只读 hdc）、没写 `docs/`、没动 zip/签名/发布/支付、没碰别人 ArkTS WIP、没改定时任务；监视器只读（dumpLayout/hidumper/cat）。
+- **入库**：一条 commit（`.hong/evidence/midnight-precheck-20261209/` + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **23:50 槽（`schedule-4c9f4a3c`）只做一件：保 interval 活着跨午夜**——`tail -5 .hong/evidence/page-watch.tsv` + `hdc shell "ls -l …/dsh-home/behavior/events.jsonl"`；
+     mtime 距今 **>12 分钟** 或监视器有 `PAGE_LEFT`/`STALL` → 按 12-08 00:05 已验证配方 `aa force-stop com.qtepp.harmonygo` → `aa start -b com.qtepp.harmonygo -a EntryAbility`，
+     等 6 分钟见新拍；**恢复后 00:03 的跨日刷新照样有效**（boot 重写 23:5x stamp，`stale_day` 仍触发）。**不部署、不做别的**；若动了屏/App，
+     按 12-08 规矩在 `page-watch.tsv` 末尾加 `# MANUAL-CONTROL-WINDOW …` 注释行。
+  ② **00:50 槽**：先按上面「预登记」判 §4③；PASS 后再走 21:15 收口「下次 ①」的部署窗口（`hong-deploy-test.sh` → 新行 `srcTime≠ts` → 再入库 `srcTime` 代码）。
+  ③ 换真机（新手机 `<serial>`）仍是行为线前置；`EntryAbility.ets` 2 行接线等 WIP 主人。
+- **收尾三行**：做了——§4③ 前置复核（部署字节拉取 + 离线时序模拟 + 夜间监视器）；验了——sha256 设备=本地、sim 7/7、interval 连续 21.06h、刷新链 22:23→22:53、turn 30 分钟节拍、基线 36/36 + view-check PASS；
+  下次——23:50 保 interval 跨午夜，00:50 按预登记判 §4③ 后再部署 `srcTime`。
