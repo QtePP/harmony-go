@@ -1,0 +1,20 @@
+[1;34m==>[0m payload 插件单测（node --test）
+[1;32m  ✓[0m dsh-tool-fs-search-js (38 通过)
+[1;32m  ✓[0m dsh-ptc-runtime-vm (22 通过)
+[1;32m  ✓[0m dsh-ptc-runtime-vm --jitless
+[1;32m  ✓[0m dsh-credentials-live (8 通过)
+[1;32m  ✓[0m dsh-boot-report (25 通过)
+[1;32m  ✓[0m dsh-tool-git (50 通过)
+[1;32m  ✓[0m dsh-tool-user-profile (26 通过)
+[1;32m  ✓[0m dsh-tool-office (42 通过)
+[1;32m  ✓[0m dsh-tool-html (43 通过)
+[1;32m  ✓[0m dsh-tool-python (12 通过)
+[1;32m  ✓[0m dsh-context-ledger (12 通过)
+[1;32m  ✓[0m dsh-ontology (159 通过)
+[1;32m  ✓[0m dsh-trigger-engine (8 通过)
+[1;32m  ✓[0m read-fence (9 通过)
+[1;32m  ✓[0m sync-peer (8 通过)
+
+──────────────────────────────────────────
+[1;32m全部通过[0m（通过 15）
+──────────────────────────────────────────

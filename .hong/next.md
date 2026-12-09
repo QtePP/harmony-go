@@ -3179,3 +3179,16 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   证据里删了一张带无关私人通知横幅的截图（提交的是重拍版）；测试消息只落在 12-03 起的测试会话 `c2bee278`，陈景翀自己的会话 `b48e6645` 未碰。
 - **收尾三行**：做了——工具层 `calendar_today` 真调用真机复核（当前载荷）；验了——云端 tool/call + tool/result `{"count":0}` / 界面 0 / ledger `n:1` / 断言 5 条 / view-check PASS / 基线 36/36；
   下次——12-10 跨午夜验；状态页回写需要 `docs/` 门禁，关权限反例需要人在场或 App 调试开关。
+
+## 2026-12-09 18:5x 本轮收口：状态页回写（12-03→12-09 真机证据；`docs/BASE-STATUS.md`）· 门禁 PASS
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 18:50）。设备在线 `<serial>`、未锁屏、App pid 1276、屏幕 DIM。
+> 接 13:5x 的「下次 ②」（状态页回写要 §8.8 门禁）；prompt 的 A/B/C 仍是 12-01 旧状态 → 不重做，以本文件为准。**本轮没有新的真机行为动作、没有 deploy。**
+
+- **做了（一件）**：`docs/BASE-STATUS.md` 回写（21 insertions / 16 deletions）——页头/基线（21→**36 项**）、§0 一句话（「无设备 50h」→ 截至 18:52 真机状态）、§1 六行分层表（fact 1→**2** / 行为流 15 行→**195 行** / 受限视图补 18:52 复核 / 工具「真调用 ✅ 12-09 13:53」/ A2UI 表格错位修正（生成侧 ✅、渲染侧 ❌）/ 运营位补 12-03 卡面三档）、§2/§3 历史口径修正、§4 补 5 个 commit、§5 拆成 5 条具体未做项。**行锚点 :18/:35 未移位**（`END-TO-END-CHAIN.md:174` 的引用不受影响）。
+- **验了（可复跑，证据 `.hong/evidence/base-status-writeback-20261209/`）**：① `hong-device-status` → 195 行 / calendar 103 桶 / scene 92 桶 / 两个 last-sample `recorded:true`（18:19 拍）；② `hong-backup` 5/5（18:51 备份）；`v_live_fact` = **2 条**（name|陈景翀、allergy|花生）；③ `hong-view-check` → 投影 `{memoryCount:2,name:陈景翀}` + surface 同刻差 0s，**PASS/exit 0**；④ `test.sh unit` → 15 套全绿、`dsh-ontology (159 通过)`；⑤ `hong-base-check` → **36/36**；⑥ 门禁 **`g20261209105238-imjd`** 4 义务（unit/refs/oss/base）全绿，`gate_verify(close:true)` **PASS**（closedAt 10:54:05Z）。
+- **未验（诚实）**：页面里仍 ❌ 的照旧未验——失败关闭反例、关权限反例、§4③ 跨午夜、`EntryAbility.ets` 接线、`communication_style` 补录（都需人在场/WIP 主人/时点，已写进 §5）。
+- **边界**：没 deploy、没写设备文件（只读 hdc）、没动 `dsh-payload.zip`/发布/签名/支付、没碰别人 ArkTS WIP、没改定时任务、没改 `brain/router/`；除本页外只新增证据目录 + 本段。
+- **入库**：一条 commit（`docs/BASE-STATUS.md` + 本证据目录 + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：① **12-10 00:5x 槽**按 `deploy-window-20261209/RESULT.md §4③` 验跨午夜（`- 时间：`=12-10、首桶 ref=calendar:2026-12-10、不允许连续 2 桶 `stale_source`）；② 关权限反例若陈景翀愿意在设置里关一次即可一条命令验；③ `docs/BASE-SIGNALS.md` §5.3 reason 词表补 `no_stamp`/`stale_source` 仍未写（同属 docs/，可下一单）；④ `EntryAbility.ets` 2 行接线等 WIP 主人入库。
+- **收尾三行**：做了——状态页回写 + 门禁关门；验了——device 195 行/backup 5-5/fact=2/view-check PASS/unit 15 套/base 36 项/gate PASS；下次——12-10 跨午夜判据，其余三条等外部条件。

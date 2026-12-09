@@ -1,25 +1,25 @@
 # BASE-STATUS.md — 鸿·中台底座：现在有什么、证据、还缺什么
 
-> 2026-12-03T06:10+08:00 · 状态页（不是新机制）· **交付入口见 [BASE-DELIVERY.md](BASE-DELIVERY.md)**（三段交付 + 三条命令 + 明确没做的）· 维护：鸿 · 中台底座线（`session-231b2bc4`）
-> **所有「有」都附可复跑的证据；离线绿 ≠ 真机验**——这一页把两者分开写，别把单测当验收。
-> 一条命令复核离线状态：`bash scripts/hong-base-check.sh`（当前 21 项 / 约 3.5s，全绿）。
+> 2026-12-09T18:55+08:00 · 状态页（不是新机制）· **交付入口见 [BASE-DELIVERY.md](BASE-DELIVERY.md)**（三段交付 + 三条命令 + 明确没做的）· 维护：鸿 · 中台底座线（定时槽 `schedule-4c9f4a3c`；本页 12-03 首建，12-09 回写）
+> **所有「有」都附可复跑的证据；离线绿 ≠ 真机验**——这一页把两者分开写，别把单测当验收。12-09 回写规则：每个 ✅ 都附真机取证文件或一条命令；没有证据的仍留 ❌/「未验」。
+> 一条命令复核离线状态：`bash scripts/hong-base-check.sh`（当前 **36 项** / 约 5s，12-09 18:52 复核全绿）。
 
 ## 0. 一句话
 
-陈景翀 2026-12-01 定的五层里，**受限视图、行为事件流、第一个业务工具、A2UI 生成侧**离线都有代码 + 单测；
-**这四样没有一样经过真机验证**（设备 `hdc list targets` = `[Empty]`，约 50h 不在线）。
-运营位呈现（FormKit 卡片）不在这条线（卡片线维护，历史 5 件真机 PASS）。**支付/钱包只设计不接（红线）。**
+陈景翀 2026-12-01 定的五层里，**受限视图、行为事件流、第一个业务工具、A2UI 生成侧**离线都有代码 + 单测。
+**真机验收截至 2026-12-09 18:52**：设备在线（`<serial>`，App pid 1276）——**受限视图（12-03 三档）/ 行为流（12-04 起，现 195 行）/ `calendar_today` 真调用（12-09 13:53）都已真机 PASS**；**A2UI 只有生成侧落盘 + 绑定可解析**（无渲染器/消费者/catalog）；**ontology 仍只有 2 条 fact**（12-09 18:51 备份复验）。
+运营位呈现（FormKit 卡片）不在这条线（卡片线维护，卡片历史 5 件真机 PASS；本线投影已被卡片消费并真机验过）。**支付/钱包只设计不接（红线）。**
 
 ## 1. 分层状态
 
 | 层（架构原话） | 代码在哪 | 离线证据（当前） | 真机 | 缺口 |
 |---|---|---|---|---|
-| 统一底座：一份隐私数据 | `ontology.db` + `auto-capture` 抽取 + `ontology` 工具写入 | 端侧 ontology 全包 **129** 条通过（官方门） | ❌ 设备上仍约 1 条 fact（11-30 备份；今日未复验） | 事实增长要真实使用 + 设备 |
-| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策）+ `lib/scene-observe.js`（场景快照→有界观测） | observe **22** / sampler **11** / scene-observe **6**（+ kind 白名单扩到**5**，`scene_state`） | **✅ 真机（2026-12-04 22:35 首行；12-05 00:00 复核去重）**：15 行/≈29 小时、两种 kind 的**同 kind 同小时重复 0**；**跨日 ✅**（12-05 00:05/01:05 两拍 ref 已切到 `calendar:2026-12-05`）；**reason 区分「跳过/失败」**（20:35 跳过被记 record_failed → 已拆 record_skipped；12-05 21:34 真机见到 `record_skipped` 首样本）；**长稳：12-05 18:00→12-06 07:00 连续 14 小时桶两种 kind 全有、0 重复**；**节拍依赖 turn，turn 依赖 App 页面在前台（12-07 04:00 动手证实：拉前台 23 秒恢复采样）**：07–12 点无 turn → 0 新行（App 活着、scene 写到 10:31、card push 每 ~2h）；类型化观测流 `ontology/behavior/events.jsonl` 已有两种 kind——`calendar_day_count` ×12 与 **`scene_state` 第一行** = `{"value":"still/on","ref":"scene:2026-12-04T14:35:15.765Z"}`；`last-sample-scene.json` = `recorded:true`（22:04 同管线曾是 `no_file`＝我路径写错，仪器如实报） | 聚合/派生未做；「上次采样说 recorded 但 events 没写」的诚实性 bug **修了两次**：第一次守卫只判 `ok`，漏掉 `{ok:true,recorded:false}` 的跳过；现由 `recordViaObserver` 硬判「ok 且 recorded」，8 条单测，已上设备；2026-12-04 08:02:38 首次见到 events 与 last-sample 一致。**场景历史已实测**（`node scripts/hong-scene-stats.mjs`，两次采样；提案见 [BEHAVIOR-STORE.md](BEHAVIOR-STORE.md)）：89 行/194 分钟、**同秒重复 26 条**、中位间隔 6 秒 ≪ 均值 2.2 分钟（爆发式写入）、约 659 行/天≈320 KB/天且**无上界**、`location` 64/89 无效（权限未授予） |
-| 受限视图 | `lib/view.js`（`operatorView` / `operatorContract` / `verifyProjection`） | view **18** / view-store **5**；`hong-view-check` 三码（0/1/2）自测通过 | **✅ 三档（2026-12-03 23:00 真机）**：投影落盘 + `hong-view-check` **PASS**；`[ontology] ready facts=2`；卡面文字（OCR 复验：`hong-card-check --no-nav`）里 `花生/过敏/allergy/王芳/relation/中文/简洁` **全 0 命中** | 失败关闭反例（删投影→卡片掉 0）仍未做——**提议见 [FAIL-CLOSED-PROBE.md](FAIL-CLOSED-PROBE.md)**（App 诊断页「模拟投影缺失」开关）；卡面验收已脚本化：`node scripts/hong-card-check.mjs --no-nav`（单页 OCR；未验 exit 2 ≠ 卡片没了） |
-| 工具注册 | `dsh-tool-system` 注册 `calendar_today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | **部分 ✅（13:03 真机）**：`boot-report tools(40)` 里已有 `calendar_today`；**云轮次 ✅（2026-12-04 08:02:40）**：hidden ACP 会话 `context-ledger` 有 `p=deepseek-official/m=deepseek-flash/ctx=12038/tools=9250`，无 `Invalid tools[0].name` | 真调用一次、关权限反例 |
-| A2UI（生成可直接渲染） | `lib/a2ui.js`（v1.0 信封 + `validateMessage`）；`lib/surface.js`（`surfaceFromView` 消费受限视图） | a2ui **11** / surface **9**（含 store→投影→surface 全链路 2 条）；**下发产物真机 ✅**：`ontology/surface.json` 586 B 落盘，`hong-view-check` 两份都 PASS；**一致性 ✅**：`hong-view-check` 比对两份 mtime（12:00 差 0s，>2s 判部分写入）；**可渲染性 ✅**：`hong-surface-render` 真机解析出 `Text#memoryCount { text=2 } / Text#name { text="陈景翀" }`（0 个解析不了的绑定） | | ❌ | **无渲染器、无消费者、无 catalog**——「已接通」是假话 |
-| 运营位（FormKit 卡片） | 不在这条线；卡片读 `operator-view.json`（`WidgetState.ets:267`，失败关闭不回落） | arkts 88 文件通过（编译级） | 卡片历史 5 件真机 PASS；本线改动的新读数未真机验 | 真机 |
+| 统一底座：一份隐私数据 | `ontology.db` + `auto-capture` 抽取 + `ontology` 工具写入 | 端侧 ontology 全包 **159** 条通过（官方门，12-09 12:50 复核） | **✅ 2 条 fact（2026-12-09 18:51 备份复验 `v_live_fact`）**：`name\|陈景翀`（11-29）、`allergy\|花生`（12-02）；「约 1 条」是 11-30 旧备份的过期数 | **事实增长**：真瓶颈=真人输入（12-08 23:35 审计，不是抽取器） |
+| 统一底座：时空连续行为特征 | `lib/observe.js`（契约）+ `lib/sampler.js`（采样决策）+ `lib/scene-observe.js`（场景快照→有界观测） | observe **22** / sampler **11** / scene-observe **6**（+ kind 白名单扩到**5**，`scene_state`） | **✅ 真机（2026-12-04 22:35 首行；2026-12-09 18:51 复核仍在跑）**：观测流 **195 行**（`calendar_day_count` 103 桶 / `scene_state` 92 桶）、**同 kind 同小时重复 0**；**跨日 ✅**（12-05 00:05/01:05 两拍 ref 切到 `calendar:2026-12-05`，12-07→12-08 再验）；**reason 区分「跳过/失败」**（20:35 跳过被记 record_failed → 已拆 record_skipped；12-05 21:34 真机见到 `record_skipped` 首样本）；**长稳：12-05 18:00→12-06 07:00 连续 14 小时桶两种 kind 全有、0 重复**；12-09 已上**留迟补洞**（`sceneBacklog`，`last-backlog.json` 健康 no-op，`hong-behavior-gaps` 缺口 0 桶）；**节拍依赖 turn，turn 依赖 App 页面在前台（12-07 04:00 动手证实：拉前台 23 秒恢复采样）**：07–12 点无 turn → 0 新行（App 活着、scene 写到 10:31、card push 每 ~2h）；类型化观测流 `ontology/behavior/events.jsonl` 两种 kind 自 12-04 就有（首行场景 = `{"value":"still/on","ref":"scene:2026-12-04T14:35:15.765Z"}`）；两个 `last-sample` 现均 `recorded:true`（18:19 拍；22:04 同管线曾是 `no_file`＝我路径写错，仪器如实报） | 聚合/派生未做；「上次采样说 recorded 但 events 没写」的诚实性 bug **修了两次**：第一次守卫只判 `ok`，漏掉 `{ok:true,recorded:false}` 的跳过；现由 `recordViaObserver` 硬判「ok 且 recorded」，8 条单测，已上设备；2026-12-04 08:02:38 首次见到 events 与 last-sample 一致。**场景历史已实测**（`node scripts/hong-scene-stats.mjs`，两次采样；提案见 [BEHAVIOR-STORE.md](BEHAVIOR-STORE.md)）：89 行/194 分钟、**同秒重复 26 条**、中位间隔 6 秒 ≪ 均值 2.2 分钟（爆发式写入）、约 659 行/天≈320 KB/天且**无上界**、`location` 64/89 无效（权限未授予） |
+| 受限视图 | `lib/view.js`（`operatorView` / `operatorContract` / `verifyProjection`） | view **18** / view-store **5**；`hong-view-check` 三码（0/1/2）自测通过 | **✅ 三档（2026-12-03 23:00 真机）**：投影落盘 + `hong-view-check` **PASS**；`[ontology] ready facts=2`；卡面非白名单（`花生/过敏/allergy/王芳/relation/中文/简洁`）**全 0 命中**；**2026-12-09 18:52 复核**：投影 `{memoryCount:2, name:陈景翀}` + surface 两份同刻（差 0s），`hong-view-check` PASS/exit 0 | 失败关闭反例（删投影→卡片掉 0）仍未做——**提议见 [FAIL-CLOSED-PROBE.md](FAIL-CLOSED-PROBE.md)**（App 诊断页「模拟投影缺失」开关）；卡面验收已脚本化：`node scripts/hong-card-check.mjs --no-nav`（单页 OCR；未验 exit 2 ≠ 卡片没了） |
+| 工具注册 | `dsh-tool-system` 注册 `calendar_today`（`index.js:337`），纯逻辑 `lib/calendar.js` | calendar **12**（含 bridge 映射：权限拒绝→第三态、其他错误 rethrow） | **✅ 真调用（2026-12-09 13:53，当前载荷）**：云端 `deepseek-official/deepseek-flash` 发 `tool/call calendar_today {}` → `{"count":0}`；界面「已完成·2 步」+ 回答 `0`；`context-ledger` `n:1` 对上；**12-04 11:21 / 12-08 18:00 也真调过**；`boot-report tools(40)`。**关权限反例 ❌ 未验**（`READ_CALENDAR` 当前 GRANTED；设备 shell 无撤销手段，需人在设置里关或 App 调试开关） | 关权限反例（`unreadable:true`） |
+| A2UI（生成可直接渲染） | `lib/a2ui.js`（v1.0 信封 + `validateMessage`）；`lib/surface.js`（`surfaceFromView` 消费受限视图） | a2ui **11** / surface **9**（含 store→投影→surface 全链路 2 条）；**下发产物真机 ✅**：`ontology/surface.json` 586 B 落盘，`hong-view-check` 两份都 PASS；**一致性 ✅**：`hong-view-check` 比对两份 mtime（12:00 差 0s，>2s 判部分写入）；**可渲染性 ✅**：`hong-surface-render` 真机解析出 `Text#memoryCount { text=2 } / Text#name { text="陈景翀" }`（0 个解析不了的绑定） | **✅ 生成侧（12-03）** | **无渲染器、无消费者、无 catalog**——生成侧可解析 ≠ 卡片会渲染，「已接通」仍是假话 |
+| 运营位（FormKit 卡片） | 不在这条线；卡片读 `operator-view.json`（`WidgetState.ets:267`，失败关闭不回落） | arkts 88 文件通过（编译级） | 卡片历史 5 件真机 PASS；**本线新读数已验**：2026-12-03 23:00 卡面三档 PASS（投影 `{memoryCount:2,name:陈景翀}` 被卡片消费、卡面「记住 2 件事」、非白名单 0 命中）；12-06 起 `hong-card-check --no-nav` 两次截图 OCR PASS（内容更新于 20:32→21:31 在走）；**12-04 起确认 `dumpLayout` 看不到卡片文字，卡面验收以 OCR 为准** | 失败关闭反例（删投影→卡片掉 0）未验（同受限视图行） |
 
 **两端接线坐标（可复核）**：写端 `index.js:183` `writeAtomic(join(dataDir,"operator-view.json"), operatorViewJson(...))`；
 读端 `WidgetState.ets:267` 读同一路径的扁平 `memoryCount`/`name`。路径一致性由 Kernel `9d10585` 核正过：`dataDir = <dsh-home>/ontology`。
@@ -29,14 +29,14 @@
 - **能证明**：契约在代码里不可配置（白名单/枚举/kind 表）；字段名与真实数据形状对齐（`view-store` 抓过一次「名字当 id」）；
   失败方向是关闭的（投影缺失 → 卡片 0，不回落全量快照）；协议消息能自校验；**接线真的写了**（6 条 grep）。
 - **不能证明**：设备上文件真的落盘、权限拒绝真的走到第三态、卡片上真的没有非白名单字段、
-  `calendar_today` 的 `callBridge` 真的通、采样真的每小时只跑一次。**这些只有真机日志能证明。**
+  `calendar_today` 的 `callBridge` 真的通、采样真的每小时只跑一次。**这些只有真机日志能证明。**（12-03/12-09 已用真机日志关掉前四项；「每小时只跑一次」不是事实——实际是 turn 驱动，见上表）
 
 > **路径纠错（2026-12-03 19:05）**：行为的两个目录不是一个东西——
 > 我的采样/事件流在 `<dsh-home>/ontology/behavior/`（`dataDir=ontology`），
 > 另一条线的 `SceneCollector` 写的是 `<dsh-home>/behavior/scene.json`。
 > 12:10 那次「behavior 未生成」是**我查错路径**（少了一层 `ontology/`），不是采样没跑；已改。
 
-## 3. 设备回来第一步（按序，缺一条不算）
+## 3. 设备在线时的验收顺序（原「设备回来第一步」；12-03 起设备多次在线，2026-12-09 18:51 仍在线）
 
 > **观测不推进时（2026-12-07 加，2026-12-08 升级配方）**：先 `aa start -a EntryAbility -b com.qtepp.harmonygo`，等 30–40 秒；
 > 一次 aa start ≈ 一拍（advisory 前台专属，后台时 interval 不跑）。**若 40 秒后仍无新 turn**（页面已在前台、定时器已死），
@@ -47,7 +47,7 @@
 > 设备是否在线/锁屏、App 是否在跑、最近 turn 多久前、今天观测了几个小时桶、两个 `last-sample` 的 reason、
 > 卡片注册与最后推送。**别再用五六条手工命令拼状态**（2026-12-05 我就把「锁屏没人用」读成过「App 停了」）。
 
-> **前置（2026-12-03 13:05 补）**：设备上跑的还是 11-28 19:14 的旧 payload（`dsh-payload.zip`）。
+> **前置（2026-12-03 13:05 补，历史；12-09 现状：设备跑的是 12-2x 部署的当前载荷）**：当时设备上跑的还是 11-28 19:14 的旧 payload（`dsh-payload.zip`）。
 > 12-01 以来这条线在两个包里改了 **17 个文件**、新增 6 个（`view/observe/sampler/a2ui/surface/a2ui-render`），
 > 不重打 payload 就**无法**验任何新代码。任务硬约束写着「不动 dsh-payload.zip」——
 > 现成的安全做法：`bash scripts/hong-deploy-test.sh <serial>`：部署前备份 zip + 记录 sha256，
@@ -151,6 +151,7 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 
 ## 4. 这条线的提交索引（倒序，12-01 起）
 
+`f1cb053` 工具层真机复核（`calendar_today` 真调用）· `ade1853` 部署后 §4② PASS + 底座批次入库 · `c6b516b` 部署窗口执行 · `1d914ed` 屏幕状态协变量补记 · `6ab0af6` 跨日 12-07→12-08 再验 ·
 `2780bf2` 采样静默可查文档补正 · `0cbe4d0` last-sample.json · `8b8ce75` A2UI 生成侧 ·
 `81189cb` 离线验收一条命令 · `d1cea14` bridge 映射可测 · `8b4a13b` 判定规则单一来源 ·
 `4c18a67` 采样决策可测 · `fdeeea6` 采样接线 · `90bf696` observe 入口 · `8ee6335` calendar.today ·
@@ -163,6 +164,10 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 | 渲染器 + 第一版 catalog | 未做 | 先定「谁来渲染」（FormKit 卡片仍走 ArkTS，不走 A2UI） |
 | 行为事件 → 受限视图派生 | 未做 | 白名单变更是**边界**（R4），先提案再实施 |
 | **自由文本旁路（summary）** | 真机已证实：健康事实经 `summary` 上桌面（`RESTRICTED-VIEW.md` §5.5） | 方案 A 推荐；产品取舍 + 卡片线实施，等陈景翀 |
-| 全部真机验证 | 未做 | 设备 |
+| 失败关闭反例（删投影→卡片掉 0） | 未做 | App 侧「模拟投影缺失」调试开关（[FAIL-CLOSED-PROBE.md](FAIL-CLOSED-PROBE.md)） |
+| 关权限反例（`calendar_today` → `unreadable:true`） | 未做 | 人在设置里关一次日历权限，或 App 调试开关 |
+| 部署后跨午夜刷新判据（§4③） | 待时点（12-10 00:5x） | 时间到，按 `.hong/evidence/deploy-window-20261209/RESULT.md` §4③ 验 |
+| `EntryAbility.ets` 2 行刷新接线入库 | 半截（设备已跑完整版） | WIP 主人入库时一起带（12:50 收口已记） |
+| `communication_style=简洁` 补录 | 未做 | 陈景翀一句话 |
 
 > 本页不是承诺清单：只写「有证据的」和「明确没有的」。新增一条之前，先问它能不能被一条命令复核。
