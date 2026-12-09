@@ -1,0 +1,39 @@
+=== 采样 2026-12-10 01:31:56 +0800（部署后首个新 turn 于 01:29:24） ===
+
+## 新观测行（calendar 带 srcTime，且 ts≠srcTime）
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T16:19:39.899Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T17:29:24.280Z","srcTime":"2026-12-09T16:59:00.000Z"}
+
+## 观测流末 3 行（原始）
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-09T16:18:57.431Z","source":"system","status":"proposed","ts":"2026-12-09T16:18:57.431Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T17:29:24.280Z","srcTime":"2026-12-09T16:59:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-09T17:28:43.775Z","source":"system","status":"proposed","ts":"2026-12-09T17:28:43.775Z"}
+
+## last-sample（两个都进 2026-12-10T1）
+{"v":1,"ts":"2026-12-09T17:29:24.284Z","bucket":"2026-12-10T1","recorded":true,"reason":"recorded"}
+{"v":1,"ts":"2026-12-09T17:29:24.286Z","bucket":"2026-12-10T1","recorded":true,"reason":"recorded"}
+
+## 行数
+209 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+
+## stale_source 计数（§4③③ 不允许连续 2 桶 stale_source）
+0
+
+## 跨午夜首桶（§4③② 复核）
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T16:19:39.899Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T17:29:24.280Z","srcTime":"2026-12-09T16:59:00.000Z"}
+
+## DEVICE-STATE（源快照 stamp：00:59 是 01:29 采样时的源时刻）
+-rw-rw---- 1 20020237 20020237 639 2026-12-10 00:59 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+- 时间：2026-12-10 00:59
+
+## 触发这一轮的 advice（解释为何 01:29 才有 turn）
+{"at":"2026-12-09T17:29:25.618Z","stage":"widget-pushed","detail":"model-advice:夜深了，先把手机放下睡吧"}
+{"at":"2026-12-09T17:29:25.618Z","stage":"route","detail":"advice-model:interval:夜深了，先把手机放下睡吧"}
+
+## App pid / 状态
+58628
+
+## 部署后设备插件 srcTime 计数
+observe_srcTime=11
+index_srcTime=3

@@ -1,0 +1,57 @@
+=== 采样 2026-12-10 01:00:23 +0800 ===
+
+## 部署结果（deploy.log 尾部）
+[i] 部署前 zip：101182583 bytes，sha256=aa1686350b8423b8965ecdd845a74963580c59fa42f791181a1c3721077df02b
+> hvigor [32mBUILD SUCCESSFUL in 5 s 645 ms [39m
+Smoke: PASS
+进程已重启：OLD_PID=57526 → NEW_PID=58628
+已还原无签名的 build-profile.json5（签名保留在 build-profile.signing.json5）
+[✓] 已还原部署前的 entry/src/main/resources/rawfile/dsh-payload.zip
+    sha256=aa1686350b8423b8965ecdd845a74963580c59fa42f791181a1c3721077df02b
+
+## 设备插件文件已更新（srcTime 计数）
+-rw-r--r-- 1 20020237 20020237 54234 2026-12-10 00:59 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/index.js
+-rw-r--r-- 1 20020237 20020237 13036 2026-12-10 00:59 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/observe.js
+observe_srcTime=11
+index_srcTime=3
+
+## 新 payload.stamp（=新 zip 字节数）
+101189230
+
+## node.log：profile 安装 + bridge 起来
+err 1796789972694 [2026-12-09T04:19:32.693Z] bridge: listening on 127.0.0.1:4517
+err 1796835557115 [2026-12-09T16:59:17.114Z] profile template: installed ohos (hash 8b3b9a779c01)
+err 1796835557134 [2026-12-09T16:59:17.133Z] bridge: listening on 127.0.0.1:4517
+
+## DEVICE-STATE 刷新
+-rw-rw---- 1 20020237 20020237 639 2026-12-10 00:59 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+- 时间：2026-12-10 00:59
+
+## App pid / 屏幕
+58628
+
+## 投影核对
+投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-Cxfs5Y/operator-view.json
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-Cxfs5Y/surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）
+
+## 基线
+──────────────────────────────────────────
+[32m底座离线验收：全部通过（36 项）[0m
+
+## 单测
+ℹ pass 43
+ℹ fail 0
+ℹ pass 163
+ℹ fail 0
+
+## 载荷闸（应 exit 1 = zip 已还原，设计如此）
+    payload：共 91 个插件文件 · 与源码不同 4 · zip 里缺 0
+      异：dsh-ontology/test/sampler.test.mjs
+      异：dsh-ontology/test/observe.test.mjs
+(deploy.sh --check-payload exit: 非 0 = zip 旧, 设计如此)
+
+## last-sample / 观测流（部署后尚无新 turn）
+{"v":1,"ts":"2026-12-09T16:19:39.902Z","bucket":"2026-12-10T0","recorded":true,"reason":"recorded"}
+207 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl

@@ -3353,3 +3353,25 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ② ② PASS 后按 21:15 收口「下次 ①」进部署窗口（`hong-deploy-test.sh` → 新行 `srcTime≠ts` → 再入库 `srcTime` 代码）。
   ③ 监视器 `--minutes 120` **00:56 自动结束**；00:50 槽若要继续观察需重启（先查单实例，`ps aux | grep hong-page-watch`）。
 - **收尾三行**：做了——保 interval 跨午夜（23:50–00:04 连续采样，无干预）；验了——00:03:57 拍正常（300s 节拍）+ **§4③ ① PASS**（`- 时间：2026-12-10 00:03`）+ 监视器无事件 + App 前台；下次——00:50 判 ②，PASS 后进部署窗口。
+
+## 2026-12-10 00:5x 本轮收口：`srcTime` 部署窗口——§4③② PASS → 真机新行 `srcTime≠ts`（差 30m24s）→ 入库
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 00:50）。设备在线 `<serial>`、未锁屏、屏幕 DIM、App 前台。
+> prompt 的 A/B/C 仍是 12-01 旧状态 → 不重做，以本文件为准。**本拍只做这一件**：判 §4③② → 部署 `srcTime` → 回读新行 → 入库。
+
+- **做了（一件）**：① 判 §4③② **PASS**（首桶 `ref=calendar:2026-12-10`、`ts=16:19:39Z`；last-sample `2026-12-10T0 recorded:true`；`stale_source=0`）；
+  ② `hong-deploy-test.sh` 部署 `srcTime`（payload 97M 重打 → BUILD SUCCESSFUL → Smoke PASS → 重启 pid 57526→58628 → zip 自还原）；
+  ③ 部署后回读新行：`ts=17:29:24.280Z` / `srcTime=16:59:00.000Z`（差 **30m24s**，**srcTime≠ts**）；④ 入库（4 个插件文件 + 证据 + 本段）。
+- **验了（可复跑，证据 `.hong/evidence/src-time-deploy-20261210/`）**：① §4③② PASS（`prestate.txt`）；② 部署（`deploy.log`：BUILD SUCCESSFUL / Smoke PASS / OLD_PID 57526→NEW_PID 58628 / zip sha256 `aa1686350…` 不变）；
+  ③ 设备插件已更新（observe.js 13036B/**11 处 `srcTime`**、index.js 54234B/3 处；`payload.stamp` `101183674→101189230`；`profile template: installed ohos` 00:59:17）；
+  ④ **新行带 `srcTime` 且 `ts≠srcTime`**（`newrow.txt`：`ts 2026-12-09T17:29:24.280Z` vs `srcTime 2026-12-09T16:59:00.000Z` = 00:59 写的源快照，30 分钟刷新阈值未到；观测流 207→**209**；last-sample 双双 `2026-12-10T1 recorded:true`；`stale_source` 仍 0）；
+  ⑤ 回归：observe+sampler **43/43**、全包 **163/163**、官方门 `test.sh unit` **15 套**、`hong-base-check` **36/36**、`hong-view-check` **PASS**；⑥ 页面监视器 00:56 自然结束、窗口内 **0** 条 `PAGE_LEFT`/`STALL`（其尾段日志随本槽入库）。
+- **未验（诚实）**：**`docs/` 未回写「已部署」**（`BASE-STATUS` 页头/§1/§5、`BASE-SIGNALS` §5.3/§6 仍写「未部署」——docs 槽待办，本槽红线）；
+  跨午夜 `stale_source` 的应然分支因写端刷新链活着而**没发生**（离线证据在 `src-time-20261209/sim-output.txt`）；换真机 `<serial>` 仍是行为线前置。
+- **边界**：部署只走 `hong-deploy-test.sh`（zip 自还原）；没手动改 zip/签名/发布/支付、没写 `docs/`、没碰别人 ArkTS WIP/`render.js`/`vocab.js`、没改定时任务。
+- **入库**：一条 commit（4 个插件文件 + `.hong/evidence/src-time-deploy-20261210/` + `midnight-precheck` 监视器尾段 + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **docs 槽**：把 `docs/BASE-STATUS.md` 页头/§1/§5、`docs/BASE-SIGNALS.md` §5.3/§6 的「未部署」改成「已部署（12-10 00:5x）+ 真机新行 `srcTime≠ts`（209 行）」；
+  ② 行为线：换真机 `<serial>` 后重验采样链；场景同秒去重等 `SceneCollector.ets` WIP 主人；
+  ③ 若还要证 `stale_source` 应然分支：等写端停摆 >35 分钟的窗口，或做「模拟旧 stamp」的离线重放（别为验而停写端）。
+- **收尾三行**：做了——§4③② 判定 + `srcTime` 部署 + 新行回读 + 入库；验了——新行 `ts≠srcTime`（17:29:24Z vs 16:59:00Z）、43/43+163、36/36、15 套门、投影 PASS；下次——docs 槽回写「已部署」，换真机后重验。

@@ -1,0 +1,46 @@
+# 00:50 槽 §4③ ② 判定原始输出
+## 采样时刻
+2026-12-10 00:52:10 +0800
+UTC 2026-12-09T16:52:10.324Z
+
+## 设备
+<serial>
+
+## 观测流 calendar 末 3 条
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-09","source":"system","status":"proposed","ts":"2026-12-09T14:19:39.958Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-09","source":"system","status":"proposed","ts":"2026-12-09T15:19:39.927Z"}
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-09T16:19:39.899Z"}
+
+## stale_source 计数
+0
+
+## last-sample (calendar / scene)
+{"v":1,"ts":"2026-12-09T16:19:39.902Z","bucket":"2026-12-10T0","recorded":true,"reason":"recorded"}
+{"v":1,"ts":"2026-12-09T16:19:39.904Z","bucket":"2026-12-10T0","recorded":true,"reason":"recorded"}
+## 观测流行数
+207 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+
+## DEVICE-STATE
+-rw-rw---- 1 20020237 20020237 639 2026-12-10 00:33 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/workspace/DEVICE-STATE.md
+# 设备当前状态（HarmonyGo 写入；启动时与前台每 5 分钟按需刷新）
+
+- 时间：2026-12-10 00:33
+- 剪贴板：GitHub 仓库：https://github.com/Wasabi2575/dsh-workflow-canvas
+
+## App pid / 屏幕 / 监视器
+1276
+apple            18154   0.0  0.1 436133088  56880   ??  S    10:56PM   0:00.49 node scripts/hong-page-watch.mjs --minutes 120 --every 180
+
+## 部署前载荷闸
+    payload：共 91 个插件文件 · 与源码不同 4 · zip 里缺 0
+      异：dsh-ontology/test/sampler.test.mjs
+      异：dsh-ontology/test/observe.test.mjs
+      异：dsh-ontology/index.js
+      异：dsh-ontology/lib/observe.js
+[1;31m[x][0m 载荷是旧的，装上去会让设备退回旧运行时（今天 19:21 / 20:21 已各发生一次：tools(40) → tools(39)）。
+  正确姿势：bash scripts/hong-deploy-test.sh <serial>    # 重打 payload → 部署 → 自动还原
+  只想先查：bash scripts/deploy.sh --check-payload
+EXIT=0
+
+## 仓库 zip
+aa1686350b8423b8965ecdd845a74963580c59fa42f791181a1c3721077df02b  entry/src/main/resources/rawfile/dsh-payload.zip
