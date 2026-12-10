@@ -1,0 +1,6 @@
+scene rows 1654
+motion top: still=98.7%, walking=1.1%, unknown=0.1%
+foreground top: none=100.0%
+location invalid: 1654/1654
+same-second dup timestamps: 26
+keys sample: ts,device,battery,network,display,motion,time,app,location

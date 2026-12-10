@@ -1,0 +1,1 @@
+{"rows":1654,"foreground":1582,"foregroundPct":"95.6","stillPct":"98.7","locPlaceholder":1654}

@@ -160,7 +160,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    > stamp 缺失/解析不了 → `no_stamp`（fail closed，不猜日期）；源日期 ≠ 本地今天 → `stale_source`（跨日假 0 的判据）。
    > `index.js` 的 record 回调会转发 `srcTime`（原来只转 4 字段，会把 parser 刚解析出的源时刻丢掉）。
    > 离线：`observe` 27 / `sampler` 16 / 全包 163，红→绿证据 `.hong/evidence/src-time-20261209/`。
-   > **已部署（12-10 00:5x）**：真机新增行已带 `srcTime` 且 `ts ≠ srcTime`（01:32 首验 30m24s / 02:50 复核 26m24s；现 211 行，旧 209 行仍无此字段）——见 §8 与 `BASE-STATUS` §5。
+   > **已部署（12-10 00:5x）**：真机新增行已带 `srcTime` 且 `ts ≠ srcTime`（01:32 首验 30m24s / 02:50 复核 26m24s；**13:5x 复核：现 233 行，13 行带 `srcTime`、220 行无**）——见 §8 与 `BASE-STATUS` §5。
 4. **去重与冷却**：同 kind 同小时一条；无变化不写。
    **真机 ✅（2026-12-05 00:00 复核）**：设备 `ontology/behavior/events.jsonl` 15 行跨约 29 小时——
    `calendar_day_count` 13 条落在 13 个不同小时桶、`scene_state` 2 条落在 2 个不同小时桶，**同 kind 同小时重复 0**；

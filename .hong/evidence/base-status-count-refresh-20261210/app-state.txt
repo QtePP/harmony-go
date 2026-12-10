@@ -1,0 +1,6 @@
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+        app name [com.qtepp.harmonygo]
+        bundle name [com.qtepp.harmonygo]
+        state #FOREGROUND  start time [684782284]
+        app state #FOREGROUND
+15776

@@ -3568,3 +3568,37 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——同口径巡检 + `aa start` 还原前台（唯一干预，不 force-stop、不部署）；
   验了——停写 1884.904s / 根因=后台；还原后 Δ299.901s + 300.005s 两拍复活、231 行/`srcTime`12/`stale_source`0、投影+surface PASS×2、base 36/36；
   下次——**14:50 同口径巡检**（前沿：App 是否仍前台）；docs 计数刷新（02:50 的 211 行/2 条 → 实测 **231 行/12 条**）仍等 docs 槽；序列号卫生等专门一刀。
+
+## 2026-12-10 13:5x 本轮收口：状态页计数刷新（02:50 的 211 行/2 条 `srcTime` → 13:5x 实测 233 行/13 条）· 未部署
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 13:50）。12:50 槽 13:04 刚收口（`145f256`，同口径巡检已做），**本轮不重做巡检**；
+> 做 08:50/12:50 两次交接里唯一待办的非设备项：`docs/BASE-STATUS.md` 的状态数字仍停在 02:50 快照（211 行 / 2 条 `srcTime`），实测已是 233 行 / 13 条。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档真机 PASS、C 已收口、B 真瓶颈=真人输入）→ **不重做**，以本文件尾部交接为准。
+> 设备 `<serial>`（MLR-AL00 / API 26，未锁屏、App `#FOREGROUND` pid 15776、屏幕 DIM）。**本槽只读 hdc：无屏操作、无部署、无 force-stop、无翻页。**
+
+- 我碰：`docs/BASE-STATUS.md`（页头/§0/§1 行为行/受限视图行/A2UI 行/§3.4 两处/§5 srcTime 行）、`docs/BASE-SIGNALS.md`（§5.3 计数）、
+  `.hong/evidence/base-status-count-refresh-20261210/`、本节。
+- 不碰：源码/测试/`dsh-payload.zip`/签名/发布/支付、别人 ArkTS WIP、定时任务、历史证据文件（gate 冻结 sha256）。
+
+- **做了（一件）**：状态页计数刷新到 13:5x 实测 —— 观测流 **233 行**（`calendar_day_count` 122 桶 / `scene_state` 111 桶、重复 0）、
+  `srcTime` **13** 条（220 行无）、`stale_source` **0**、场景流 **1654 行**（still 98.7% / 前台 95.6% / location 1654 占位）、
+  两 `last-sample` 13:22 拍 `recorded:true`、App pid 58628→**15776**、投影复核 13:53 PASS（mtime 差 0s）。旧数全部替换，不留「02:50」当现状。
+  同一文件 3 处真机序列号按 `AGENTS.md` §8.5 改为描述性写法（`<serial>` / 「HOP-AL10 新手机」「旧平板 MLR-AL00」）；**没批量 sed 历史证据**。
+- **验了（可复跑，证据 `.hong/evidence/base-status-count-refresh-20261210/`：report.md + live-read-1353.txt + 三个原始 recv 文件）**：
+  ① `node scripts/hong-device-status.mjs` → `233 行 · calendar 122/122 · scene 111/111`、两 last-sample `bucket=2026-12-10T13 recorded:true`；
+  ② `hdc file recv` + node 统计 → 观测流 233 行/233 桶、`srcTime` 13、`stale_source` 0；场景流 1654 行、**末两拍 Δ299.994s**（5 分钟 interval 活着）；
+  ③ `node scripts/hong-view-check.mjs` → `PASS ×2`、`{memoryCount:2,name:陈景翀}`、mtime 差 0s；快照 `counts.facts=2 pinned=2 pending=0`（只打印计数）；
+  ④ `bash scripts/hong-base-check.sh` → **36/36**；`hdc shell aa dump -l` → `#FOREGROUND` / pid 15776。
+- **未验（诚实）**：① 卡面 OCR 没做（本槽不动屏；按 12-10 04:5x 仪器 PASS 口径交给卡片线/专门槽）；
+  ② 失败关闭/关权限反例、换真机 `<serial>`（USB Offline）仍等外部条件；③ 「后台时 30 分钟采样器是否也停」仍未判别（别为取证把设备长期留后台）。
+- **边界**：只读 hdc；没写设备用户数据（仅 `dumpLayout`/`aa dump` 探针）；`.hong/next.md` 只追加；逐文件 stage。
+- **入库**：一条 commit（2 个 docs 文件 + 证据目录 + 本节；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **14:50 槽**：同口径巡检（`hong-device-status` + 场景流末两拍 Δ≈300s + `hong-view-check`），异常再按 12-08 配方；
+  ② **文档线暂无待办**（§3.5 已收口、§0/§1 计数本槽已刷）；下次刷新按「数字落后 >1 天」触发，不必每槽刷；
+  ③ **仓库序列号卫生（剩余 68 个 tracked 文件）**：真值已在 `origin/main` 树（16 文件）与 **44 个未推送 commit** 里 →
+     **清历史 = 改写已推送历史/force push（红线），须陈景翀拍板**；前置是专门一刀（先核 `.dsh-gate` 3 条 file 义务，再定重开还是留例外），别在巡检槽里 sed；
+  ④ 外部条件不变：换真机、失败关闭反例、关权限反例 —— **都别硬凑**。
+- **收尾三行**：做了——`BASE-STATUS` §0/§1/§5 计数刷新到 13:5x 实测（含 3 处序列号改描述性写法）；
+  验了——233 行/233 桶、srcTime 13、stale_source 0、场景流 1654 行 Δ299.994s、投影 PASS×2、base 36/36、`#FOREGROUND` pid 15776；
+  下次——14:50 同口径巡检；序列号卫生剩余 68 文件须陈景翀拍板后才能清历史。

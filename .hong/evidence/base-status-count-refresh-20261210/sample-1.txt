@@ -1,0 +1,6 @@
+采样1 2026-12-10T13:53:12+0800
+设备：<serial>
+投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-dHFxpP/operator-view.json
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-dHFxpP/surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）

@@ -1,0 +1,41 @@
+采样时刻 2026-12-10T13:52:25+08:00 / 13:53:12 / 13:53:18（三采，见下）
+设备：在线 · 未锁屏 · App pid=15776 · 屏幕 DIM · App 状态 #FOREGROUND
+最近一轮 turn：0 分钟前（13:52 前后那拍）· 卡片注册 forms=2 · 最后 push：0 分钟前
+
+[node scripts/hong-device-status.mjs 13:52:25]
+观测流：233 行 · calendar_day_count 122 条/122 桶 · scene_state 111 条/111 桶
+last-sample（日历）：{"v":1,"ts":"2026-12-10T05:22:10.715Z","bucket":"2026-12-10T13","recorded":true,"reason":"recorded"}
+last-sample（场景）：{"v":1,"ts":"2026-12-10T05:22:10.717Z","bucket":"2026-12-10T13","recorded":true,"reason":"recorded"}
+
+[node scripts/hong-view-check.mjs 13:53:12]
+设备：<serial>
+投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS operator-view.json
+PASS surface.json（A2UI surface）
+mtime 两份产物同刻（差 0s）
+
+[快照计数（只打印计数，不搬事实值）13:55]
+counts {"facts":2,"entities":1,"pinned":2,"pending":0} version 4 updatedAt 2026-12-09T20:56:30.719Z
+
+[观测流逐行分析（hdc file recv ontology/behavior/events.jsonl → 233 行）]
+kind=calendar_day_count 122 行 / 122 小时桶；值分布 {"0":122}
+kind=scene_state 111 行 / 111 小时桶；值分布 {"still/on":110,"walking/on":1}
+同 kind 同小时重复 0（233 行 = 233 桶）
+srcTime 13 行（最早 12-09T17:29:24Z 差 30.4min；最近 2026-12-10T05:22:10.713Z 差 0.2min）
+无 srcTime 220 行
+stale_source 0
+首行 2026-12-03T10:04:10.704Z / 末行（calendar）2026-12-10T05:22:10.713Z
+
+[场景原始流（hdc file recv behavior/events.jsonl → 1654 行）]
+1654 行；motion still 98.7% / walking 1.1% / unknown 0.1%
+app.foreground=true 1582/1654 = 95.6%
+location lat=-999 占位 1654/1654
+同秒重复时间戳 26（历史遗留，12-04 起未新增）
+最后两拍 ts 2026-12-10T05:47:10.512Z → 2026-12-10T05:52:10.506Z = Δ299.994s ≈ 300s（5 分钟 interval 活着）
+同两行 app.durationMs 3300105 → 3600098（+299993ms），floating 前台连续
+
+[hdc shell aa dump -l / pidof]
+Mission com.qtepp.harmonygo:entry:EntryAbility state #FOREGROUND；app state #FOREGROUND；pid 15776
+
+[bash scripts/hong-base-check.sh]
+底座离线验收：全部通过（36 项）
