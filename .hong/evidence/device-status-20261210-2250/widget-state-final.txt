@@ -1,0 +1,9 @@
+== widget/state.json @ 22:57:59 ==
+{"status":"idle","summary":"过去 1 小时：一直待着，在家，可能睡了，Wi-Fi，电量 80%→充电，最长连续 95 分钟","updatedAt":1796914585411,"memoryCount":2,"summaryKind":"scene","summaryAt":1796914585411,"suggest":"设好明早闹钟就放下手机睡觉","suggestKind":"model","suggestAt":1796914288167}
+== card-metrics tail 2 ==
+{"ts":1796914288194,"event":"push","status":"idle","forms":2}
+{"ts":1796914585437,"event":"push","status":"idle","forms":2}
+
+== last-sample ==
+{"v":1,"ts":"2026-12-10T14:21:25.411Z","bucket":"2026-12-10T22","recorded":true,"reason":"recorded"}
+{"v":1,"ts":"2026-12-10T14:21:25.413Z","bucket":"2026-12-10T22","recorded":true,"reason":"recorded"}

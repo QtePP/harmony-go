@@ -1,0 +1,5 @@
+== interval sample F 22:57:43 ==
+1768
+{"ts":"2026-12-10T14:51:25.376Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":80,"charging":true,"temperature":250},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":22,"minute":51,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":5400205},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T14:56:25.382Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":80,"charging":true,"temperature":250},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":22,"minute":56,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":5700211},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+2026-12-10 22:56:25.401877412 +0800
