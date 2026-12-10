@@ -1,0 +1,35 @@
+=== date ===
+2026-12-11 02:53:05 CST
+=== aa dump -l (foreground lines) ===
+    Mission ID #156  mission name #[#com.huawei.hmos.settings:phone_settings:com.huawei.hmos.settings.MainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #11984
+        state #BACKGROUND  start time [484734446]
+        app state #BACKGROUND
+    Mission ID #185  mission name #[#com.atomicservice.5765880207855083101:entry_phone:MainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #1588
+        state #BACKGROUND  start time [57494547]
+        app state #BACKGROUND
+    Mission ID #755  mission name #[#ccchimneyyy.dsh.go:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #8546
+        state #BACKGROUND  start time [295281747]
+        app state #BACKGROUND
+    Mission ID #847  mission name #[#com.huawei.hmos.hinote:HiNotePc:HiNotePcMainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #11312
+        state #BACKGROUND  start time [463802394]
+        app state #BACKGROUND
+    Mission ID #617  mission name #[#com.huawei.hmos.maps.app:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #11643
+        state #BACKGROUND  start time [476068477]
+        app state #BACKGROUND
+    Mission ID #787  mission name #[#com.dafish.mnemo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #10762
+        state #BACKGROUND  start time [443785516]
+        app state #BACKGROUND
+    Mission ID #901  mission name #[#com.huawei.hmos.health:entry:MainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #14080
+        state #BACKGROUND  start time [584361693]
+        app state #BACKGROUND
+              state #REQUESTED start time [584361648]
+              state #REQUESTED start time [751177202]
+=== pidof ===
+15776

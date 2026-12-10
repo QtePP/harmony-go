@@ -1,0 +1,62 @@
+
+== 1. 关键文件语法（node --check） ==
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/index.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/view.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/observe.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/sampler.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/scene-observe.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/scene-backfill.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/a2ui.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-ontology/lib/surface.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-tool-system/index.js
+  [32m✓[0m host/profile-ohos/profiles/ohos/node_modules/@ohos/dsh-tool-system/lib/calendar.js
+  [32m✓[0m scripts/hong-view-check.mjs
+  [32m✓[0m scripts/hong-behavior-gaps.mjs
+
+== 2. ArkTS 静态检查（仓库总门的一部分） ==
+  [32m✓[0m scripts/test.sh arkts（arkts（97 个文件））
+
+== 3. 两个包的单测（ontology + tool-system） ==
+  [32m✓[0m ℹ tests 177 ℹ pass 177 ℹ fail 0 
+
+== 3b. 设备探测器自测（场景历史 / 卡面） ==
+  [32m✓[0m hong-card-check --selftest（找到/缺失/泄漏/垃圾输入 + 屏幕状态描述）
+  [32m✓[0m hong-device --selftest（多设备时优先选装了 App 的那台）
+  [32m✓[0m hong-surface-render --selftest（@path 绑定解析/缺失/悬空 child）
+  [32m✓[0m hong-view-check --selftest（部分写入判定：两份产物 mtime 差 ≤2s）
+  [32m✓[0m hong-page-watch --selftest（顶层窗口/离开判定/最近 turn）
+  [32m✓[0m hong-scene-stats --selftest（同秒重复/大间隔/字段覆盖断言）
+  [32m✓[0m hong-behavior-gaps --selftest（缺口识别/当前小时排除/同桶去重）
+
+== 3c. 设备快照（只报告，不计入通过项） ==
+  · 设备：<serial> · Fri Dec 11 02:53:24 CST 2026
+  · 锁屏：否（0） · App：在跑 pid=15776 · 屏幕：DIM
+  · 最近一轮 turn：2 分钟前
+  · 观测流：259 行 · calendar_day_count 135条/135桶 · scene_state 124条/124桶
+  · last-sample（日历）：{"v":1,"ts":"2026-12-10T18:21:25.543Z","bucket":"2026-12-11T2","recorded":true,"reason":"recorded"}
+  · last-sample（场景）：{"v":1,"ts":"2026-12-10T18:21:25.545Z","bucket":"2026-12-11T2","recorded":true,"reason":"recorded"}
+  · 卡片注册：["1253384991","105636407"] · 最后 push：2 分钟前
+
+== 4. 投影自检脚本：三码（PASS/FAIL/未验） ==
+  [32m✓[0m 合法投影 → PASS (0)
+  [32m✓[0m 含 facts 的投影 → FAIL (1)
+  [32m✓[0m 文件不存在 → 未验 (2)
+
+== 4b. A2UI 下发产物 surface.json 校验（2026-12-05 23:0x 加） ==
+  [32m✓[0m 合法 surface → PASS (0)
+  [32m✓[0m surface.dataModel 塞 counts → FAIL (1)
+
+== 5. 接线 grep（写了 ≠ 接上了） ==
+  [32m✓[0m 写入端：index.js 写投影
+  [32m✓[0m 读取端：卡片读投影
+  [32m✓[0m observe 动作已注册
+  [32m✓[0m 采样已接进 pre-step
+  [32m✓[0m 采样结果落 last-sample.json（静默可查）
+  [32m✓[0m 留迟补洞已接进采样（sceneBacklog）
+  [32m✓[0m 补洞结果落 last-backlog.json（静默可查）
+  [32m✓[0m A2UI 下发落 surface.json
+  [32m✓[0m 首个工具 calendar_today 已注册（名字不能带点）
+  [32m✓[0m 日历标题不上卡片（CardRedact）
+
+──────────────────────────────────────────
+[32m底座离线验收：全部通过（36 项）[0m
