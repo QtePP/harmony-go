@@ -1,0 +1,25 @@
+== 预登记 ①：30min turn 拍（1800s 节拍）==
+model 行总数 371
+  12-10 21:51:27 out=275 session=934b005f
+  12-10 22:21:27 out=192 session=2048b6fd
+  12-10 22:51:28 out=306 session=1f717040
+  12-10 23:21:27 out=193 session=4ed3893c
+  12-10 23:51:27 out=200 session=a8033696
+判据：23:21 分钟内有拍 → 23:51 分钟内有拍，且 22:51→23:21→23:51 各 ≈1800s
+实测：22:51 有 | 23:21 有 | 23:51 有
+间隔：22:51→23:21 = 1799.505s | 23:21→23:51 = 1800.035s
+判定 ①： PASS —— 1800s 节拍连续第三组，无重排
+
+== 预登记 ②：观测流 T23 pair ==
+总行 253 | kinds {"calendar_day_count":132,"scene_state":121}
+calendar 132 条 / 132 桶 | scene 121 条 / 121 桶
+srcTime 条数 23 | stale_source 行 0
+last calendar: {"v":1,"kind":"calendar_day_count","value":1,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-10T15:21:25.461Z","srcTime":"2026-12-10T14:56:00.000Z"}
+last scene:   {"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-10T15:21:25.385Z","source":"system","status":"proposed","ts":"2026-12-10T15:21:25.385Z"}
+判定 ②： PASS —— T23 pair 已落（+2 行 / srcTime 23）
+
+== 预登记 ③：130min 弹跳（本槽应无新窗）==
+背景过渡行总数 76 | 末条 2026-12-10T14:05:47.666Z
+末条本地: 2026/12/10 22:05:47
+按 130min 推下一窗 ≈ 2026-12-10T16:15:47.666Z （本地 00:15:47）
+判定 ③： PASS —— 本槽内无新弹跳行，符合「下一窗 00:15:47 在本槽之外」的预判

@@ -1,0 +1,1 @@
+{"status":"idle","summary":"过去 1 小时：一直待着，在家，可能睡了，Wi-Fi，电量 80%→充电，最长连续 150 分钟","updatedAt":1796917887717,"memoryCount":2,"summaryKind":"scene","summaryAt":1796917885411,"suggest":"先睡吧，明早再看剪贴板","suggestKind":"model","suggestAt":1796917887717}
