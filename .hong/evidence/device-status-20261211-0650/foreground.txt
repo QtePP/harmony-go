@@ -1,0 +1,11 @@
+=== date ===
+Fri Dec 11 06:56:44 CST 2026
+=== aa dump -l (foreground lines) ===
+        bundle name [com.qtepp.harmonygo]
+        ability type [PAGE]
+        state #FOREGROUND  start time [684782284]
+        app state #FOREGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+=== pidof ===
+15776
