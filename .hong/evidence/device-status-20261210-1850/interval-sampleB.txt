@@ -1,0 +1,13 @@
+== sample B 18:51:29 ==
+1715 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+{"ts":"2026-12-10T10:37:10.474Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":270},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":37,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":20700066},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T10:42:10.476Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":260},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":42,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":21000070},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T10:47:10.473Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":260},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":47,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":21300066},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+-rw-r--r-- 1 20020237 20020237 884341 2026-12-10 18:47 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+== obs tail ==
+243 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-10T10:22:10.569Z","srcTime":"2026-12-10T09:52:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-10T10:22:10.469Z","source":"system","status":"proposed","ts":"2026-12-10T10:22:10.469Z"}
+0
+== widget ==
+{"status":"idle","summary":"过去 1 小时：一直待着，在家，Wi-Fi，电量 82%→充电，最长连续 355 分钟","updatedAt":1796899630504,"memoryCount":2,"summaryKind":"scene","summaryAt":1796899630504,"suggest":"起身活动两分钟，顺便倒杯水","suggestKind":"model","suggestAt":1796898133803}

@@ -1,0 +1,15 @@
+== sample A 18:50:58 ==
+1715 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+{"ts":"2026-12-10T10:37:10.474Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":270},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":37,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":20700066},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T10:42:10.476Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":260},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":42,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":21000070},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T10:47:10.473Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":260},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":47,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":21300066},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+-rw-r--r-- 1 20020237 20020237 884341 2026-12-10 18:47 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+
+== scene ==
+
+== foreground ==
+        state #BACKGROUND  start time [484734446]
+        app state #BACKGROUND
+        state #BACKGROUND  start time [57494547]
+        app state #BACKGROUND
+        state #BACKGROUND  start time [295281747]

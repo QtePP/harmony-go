@@ -3602,3 +3602,24 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——`BASE-STATUS` §0/§1/§5 计数刷新到 13:5x 实测（含 3 处序列号改描述性写法）；
   验了——233 行/233 桶、srcTime 13、stale_source 0、场景流 1654 行 Δ299.994s、投影 PASS×2、base 36/36、`#FOREGROUND` pid 15776；
   下次——14:50 同口径巡检；序列号卫生剩余 68 文件须陈景翀拍板后才能清历史。
+
+## 2026-12-10 18:5x 本轮收口：设备巡检（只读）——13:5x 后 5 小时全绿，interval 两拍 Δ300.000s，无干预
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 18:50）。执行 13:5x 交接「下次 ①」：同口径巡检。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档真机 PASS、C 已收口、B 真瓶颈=真人输入），**不重做**；以本文件尾部为准。
+> 设备旧平板（MLR-AL00 / API 26，序列号按 `AGENTS.md` §8.5 不入库）。**本轮只读 hdc：未部署、未改代码、未 force-stop、未翻页、未写设备文件。**
+
+- **做了（一件）**：设备巡检（13:5x 之后 5 小时）——两次 `hong-device-status`、三采 interval（18:50:58 / 18:52:22 / 18:57:49）、`hong-view-check` ×2、`hong-base-check`；**全绿，无干预**。
+- **验了（可复跑，证据 `.hong/evidence/device-status-20261210-1850/`：report.md + status-1/2.txt + interval-sampleA/C/E.txt + obs-summary.txt + view-check*.txt + foreground.txt）**：
+  ① 在线未锁屏、App `#FOREGROUND` pid **15776**、屏幕 DIM；
+  ② 5 分钟 interval **两采新拍**：`18:47:10.473→18:52:10.474→18:57:10.474`，Δ**300.001s / 300.000s**，行数 1715→1716→1717、mtime 18:47→18:52→18:57；`durationMs` 每拍 **+300000±3ms**；
+  ③ 观测流 **243 行** = calendar 127/127 桶 + scene 116/116 桶（13:5x 233 → +10 = 5 小时桶 × 2 行）；两 last-sample `T18 recorded:true`；`srcTime` **18**（13:5x 13，+5 = 每小时 1 条）、`stale_source` **0**；
+  ④ 投影 `{memoryCount:2,name:陈景翀}` + A2UI surface **PASS×2**（mtime 差 0s）；`hong-base-check` **36/36**；卡片 `forms=2`、push 1 分钟前、`status:idle`。
+- **未验（诚实）**：① 卡面 OCR/7 条路径本轮没做（巡检槽不动屏）；② 失败关闭反例、关权限反例、换新手机（USB Offline）仍等外部条件；③ 「事实变化时投影会重写」未触发。
+- **边界**：只读 hdc；没部署/没改代码/没写 docs/没 force-stop/没翻页/没写设备文件；没动 `dsh-payload.zip`/签名/发布/支付；没碰别人 ArkTS WIP；没改定时任务；共享文件只追加。
+- **入库**：一条 commit（证据目录 + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **19:50 槽**：同口径巡检（`hong-device-status` + interval 两采 + `hong-view-check`），异常再按 12-08 配方 `aa start` 还原前台；
+  ② docs 计数刷新触发线仍是「数字落后 >1 天」；本轮不刷（13:5x 刚刷）；
+  ③ 序列号卫生（剩余 tracked 文件）须陈景翀拍板；外部条件（换新机/失败关闭/关权限反例）不变。
+- **收尾三行**：做了——13:5x 后 5 小时只读巡检（全绿，无干预）；验了——Δ300.001/300.000s、1715→1717 行、观测流 243 行 T18 recorded、srcTime 18、stale 0、投影/A2UI PASS×2、base 36/36、#FOREGROUND pid 15776；下次——19:50 同口径巡检。

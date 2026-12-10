@@ -1,0 +1,8 @@
+== sample C 18:52:22 ==
+1716 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+{"ts":"2026-12-10T10:47:10.473Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":260},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":47,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":21300066},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T10:52:10.474Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":82,"charging":true,"temperature":260},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":18,"minute":52,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":21600067},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+-rw-r--r-- 1 20020237 20020237 884859 2026-12-10 18:52 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+== obs ==
+243 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-10T10:22:10.469Z","source":"system","status":"proposed","ts":"2026-12-10T10:22:10.469Z"}

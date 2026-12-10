@@ -1,0 +1,5 @@
+243 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+18
+0
+    127 "kind":"calendar_day_count"
+    116 "kind":"scene_state"
