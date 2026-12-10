@@ -1,0 +1,7 @@
+== widget/state.json 20:57:20 ==
+{"status":"idle","summary":"过去 1 小时：一直待着，在家，Wi-Fi，电量 81%→充电，最长连续 485 分钟","updatedAt":1796907430547,"memoryCount":2,"summaryKind":"scene","summaryAt":1796907430547,"suggest":"起身走两分钟，顺势伸展肩颈","suggestKind":"model","suggestAt":1796907131952}
+== card-metrics tail ==
+tail: /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/card/card-metrics.jsonl: No such file or directory
+== widget/card-metrics tail 20:57:23 ==
+{"ts":1796907131986,"event":"push","status":"idle","forms":2}
+{"ts":1796907430568,"event":"push","status":"idle","forms":2}
