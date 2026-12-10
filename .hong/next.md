@@ -3497,3 +3497,41 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——§3.5 仪器回写 + 页头时间线（+08:50 只读巡检）；
   验了——门禁 7/7 PASS、两采 δ300.000s、durationMs +300003（4h 连续）、观测流 223 行、投影/`hong-view-check` 双 PASS、base 36/36、selftest 36；
   下次——12:50 同口径巡检；docs 线 §3.5 收口，状态页计数刷新留待 docs 槽。
+
+## 2026-12-10 12:1x 本轮认领：复验「卡片能点开」（当前构建；prompt 的 11-29 旧指令）
+
+> 本槽 = `schedule-d4bcbd4d`（鸿·自我构建 12:15）。prompt 仍写「让卡片能点开（WidgetCard.ets 里 onClick/postCardAction = 0 处）」——
+> 那是 11-29 旧指令：`capabilities.md` §3.1 已真机 PASS（整卡 `FormLink`，D-004 写明**不用** `postCardAction`）。**本轮不重做、不改成 postCardAction。**
+> 12:50 底座槽负责同口径巡检，本槽不重复；docs 计数刷新（需 docs 槽）与仓库序列号卫生（需专门一刀 + 核对门禁）不在本槽。
+> **一件**：在当前构建上复验点击闭环正反例（上次复验 2026-11-30 00:08；之后 `LaunchSource` 分类器 / `EntryAbility` / `QuickAskInbox` 都有改动）。
+- 占屏：12:2x–12:4x（`keyEvent Home` / 截图 / 点卡一次 / `aa start` 反例一次）；只读 hdc + `/data/local/tmp` 仪器文件；**不 deploy、不改代码、不 force-stop**。
+- 不碰：源码/测试/docs/定时任务/别人 ArkTS WIP/`dsh-payload.zip`/签名/发布/支付。
+
+## 2026-12-10 12:2x 本轮收口：卡片点击闭环在当前构建复验 PASS（负一屏卡 · 两次正例 + 两条反例）· 未部署
+
+> 本槽 = `schedule-d4bcbd4d`（鸿·自我构建 12:15）。执行「一件」：复验 prompt 里那件事（11-29 旧指令「让卡片能点开」）；
+> **不重做**（`capabilities.md` §3.1 已 PASS，D-004 明确用 `FormLink` 不用 `postCardAction`）。12:50 底座槽的巡检未抢跑。
+> 设备 `<serial>`（§8.5）、未锁屏、App `pid=15776`、屏幕 DIM；**没部署**（设备跑的是 12-10 00:5x 那个构建）。
+
+- **做了（一件）**：负一屏卡片点击闭环**在当前构建**复验（上次 2026-11-30 00:08；之后 `LaunchSource` 分类器 / `EntryAbility` / `QuickAskInbox` 都改过）。
+  正例 2 次（点卡 frame 中心 `511,1911`）+ 反例 2 条（`aa start`→`icon`；`aa start --ps quickAskText`→`quickask` 预填不发送）。
+- **验了（可复跑，证据 `.hong/evidence/card-click-recheck-20261210/`，含 README + 原始 hilog/台账 + 4 张截图）**：
+  ① 正例 12:19:11：hilog `Ability opened source=widget` / `QuickAskInbox delivered len=12` / `Ability onForeground`；
+     台账 `open source=widget` → +180ms `push running` → +6.0s `push idle`；屏幕出现 **12 字**用户气泡（与 `len=12` 对账）。
+  ② 正例 12:20:45：`source=widget` + `delivered len=13`；台账同形（+178ms running → +6.1s idle）；2 秒截图已见 **13 字**用户气泡 + 「正在执行…」。
+  ③ 反例 12:19:30：`aa start` → `Ability opened source=icon`、台账 `open source=icon`、**无** `QuickAskInbox` 行。
+  ④ 反例 12:20:12：`--ps quickAskText 测试预填` → `source=quickask` + `delivered len=4`，输入框预填「测试预填」**不发送**（截图）。
+- **发现（口径，不是回归）**：12-04 起 `QuickAskInbox` 契约改为 **`from=widget` 带 `autoSend=true`**（点卡=确认猜测→自动推理→卡面刷新；
+  陈景翀 12-04 05:34 原话见 `QuickAskInbox.ets:11-14`）。所以 11-30 证据的「只预填、不自动发」对 widget 路径已过期；
+  其它入口仍只预填。`capabilities.md` §3.1 已就地更正（带日期 + 证据指针）。
+- **未验（诚实）**：① 点的是**负一屏**卡片（frame `[251,1651][771,2171]`）；**桌面页那张卡仍未验**（§3.1 边界不变）；
+  ② 卡面刷新后新 `suggest` 与投影 `memoryCount` 同刻对账未做；③ 截图里两条更早的 `session/prompt timed out` / `prompt already in flight` 错误气泡是本轮之前的测试残留，未复核成因。
+- **边界**：没部署、没改源码/测试/docs、没 force-stop、没写设备用户数据（只 `/data/local/tmp` 仪器文件）、没动定时任务/`dsh-payload.zip`/签名/发布/支付、没碰别人 ArkTS WIP。
+  收尾 App 回 `#BACKGROUND`、屏幕 AWAKE→DIM；副作用：两次点击各触发一轮前台 turn → 观测流 229→231 行、12 点桶 `recorded:true`；输入框留了「测试预填」（测试残留，下次发送/重启即清）。
+- **入库**：一条 commit（`.hong/evidence/card-click-recheck-20261210/` + 本段；逐文件 stage，不用 `add -A`）。`capabilities.md` 的更正**未入库**——
+  该文件还带着 12-07 那笔未提交的「7 天窗口」更新（不是我的改动），不替别人打包，留给下一笔全量收口。
+- **下次**：① **12:50 底座槽**照 08:5x 交接做同口径巡检（本轮没抢）；② 状态页 §0/§1 计数刷新仍等 docs 槽（08:50 交接）；
+  ③ 仓库序列号卫生（69 个 tracked 文件 / 139 处，含 2 个门禁冻结证据）仍待**专门一刀**：先核 `.dsh-gate` 里 `live-evidence`/`evidence` 两条 file 义务，再决定重开还是留例外。
+- **收尾三行**：做了——负一屏卡片点击闭环复验（当前构建，未部署）；
+  验了——`hilog | grep -E 'Ability opened source=|QuickAskInbox'` → `source=widget` ×2 + `delivered len=12/13`、台账 `open source=widget` ×2、反例 `icon`（无预填行）/`quickask`（预填不发送）、证据 `.hong/evidence/card-click-recheck-20261210/README.md`；
+  下次——12:50 照旧巡检；docs 计数刷新等 docs 槽；序列号卫生等专门一刀。

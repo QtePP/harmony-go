@@ -1,0 +1,8 @@
+=== negative 2: Home then aa start --ps quickAskText ===
+No Error
+start ability successfully.
+12-10 12:20:12.215 15776 15776 I A00000/com.qtepp.harmonygo/testTag: [a92ab1287c25345 31d7c22 183efcf]Ability opened source=quickask
+12-10 12:20:12.223 15776 15776 I A00000/com.qtepp.harmonygo/QuickAskInbox: [a92ab1287c25345 31d7c22 183efcf]delivered to page, len=4
+=== ledger after quickask ===
+{"ts":1796876370806,"event":"open","source":"icon"}
+{"ts":1796876412215,"event":"open","source":"quickask"}

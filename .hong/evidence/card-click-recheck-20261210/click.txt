@@ -1,0 +1,15 @@
+hilog cleared at 12:19:10
+   click coordinate: (511, 1911)
+click interval time: 100ms
+If the command does not work as expected, check whether the specified coordinates exceed the screen boundary
+=== hilog after tap ===
+12-10 12:19:11.485 15776 15776 I A00000/com.qtepp.harmonygo/testTag: Ability opened source=widget
+12-10 12:19:11.495 15776 15776 I A00000/com.qtepp.harmonygo/QuickAskInbox: delivered to page, len=12
+12-10 12:19:11.501 15776 15776 I A00000/com.qtepp.harmonygo/testTag: Ability onForeground
+=== ledger after tap ===
+{"ts":1796876351484,"event":"open","source":"widget"}
+{"ts":1796876351664,"event":"push","status":"running","forms":2}
+{"ts":1796876357523,"event":"push","status":"idle","forms":2}
+=== app state after tap ===
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+        state #FOREGROUND  start time [684782284]

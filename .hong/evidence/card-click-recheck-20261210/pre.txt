@@ -1,0 +1,9 @@
+=== before: ledger tail ===
+{"ts":1796875584377,"event":"push","status":"idle","forms":2}
+{"ts":1796875884373,"event":"push","status":"idle","forms":2}
+{"ts":1796876184349,"event":"push","status":"idle","forms":2}
+=== before: app state ===
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #16202
+        app name [com.qtepp.harmonygo]
+        main name [EntryAbility]

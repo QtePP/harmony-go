@@ -1,0 +1,14 @@
+# 卡 frame 抽取（2026-12-10 12:19，`uitest dumpLayout -p /data/local/tmp/l.json`，完整 dump 未入库）
+# 复跑：hdc -t <serial> shell "uitest dumpLayout -p /data/local/tmp/l.json" && hdc -t <serial> file recv /data/local/tmp/l.json /tmp/l.json
+#       python3 -c 逐节点找 id 含 'CardsView_CardFrame_com.qtepp.harmonygo' 的 attributes.bounds
+根窗口 bundleName = （空字符串）  # 桌面/负一屏由 com.ohos.sceneboard 承载；04:5x 起「App 是否在前台」只看根窗口第一个 bundleName
+卡节点：
+  id     = CardsView_CardFrame_com.qtepp.harmonygo_9579f728-876a-4db2-9543-37d32c23db40
+  type   = Stack
+  bounds = [251,1651][771,2171]        # 中心 (511,1911)，本轮点击坐标
+同页其它 card frame（说明这是「卡片区」，旁证负一屏）：
+  CardsView_CardFrame_com.atomicservice.5765880207855083101_4181aeb4…  bounds=[828,1651][1348,2171]
+  CardsView_CardFrame_com.huawei.it.welink_98e61538…                   bounds=[251,2228][771,2560]
+  CardsView_CardFrame_com.huawei.hmos.calendar_0185291b…               bounds=[828,2228][1348,2560]
+卡内文字节点（dumpLayout 能读到本机 FormKit 文案，但 12-04 起仍以截图 OCR 为准）：
+  text='记住 2 件事' bounds=[281,2048][403,2076]

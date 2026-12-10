@@ -1,0 +1,8 @@
+=== hilog clear + tap ===
+   click coordinate: (511, 1911)
+12-10 12:20:45.585 15776 15776 I A00000/com.qtepp.harmonygo/testTag: Ability opened source=widget
+12-10 12:20:45.597 15776 15776 I A00000/com.qtepp.harmonygo/QuickAskInbox: delivered to page, len=13
+=== ledger tail ===
+{"ts":1796876445585,"event":"open","source":"widget"}
+{"ts":1796876445763,"event":"push","status":"running","forms":2}
+{"ts":1796876451659,"event":"push","status":"idle","forms":2}

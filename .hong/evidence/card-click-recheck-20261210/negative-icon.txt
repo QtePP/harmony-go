@@ -1,0 +1,7 @@
+=== negative 1: Home then aa start ===
+No Error
+start ability successfully.
+12-10 12:19:30.806 15776 15776 I A00000/com.qtepp.harmonygo/testTag: [a92ab12852b557c 1d3ec5a 3ca7693]Ability opened source=icon
+=== ledger after negative ===
+{"ts":1796876366504,"event":"push","status":"idle","forms":2}
+{"ts":1796876370806,"event":"open","source":"icon"}

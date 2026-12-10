@@ -1,0 +1,6 @@
+{"ts":1796876412215,"event":"open","source":"quickask"}
+{"ts":1796876445585,"event":"open","source":"widget"}
+{"ts":1796876445763,"event":"push","status":"running","forms":2}
+{"ts":1796876451659,"event":"push","status":"idle","forms":2}
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+        state #BACKGROUND  start time [684782284]
