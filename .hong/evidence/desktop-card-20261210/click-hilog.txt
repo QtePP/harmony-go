@@ -1,0 +1,8 @@
+12-10 21:19:51.197  3761  3761 I A01A01/com.ohos.sceneboard/NC: BannerNotificationEntryVm --> onForegroundAppEvent. com.qtepp.harmonygo
+12-10 21:19:51.268 15776 15776 I A00000/com.qtepp.harmonygo/testTag: Ability opened source=widget
+12-10 21:19:51.278  3761  3761 I A04204/com.ohos.sceneboard/WMSScb: SCBSSM --> updateNavigationBarProperty 0, caller: SCBSceneSession#onForeground
+12-10 21:19:51.282 15776 15776 I A00000/com.qtepp.harmonygo/QuickAskInbox: delivered to page, len=13
+12-10 21:19:51.291 15776 15776 I C01332/com.qtepp.harmonygo/UIAbility: [JUA2203]JsUIAbility call js, name: onForeground
+12-10 21:19:51.291 15776 15776 I A00000/com.qtepp.harmonygo/testTag: Ability onForeground
+12-10 21:19:51.294 15776 15776 I C01332/com.qtepp.harmonygo/UIAbility: [JUA2248]end, name: onForeground, time: 3
+12-10 21:19:51.383 15776 15776 I A00000/com.qtepp.harmonygo/testTag: 场景已采集（onForeground）：still → 过去 1 小时：一直待着，在家，Wi-Fi，电量 81%→充电，最长连续 505 分钟

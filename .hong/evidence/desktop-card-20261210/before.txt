@@ -1,0 +1,17 @@
+=== 0) 点击前 App 状态（应为 #BACKGROUND）===
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #16202
+        app name [com.qtepp.harmonygo]
+        main name [EntryAbility]
+        bundle name [com.qtepp.harmonygo]
+        ability type [PAGE]
+        state #BACKGROUND  start time [684782284]
+--- 台账前 3 行 ---
+{"ts":1796908030552,"event":"push","status":"idle","forms":2}
+{"ts":1796908330580,"event":"push","status":"idle","forms":2}
+{"ts":1796908630566,"event":"push","status":"idle","forms":2}
+--- 桌面卡节点（点击前）---
+[183,421][801,904] SwiperPage_FormItem_com.qtepp.harmonygo_105636407
+[261,421][722,834] FormItem_com.qtepp.harmonygo_105636407column
+[261,421][722,834] FormItem_com.qtepp.harmonygo_105636407
+=== 1) 清 hilog + 截图 + 点桌面卡中心 (490,630) ===

@@ -1,0 +1,6 @@
+{"ts":1796908030552,"event":"push","status":"idle","forms":2}
+{"ts":1796908330580,"event":"push","status":"idle","forms":2}
+{"ts":1796908630566,"event":"push","status":"idle","forms":2}
+{"ts":1796908791267,"event":"open","source":"widget"}
+{"ts":1796908791451,"event":"push","status":"running","forms":2}
+{"ts":1796908795887,"event":"push","status":"idle","forms":2}

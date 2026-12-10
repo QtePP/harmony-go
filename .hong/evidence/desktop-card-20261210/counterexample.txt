@@ -1,0 +1,9 @@
+=== 反例（同屏、卡外空白 800,1500）===
+        state #BACKGROUND  start time [484734446]
+{"ts":1796908805735,"event":"push","status":"idle","forms":2}
+--- 2.5s 后 hilog（应无 opened source= 行）---
+--- 台账末 2 行（应无新增 open 行）---
+{"ts":1796908795887,"event":"push","status":"idle","forms":2}
+{"ts":1796908805735,"event":"push","status":"idle","forms":2}
+--- App 状态（应仍 #BACKGROUND）---
+        state #BACKGROUND  start time [484734446]

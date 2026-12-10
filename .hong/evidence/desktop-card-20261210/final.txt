@@ -1,0 +1,13 @@
+=== 收尾：把 App 拉回前台（保 5 分钟 interval 不停）===
+start ability successfully.
+        state #BACKGROUND  start time [484734446]
+        app state #BACKGROUND
+        state #BACKGROUND  start time [57494547]
+--- 台账末 3 行（aa start 应落 icon）---
+{"ts":1796908795887,"event":"push","status":"idle","forms":2}
+{"ts":1796908805735,"event":"push","status":"idle","forms":2}
+{"ts":1796908885164,"event":"open","source":"icon"}
+--- interval 事件尾 2 行 ---
+{"ts":"2026-12-10T13:19:51.368Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":81,"charging":true,"temperature":270},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":21,"minute":19,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":80},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+{"ts":"2026-12-10T13:21:25.259Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"battery":{"level":81,"charging":true,"temperature":270},"network":{"online":true,"type":"wifi"},"display":{"isOn":true,"brightness":-1},"motion":{"state":"still","samples":20,"variance":0},"time":{"hour":21,"minute":21,"dayOfWeek":4,"timeZone":"Asia/Shanghai"},"app":{"foreground":true,"durationMs":85},"location":{"lat":-999,"lon":-999,"accuracy":-1}}
+["1253384991","105636407"]root window bundleName = com.qtepp.harmonygo | id= 

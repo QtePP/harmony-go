@@ -1,0 +1,4 @@
+# 收尾 forms.json（复跑: hdc -t <serial> shell cat /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget/forms.json）
+["1253384991","105636407"]
+# 收尾 state.json
+{"status":"idle","summary":"这次没再只用话劝你——写进日历了：今晚 21:20–21:25 起身走两分钟 + 伸展肩颈，到点会响。","updatedAt":1796908805714,"memoryCount":2,"summaryKind":"answer","summaryAt":1796908795880,"suggest":"起身走两分钟，伸展肩颈","suggestKind":"model","suggestAt":1796908805714}
