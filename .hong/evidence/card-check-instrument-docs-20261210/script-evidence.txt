@@ -1,0 +1,49 @@
+# 脚本证据（静态 grep + selftest）· 2026-12-10 08:52:05 CST
+## grep：Home 字面量（12-10 修复①）
+240:		// 2026-12-10：`keyEvent 3` 在本机不是 Home（真机受控实验见 .hong/evidence/keyevent-home-20261210/），
+242:		["nav Home 用字面量 keyEvent Home", navCommands({ actions: ["home"] })[0]?.join(" ") ?? "", "shell uitest uiInput keyEvent Home"],
+243:		["nav 不含无效的 keyEvent 3", navCommands({ actions: ["home"] }).some((argv) => argv.join(" ").includes("keyEvent 3")), false],
+291: * 2026-12-10 04:5x 修：Home 必须用**字面量** `keyEvent Home`，
+292: * `keyEvent 3` 在本机**不是 Home**，按了完全没有效果（只把屏 DIM→AWAKE）。
+294: *   App 在前台（`bundleName: com.qtepp.harmonygo`）→ `keyEvent 3` → 仍是 App；
+295: *   → `keyEvent Home` → `com.ohos.sceneboard`（桌面）；再 `aa start` 还原（pid 不变）。
+304:		if (action === "home") commands.push(["shell", "uitest uiInput keyEvent Home"]);
+
+## grep：前台探针（12-10 修复②）
+74:				const own = typeof node.bundleName === "string" ? node.bundleName : bundle;
+166:			bundleName: grab("bundleName"),
+177:	const window = (bundle, children) => ({ type: "root", bundleName: bundle, children });
+196:		"    bundleName [ com.qtepp.harmonygo ] ",
+202:		"    bundleName [ com.qtepp.harmonygo ] ",
+216:		["describe app boot", describeScreen('{"bundleName":"com.qtepp.harmonygo","text":"正在准备运行时"}'), "App 启动屏（还在解包/连桥）"],
+222:		["loose marker (no brackets)", analyzeLayout(JSON.stringify({ bundleName: "com.ohos.sceneboard", text: "你记得我什么？" })).found, true],
+223:		["loose marker (更新于)", analyzeLayout(JSON.stringify({ bundleName: "com.ohos.sceneboard", text: "更新于 06:01" })).found, true],
+227:		["describe desktop", describeScreen('{"bundleName":"com.ohos.sceneboard"}'), "桌面（含负一屏）"],
+247:		["布局根窗口是 App → 前台", isAppForegroundLayout('{"attributes":{"bundleName":"com.qtepp.harmonygo"},"children":[]}'), true],
+248:		["桌面卡片 frame id 含 harmonygo ≠ App 前台", isAppForegroundLayout('{"attributes":{"id":"CardsView_CardFrame_com.qtepp.harmonygo_9579f728","bundleName":"com.ohos.sceneboard"},"children":[]}'), false],
+294: *   App 在前台（`bundleName: com.qtepp.harmonygo`）→ `keyEvent 3` → 仍是 App；
+381:		cards = parseFormLocations(hdc(serial, ["shell", "hidumper -s FormMgr -a -r"])).filter((card) => card.bundleName === "com.qtepp.harmonygo");
+459:			// 只看**根窗口**的 bundleName：App 真在前台时，布局里第一个 bundleName 才是它。
+461:				+ "grep -o '\"bundleName\":\"[^\"]*\"' /data/local/tmp/hong-card-precheck.json | head -1"]).trim();
+462:			return isAppForegroundLayout(top);
+571: * 只看**根窗口**的 bundleName（布局里第一个 `"bundleName":"…"`）。
+574: * 但根 bundleName 是 `com.ohos.sceneboard`——按「布局里含 harmonygo」判，
+577: * @param {string} text 布局原文（或已抽出的第一个 bundleName 行）
+580:export function isAppForegroundLayout(text) {
+
+## grep：旧探针口径是否已从脚本消失（应为 0）
+0
+
+## git show eaf47ac --stat（修复 commit）
+eaf47ac fix(hong): 卡面验收仪器两处修复——keyEvent 3 非 Home / 前台探针把桌面误判；--force-stop 7 路径首次真机 PASS（selftest 36、base 36/36）
+ .hong/evidence/keyevent-home-20261210/README.md    | 71 ++++++++++++++++++++
+ .../card-check-after-fix-2.txt                     |  7 ++
+ .../card-check-after-fix-3.txt                     | 11 ++++
+ .../card-check-after-fix.txt                       |  7 ++
+ .../keyevent-home-20261210/hong-base-check.txt     | 62 +++++++++++++++++
+ .../keyevent-home-20261210/keyevent-test.sh        | 21 ++++++
+ .../keyevent-home-20261210/keyevent-test.txt       | 17 +++++
+
+## selftest
+✓ hong-card-check selftest：36 项断言通过（找到/缺失/泄漏/垃圾输入）
+selftest_exit=0

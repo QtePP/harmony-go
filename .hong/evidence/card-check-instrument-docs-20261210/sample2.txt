@@ -1,0 +1,15 @@
+=== 二采 2026-12-10 08:56:40 CST ===
+--- 设备时间 ---
+Thu Dec 10 08:56:41 CST 2026
+--- device-state stream ls/wc/tail-3 ---
+-rw-r--r-- 1 20020237 20020237 821738 2026-12-10 08:56 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+1594 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+{"ts":"2026-12-10T00:46:24.259Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b…
+{"ts":"2026-12-10T00:51:24.260Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b…
+{"ts":"2026-12-10T00:56:24.260Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b…
+--- ontology observations wc/tail-2 ---
+223 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-10T00:26:31.625Z","srcTime":"2026-12-10T00:26:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-10T00:26:24.257Z","source":"system","status":"proposed","ts":"2026-12-10T00:26:24.257Z"}
+--- 三采（判 interval 需两采以上：确认不是偶发）---
+{"ts":"2026-12-10T00:56:24.260Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b…

@@ -1,0 +1,8 @@
+设备：<serial> · Thu Dec 10 08:52:11 CST 2026
+锁屏：否（0） · App：在跑 pid=15776 · 屏幕：DIM
+最近一轮 turn：26 分钟前
+观测流：223 行 · calendar_day_count 117条/117桶 · scene_state 106条/106桶
+last-sample（日历）：{"v":1,"ts":"2026-12-10T00:26:31.629Z","bucket":"2026-12-10T8","recorded":true,"reason":"recorded"}
+last-sample（场景）：{"v":1,"ts":"2026-12-10T00:26:31.632Z","bucket":"2026-12-10T8","recorded":true,"reason":"recorded"}
+卡片注册：["1253384991","105636407"] · 最后 push：1 分钟前
+status_exit=0

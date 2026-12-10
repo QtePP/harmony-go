@@ -1,6 +1,6 @@
 # BASE-STATUS.md — 鸿·中台底座：现在有什么、证据、还缺什么
 
-> 2026-12-10T02:5x+08:00 · 状态页（不是新机制）· **交付入口见 [BASE-DELIVERY.md](BASE-DELIVERY.md)**（三段交付 + 三条命令 + 明确没做的）· 维护：鸿 · 中台底座线（定时槽 `schedule-4c9f4a3c`；本页 12-03 首建，12-09 三回：18:55 真机回写 / 20:55 信息量口径 / 21:55 `srcTime` 回写；12-10 02:5x `srcTime` 已部署回写）
+> 2026-12-10T08:5x+08:00 · 状态页（不是新机制）· **交付入口见 [BASE-DELIVERY.md](BASE-DELIVERY.md)**（三段交付 + 三条命令 + 明确没做的）· 维护：鸿 · 中台底座线（定时槽 `schedule-4c9f4a3c`；本页 12-03 首建，12-09 三回：18:55 真机回写 / 20:55 信息量口径 / 21:55 `srcTime` 回写；12-10 三回：02:5x `srcTime` 已部署回写 / 12-10 08:5x §3.5 卡面验收仪器回写）
 > **所有「有」都附可复跑的证据；离线绿 ≠ 真机验**——这一页把两者分开写，别把单测当验收。12-09 回写规则：每个 ✅ 都附真机取证文件或一条命令；没有证据的仍留 ❌/「未验」。
 > 一条命令复核离线状态：`bash scripts/hong-base-check.sh`（当前 **36 项** / 约 5s，12-09 21:52 复核全绿）。
 
@@ -121,7 +121,7 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
 
 影响：多设备时（新手机没装 App + 旧平板装着）会选到空机器——`hong-backup` 就这样「备份 0/5」过（2026-12-06 02:0x，已修）。
 
-## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
+## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正；12-10 仪器两处修复）
 
 - **`uitest dumpLayout` 看不到 FormKit 卡片里的文字**：18:0x 同一刻，截图 OCR 明确有
   「记住2件事 / 内容更新于 18:01 /「你记得我什么？」」，而 dumpLayout 的文本节点只有 13 个（全是桌面图标）。
@@ -142,6 +142,16 @@ node scripts/hong-card-check.mjs --no-nav      # PASS=0 / 有泄漏=1 / 未找�
   报了个**假 FAIL exit 1**。现在 `screenUsable()` 判定污染即「未验 exit 2」，不再判泄漏（selftest 29→31）。
   找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
   判定：**找到且非白名单 0 命中 = PASS；找不到 = 未验 exit 2**（注册表 forms=2 说明卡片还注册着）。
+- **仪器两处修复（2026-12-10 04:5x 真机；`--force-stop` 7 条路径首次 PASS）**：修的是**验收仪器**，不是卡片——
+  ① `Home` 必须用**字面量** `uitest uiInput keyEvent Home`：受控实验证明 `keyEvent 3` 在本机**不是 Home**
+  （App 前台按 3 仍停在 App、只把屏 DIM→AWAKE；按 Home 才回 `com.ohos.sceneboard`、再 `aa start` 还原且 pid 不变），
+  旧写法让 Home 路径等于**没按键**；② 「App 是否在前台」探针改成**只看根窗口第一个 bundleName**：
+  旧口径 `grep -c 'com.qtepp.harmonygo'` 会命中桌面卡片节点 id `CardsView_CardFrame_com.qtepp.harmonygo_<uuid>`，
+  卡片只要在可见页，桌面就被误判成「App 在前台」→ `report()` 一律 contaminated → 7 条路径即使找到卡片也永远
+  「未验 exit 2」（force-stop 之后还沿用了杀之前的值）。修后真机 `--force-stop` **exit 0 PASS**
+  （非白名单 0 命中；卡面「记住 2件事 / 内容更新于 04:54」），`--selftest` **36 项**（+5 回归：Home 字面量 /
+  无 `keyEvent 3` / swipe 计数 / 两条前台探针）；证据 `.hong/evidence/keyevent-home-20261210/`。
+  **未执行的分支**：7 条路径的翻页分支——卡片在首页，path「原地」即命中，Home/负一屏分支本轮没跑。
 - 采样样本的造法：重启 App → 常有一轮 advisory turn → pre-step 触发采样；
   `last-sample.reason` 与 `events.jsonl` 新增行必须一致（见 `docs/BASE-SIGNALS.md` §5.3）。
 

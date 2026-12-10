@@ -3462,3 +3462,38 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——设备巡检（两采判 interval、A1–A8 断言、无干预）；
   验了——Δ300s×3、durationMs +300000×3 连续 115 分钟、观测流 219 行=04:5x 的 215+4、last-sample `T6 recorded:true`、stale_source 0、投影/`hong-view-check` PASS、card push idle/forms=2；
   下次——08:50 同口径巡检；docs §3.5 回写是唯一文档待办（需 docs 槽）。
+
+## 2026-12-10 08:5x 本轮收口：`BASE-STATUS` §3.5 卡面仪器回写（12-10 keyEvent Home + 根窗口探针）· 门禁 `g20261210005230-38fs` PASS（7/7）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 08:50）。执行 06:50 交接「下次 ②」：§3.5 回写（需 docs 槽）；巡检是前置只读检查。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档 PASS、C 已收口、B 真瓶颈=真人输入）→ 不重做。
+> 设备在线（旧平板 `MLR-AL00`；序列号按 `AGENTS.md` §8.5 不入库，命令用 `<serial>`；pid 15776、未锁屏、屏幕 DIM）。**本轮只读 hdc：未部署、未改代码、未 force-stop、未翻页、未写设备文件。**
+
+- 我碰：`docs/BASE-STATUS.md`（§3.5 + 页头）、`.hong/evidence/card-check-instrument-docs-20261210/`、本节。
+- 不碰：源码/测试/`dsh-payload.zip`/签名/发布/支付、别人 ArkTS WIP、定时任务。
+
+- **做了（一件）**：`docs/BASE-STATUS.md` §3.5 回写 12-10 04:5x 卡面验收仪器两处修复 + 页头时间线。
+  ① `Home` 必须用字面量 `uitest uiInput keyEvent Home`（`keyEvent 3` 在本机不是 Home，旧写法 = 没按键）；
+  ② 前台探针只看根窗口第一个 bundleName（旧口径 `grep -c 'com.qtepp.harmonygo'` 会命中桌面卡片节点 id
+  `CardsView_CardFrame_com.qtepp.harmonygo_<uuid>`，卡片可见时桌面必被误判 → 7 路径永远「未验 exit 2」）；
+  修后真机 `--force-stop` **exit 0 PASS**、selftest 36 项；**未执行分支**（翻页）已写明。
+- **验了（可复跑，证据 `.hong/evidence/card-check-instrument-docs-20261210/`）**：
+  ① 门禁 **`g20261210005230-38fs` 7/7 PASS**（closed 08:53:15）= unit / refs / oss / base(36/36) / card-selftest(36) / docs-claim / evidence(04:5x PASS 原文)；
+  ② 巡检 A1–A6：设备在线未锁屏 pid 15776；**间隔两采 δ=300.000s**（尾 `00:51:24.260Z`→`00:56:24.260Z`，1593→1594 行，mtime 08:51→08:56）；`durationMs` +300003/+299998（连续 ~4h 未重启）；
+  ③ 观测流 **223 行**（calendar 117 + scene 106；02:50 的 211 → 08:50 的 223，+2 行/小时 × 6h = 12 对得上）、两 last-sample `T8 recorded:true`、`stale_source` 0；
+  ④ 投影 `{memoryCount:2,name:陈景翀}` + `hong-view-check` 双 PASS（mtime 差 0s）；card push idle/forms=2、最近 turn 26 分钟前。
+- **未验（诚实）**：① 7 条路径**翻页分支**仍未执行（卡片在首页，path「原地」即命中）；② `BASE-STATUS` §0/§1 行数口径仍是 **02:50 快照**
+  （211 行 / 2 条 `srcTime`）——08:50 实测 **223 行 / 4 条**（00:26 拍新增 2 条带 `srcTime`），状态页计数刷新未做（本轮只做 §3.5）；
+  ③ 失败关闭/关权限反例、换真机 `<serial>` 仍等外部条件。
+- **边界**：没部署、没改代码、没写设备文件（只读 hdc）、没 force-stop/翻页、没动 `dsh-payload.zip`/签名/发布/支付、
+  没碰别人 ArkTS WIP、没改定时任务；共享文件（本文件）只追加。
+- **入库**：一条 commit（`docs/BASE-STATUS.md` + 证据目录 + 本段；逐文件 stage，不用 `add -A`）。
+- **下次**：
+  ① **12:50 槽**：同口径巡检（`node scripts/hong-device-status.mjs` + 两采 `<dsh-home>/behavior/events.jsonl` 节拍 + `hong-view-check`），异常再按 12-08 配方 `aa force-stop + aa start`；
+  ② **docs 线 §3.5 已收口**；剩下唯一可选文档活 = 状态页 §0/§1 计数刷新（211 行/2 条 → 实测 223 行/4 条；需 docs 槽，改前先 `git log -1`）；
+  ③ 外部条件不变：换真机 `<serial>`（USB Offline）、失败关闭反例（App 调试开关）、关权限反例（人在设置里关）——**都别硬凑**。
+  ④ **仓库序列号卫生回退（需要一次专门 commit，本轮只报不改）**：`git grep -l <real-serial> -- .hong docs` 仍命中 **65 个 tracked 文件**（`docs/STATUS.md` 记过 `1e1cb53` 清零、当时复算=0；之后 `.hong/evidence/**` 又把真值写回，含本线前几槽的取证）。
+  本轮新证据/新 next 段已按 `AGENTS.md` §8.5 用 `<serial>`；历史证据不许 `sed` 批量改（会改掉 gate 冻结的 sha256 与取证原貌），要清零得单开一刀并核对受影响的门禁。
+- **收尾三行**：做了——§3.5 仪器回写 + 页头时间线（+08:50 只读巡检）；
+  验了——门禁 7/7 PASS、两采 δ300.000s、durationMs +300003（4h 连续）、观测流 223 行、投影/`hong-view-check` 双 PASS、base 36/36、selftest 36；
+  下次——12:50 同口径巡检；docs 线 §3.5 收口，状态页计数刷新留待 docs 槽。

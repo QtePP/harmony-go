@@ -1,0 +1,6 @@
+设备：<serial>
+投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-DTgx7e/operator-view.json
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-DTgx7e/surface.json（A2UI surface）
+mtime  两份产物同刻（差 0s）
+view_check_exit=0

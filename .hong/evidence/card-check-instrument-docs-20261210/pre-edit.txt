@@ -1,0 +1,34 @@
+# pre-edit state · 2026-12-10 08:52:03 CST
+## docs/BASE-STATUS.md §3.5 原文（编辑前，行 124-147）
+## 3.5 卡面验收的正确姿势（2026-12-04 18:3x 真机纠正）
+
+- **`uitest dumpLayout` 看不到 FormKit 卡片里的文字**：18:0x 同一刻，截图 OCR 明确有
+  「记住2件事 / 内容更新于 18:01 /「你记得我什么？」」，而 dumpLayout 的文本节点只有 13 个（全是桌面图标）。
+  所以「dumpLayout grep 非白名单字段」对卡片**不可靠**；卡面验收以 **截图 + OCR** 为准。
+- **OCR 标记必须容忍形变**（2026-12-04 19:0x 又踩一次）：OCR 会把 `记住 2 件事` 读成 `记住2件事`、把冒号读成全角
+  `内容更新于：19:00`；标记不宽容就会「明明读到了却判没找到」。现用 `/记住\s*\d+\s*件?事?/`、`/更新于\s*[：:]?…/`。
+- **验收不该改变用户设备状态**（2026-12-05 20:1x 改）：`--no-nav` 现在**只在 App 窗口真在前台时**才 force-stop；
+  App 不在前台就跳过；若我们杀过且它原本在跑，收尾自动 `aa start` 还回去（真机验过 pid 3920→4245）；
+  App 本来没跑时不会替你打开。
+- 命令：`node scripts/hong-card-check.mjs --no-nav` —— **什么都不动**：不 force-stop、不按 Home、不翻页，只截当前屏
+  （2026-12-06 21:0x 修正：之前 `--no-nav` 也会先 force-stop + Home，**把用户停着的那一屏翻走**，于是永远「找不到」；
+  同刻另一条线的 `real-device-verify` PASS 反证了卡片一直在渲染）。
+  真机 **两次连续 PASS**（证据 `.hong/evidence/device-20261206-card-pass-{21,22}.txt`）：
+  21:0x → 「记住2件事 / 内容更新于 20:32 / 过去1小时：一直待着，」；22:0x（DIM）→「记住2件事 /「你记得我什么？」/ 内容更新于 21:31」；
+  两次都 **PASS 非白名单 0 命中**（exit 0）。**内容更新于时间在走**（20:32 → 21:31），说明卡片在实时更新、不是静态残留。
+  App 窗口在前台时脚本会提示「OCR 可能混入 App 内容」——**并且直接判「未验」（2026-12-07 20:0x 修）**：
+  之前 OCR 兜底分支没传 `appForeground`，把 App 聊天内容（「你记得我什么？hi」里的 花生/过敏）当成卡面泄漏，
+  报了个**假 FAIL exit 1**。现在 `screenUsable()` 判定污染即「未验 exit 2」，不再判泄漏（selftest 29→31）。
+  找不到再用 `node scripts/hong-card-check.mjs --force-stop`（7 条路径 + 每条失败后 OCR 重试）。
+  判定：**找到且非白名单 0 命中 = PASS；找不到 = 未验 exit 2**（注册表 forms=2 说明卡片还注册着）。
+- 采样样本的造法：重启 App → 常有一轮 advisory turn → pre-step 触发采样；
+  `last-sample.reason` 与 `events.jsonl` 新增行必须一致（见 `docs/BASE-SIGNALS.md` §5.3）。
+
+
+## git log -3 -- scripts/hong-card-check.mjs docs/BASE-STATUS.md
+eaf47ac fix(hong): 卡面验收仪器两处修复——keyEvent 3 非 Home / 前台探针把桌面误判；--force-stop 7 路径首次真机 PASS（selftest 36、base 36/36）
+be7afd0 docs(base): srcTime「已部署」回写——真机新行 srcTime≠ts（211 行 / 2 条，30m24s & 26m24s）；门禁 g20261209185249-d13k 7/7
+64830e8 docs(base): srcTime 契约 docs 回写——SIGNALS §3/§5/§6/§8 + STATUS §0/§1/§5（21:5x 真机 201 行）；门禁 g20261209135403-4j4t PASS（7/7）
+
+## HEAD
+1e67a5a chore(base): 06:50 设备巡检——04:5x 双 force-stop 后 interval/采样器/turn 全活（Δ300s×3 / 219 行 = 215+4 / 投影 view-check PASS）；无干预
