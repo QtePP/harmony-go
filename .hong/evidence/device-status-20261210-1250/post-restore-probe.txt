@@ -1,0 +1,11 @@
+## post-restore probe 2026-12-10T12:52:50+0800
+--- mission state (qtepp) ---
+--- FOREGROUND count ---
+2
+--- root window ---
+"bundleName":"com.qtepp.harmonygo"
+--- srcTime / stale_source counts ---
+12
+0
+--- last-sample ---
+{"v":1,"ts":"2026-12-10T04:19:12.644Z","bucket":"2026-12-10T12","recorded":true,"reason":"recorded"}

@@ -1,0 +1,14 @@
+== watch sample 1 2026-12-10T12:58:05+0800 ==
+Thu Dec 10 12:58:05 CST 2026
+-rw-r--r-- 1 20020237 20020237 846565 2026-12-10 12:57 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+2026-12-10T04:20:12.327Z
+2026-12-10T04:20:45.681Z
+2026-12-10T04:52:10.585Z
+2026-12-10T04:57:10.486Z
+== watch sample 2 2026-12-10T13:03:35+0800 ==
+Thu Dec 10 13:03:35 CST 2026
+-rw-r--r-- 1 20020237 20020237 847080 2026-12-10 13:02 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+2026-12-10T04:20:45.681Z
+2026-12-10T04:52:10.585Z
+2026-12-10T04:57:10.486Z
+2026-12-10T05:02:10.491Z

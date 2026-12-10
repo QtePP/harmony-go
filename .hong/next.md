@@ -3535,3 +3535,36 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——负一屏卡片点击闭环复验（当前构建，未部署）；
   验了——`hilog | grep -E 'Ability opened source=|QuickAskInbox'` → `source=widget` ×2 + `delivered len=12/13`、台账 `open source=widget` ×2、反例 `icon`（无预填行）/`quickask`（预填不发送）、证据 `.hong/evidence/card-click-recheck-20261210/README.md`；
   下次——12:50 照旧巡检；docs 计数刷新等 docs 槽；序列号卫生等专门一刀。
+
+## 2026-12-10 12:5x 本轮收口：巡检抓到 5 分钟 interval 因 12:15 槽收尾回后台停写 31 分 25 秒；`aa start` 还原后 Δ299.901/300.005s 两拍复活（未 force-stop）· 投影/A2UI/base 36 全 PASS
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 12:50）。执行 08:50 交接「下次 ①」：同口径巡检。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档真机 PASS、C 已收口、B 真瓶颈=真人输入）→ **不重做**，以本文件尾部交接为准。
+> 设备 `<serial>`（MLR-AL00 / API 26，未锁屏、屏幕 DIM）。**本槽只读 hdc + 一次 `aa start` 还原前台；不 force-stop、不部署、不改代码/文档/设备数据。**
+
+- 我碰：`.hong/evidence/device-status-20261210-1250/`、本节。
+- 不碰：部署/源码/测试/`docs/`（发布目录）/定时任务/别人 ArkTS WIP/`dsh-payload.zip`/签名/发布/支付。
+
+- **做了（一件）**：同口径巡检 + 对唯一异常做最小干预。
+  ① 12:51:19 巡检：App **`#BACKGROUND`**（根窗口 `com.ohos.sceneboard`、`#FOREGROUND`=0、pid=15776），
+     `behavior/events.jsonl` 最后一行 **12:20:45.681**（5 分钟节拍已停 30+ 分钟）；
+  ② 12:52:08 `hdc shell "aa start -a EntryAbility -b com.qtepp.harmonygo"` → 8 秒后根窗口回 `com.qtepp.harmonygo`、
+     **pid 15776 不变**（不是重启）、events 立即写 **12:52:10.585**（前台触发拍）；
+  ③ 两采验节拍（12:58:05 / 13:03:35）：`12:57:10.486 → 13:02:10.491` → **Δ299.901s / 300.005s**（停前最后一规则拍 Δ299.997s）。
+- **验了（可复跑，证据 `.hong/evidence/device-status-20261210-1250/report.md` + 10 个原始输出）**：
+  ① **停写 31 分 25 秒**（12:20:45.681→12:52:10.585 = 1884.904s），根因 = **页面级 5 分钟定时器前台专属**：
+     同一时刻 pid 未变、屏幕**前后都是 DIM**（DIM 不是停止条件，后台才是）——12:15 自我构建槽收口自述「收尾 App 回 `#BACKGROUND`」与该时刻吻合；
+  ② 连带恢复：最近 turn 30 分→**11 分**、最后 push 30 分→**11 分**（12:52 那轮）；
+  ③ 观测流 **231 行**（calendar 121 条/121 桶 + scene 110 条/110 桶）、last-sample `T12 recorded:true`、`srcTime` **12** / `stale_source` **0**；
+  ④ 投影 `{memoryCount:2,name:陈景翀}` + `hong-view-check` **PASS ×2**（投影/A2UI surface mtime 差 0s）；
+     snapshot `counts.facts=2/pinned=2/pending=0`（只打印计数，不搬事实值）；
+  ⑤ `bash scripts/hong-base-check.sh` → **36/36**。
+- **未验（诚实）**：① hour 13 观测行按 :26 落拍（实测 02:26:31 / 03:26:31），13:26 才到点，本槽 13:04 收口**未到点不判 FAIL**；
+  ② 「后台时 node 侧 30 分钟采样器是否也停」**未做判别**（一发现就还原了前台，没有跨 :26 的对照窗；要做得单独立项，别把设备长留后台）；
+  ③ 卡面 OCR / 7 条路径未做（巡检槽不动屏；唯一屏操作是还原前台）；失败关闭/关权限反例、换真机 `<serial>`（USB Offline）仍等外部条件。
+- **跨槽建议**：做屏操作/点卡的槽**收尾请 `aa start` 还原 App 前台**——12:15 自我构建槽（`a572d4a`）收尾回 `#BACKGROUND` 导致 interval 静默停 31 分钟；
+  否则下一个底座槽得先花一轮（pid + 根窗口 + 屏幕态三件）判别「真进程死」还是「只是后台」，还可能误 force-stop 重启一次。
+- **入库**：一条 commit（证据目录 + 本节；逐文件 stage，不用 `add -A`；证据内序列号按 AGENTS.md §8.5 替换为 `<serial>`，新证据不新增泄漏）。
+- **收尾三行**：做了——同口径巡检 + `aa start` 还原前台（唯一干预，不 force-stop、不部署）；
+  验了——停写 1884.904s / 根因=后台；还原后 Δ299.901s + 300.005s 两拍复活、231 行/`srcTime`12/`stale_source`0、投影+surface PASS×2、base 36/36；
+  下次——**14:50 同口径巡检**（前沿：App 是否仍前台）；docs 计数刷新（02:50 的 211 行/2 条 → 实测 **231 行/12 条**）仍等 docs 槽；序列号卫生等专门一刀。

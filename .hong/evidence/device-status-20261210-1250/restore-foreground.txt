@@ -1,0 +1,11 @@
+## restore 2026-12-10T12:52:08+0800
+--- before: root window ---
+"bundleName":"com.ohos.sceneboard"
+--- aa start ---
+start ability successfully.
+--- after 8s: root window / pid ---
+"bundleName":"com.qtepp.harmonygo"
+15776
+--- after 8s: behavior tail ---
+{"ts":"2026-12-10T04:20:45.681Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b
+{"ts":"2026-12-10T04:52:10.585Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkApi":26,"screenW":1600,"screenH":2560},"b
