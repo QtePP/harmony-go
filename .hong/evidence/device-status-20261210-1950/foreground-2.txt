@@ -1,0 +1,6 @@
+== foreground probe 19:57:28 ==
+        bundle name [com.qtepp.harmonygo]
+        ability type [PAGE]
+        state #FOREGROUND  start time [684782284]
+== pid ==
+15776

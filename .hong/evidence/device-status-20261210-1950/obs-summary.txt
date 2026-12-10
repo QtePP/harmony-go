@@ -1,0 +1,9 @@
+== obs $ (date +%H:%M:%S) ==
+245 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/ontology/behavior/events.jsonl
+19
+0
+128
+117
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-10","source":"system","status":"proposed","ts":"2026-12-10T11:22:10.582Z","srcTime":"2026-12-10T11:22:00.000Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-10T11:22:10.479Z","source":"system","status":"proposed","ts":"2026-12-10T11:22:10.479Z"}
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-10T11:22:10.479Z","source":"system","status":"proposed","ts":"2026-12-10T11:22:10.479Z"}

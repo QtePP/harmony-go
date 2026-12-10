@@ -1,0 +1,6 @@
+{"v":2,"k":"e","t":1796903530679,"s":"5b4010e3-873a-4702-9f21-8b838d9fee12","seq":13,"turn":1,"step":1,"kind":"inject","label":"ontology","d":61}
+{"v":2,"k":"e","t":1796903530680,"s":"5b4010e3-873a-4702-9f21-8b838d9fee12","seq":14,"turn":1,"step":1,"kind":"inject","label":"time-context","d":74}
+{"v":1,"t":1796903532531,"s":"5b4010e3-873a-4702-9f21-8b838d9fee12","turn":1,"step":1,"seq":19,"p":"deepseek-official","m":"deepseek-flash","ctx":12515,"win":1048576,"sys":913,"tools":9277,"msg":1422,"inp":2147,"out":220,"cr":10368,"cw":0,"rs":0,"u":38,"au":159,"tr":0,"ij":1225,"thr":727040,"rsv":256000}
+{"v":2,"k":"s","t":1796903532547,"s":"5b4010e3-873a-4702-9f21-8b838d9fee12","turn":1,"step":1,"ms":1877,"tool":0,"n":0}
+---
+{"status":"idle","summary":"过去 1 小时：一直待着，在家，Wi-Fi，电量 81%→充电，最长连续 425 分钟","updatedAt":1796903830522,"memoryCount":2,"summaryKind":"scene","summaryAt":1796903830522,"suggest":"趁手机正在充电，去喝杯水，动一动","suggestKind":"model","suggestAt":1796903532571}

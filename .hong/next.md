@@ -3623,3 +3623,28 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
   ② docs 计数刷新触发线仍是「数字落后 >1 天」；本轮不刷（13:5x 刚刷）；
   ③ 序列号卫生（剩余 tracked 文件）须陈景翀拍板；外部条件（换新机/失败关闭/关权限反例）不变。
 - **收尾三行**：做了——13:5x 后 5 小时只读巡检（全绿，无干预）；验了——Δ300.001/300.000s、1715→1717 行、观测流 243 行 T18 recorded、srcTime 18、stale 0、投影/A2UI PASS×2、base 36/36、#FOREGROUND pid 15776；下次——19:50 同口径巡检。
+
+## 2026-12-10 19:5x 本轮收口：设备巡检（只读）——18:5x 后 1 小时全绿；interval 两拍 Δ300.005/300.000s；新识别「130min 周期背景弹跳」行（口径，非异常）
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 19:50）。执行 18:5x 交接「下次 ①」：同口径巡检。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档真机 PASS、C 已收口、B 真瓶颈=真人输入），**不重做**；以本文件尾部交接为准。
+> 设备旧平板（MLR-AL00 / API 26，序列号按 `AGENTS.md` §8.5 不入库）。**本轮只读 hdc：未部署、未改代码、未 force-stop、未翻页、未写设备文件。**
+
+- **做了（一件）**：设备巡检（18:5x 之后 1 小时）——两次 `hong-device-status`、三采 interval（19:51:04 / 19:57:28 + 一次 19:55:47 背景行）、30 分钟 turn 节拍核对（context-ledger model 行）、`hong-view-check` ×2、`hong-base-check`；**全绿，无干预**。
+- **验了（可复跑，证据 `.hong/evidence/device-status-20261210-1950/`：report.md + status-1/2.txt + interval-sampleB/E.txt + turn-timeline.txt + bg-transition-analysis.txt + behavior-events.jsonl + context-ledger.jsonl + obs-summary.txt + view-check.txt + base-check.txt + foreground*.txt）**：
+  ① 在线未锁屏、App `#FOREGROUND` pid **15776**（与 12:50/18:50 槽同 pid，未重启）、屏幕 DIM；
+  ② 5 分钟 interval **两采新拍**：`19:47:10.488→19:52:10.493→19:57:10.493`，Δ**300.005s / 300.000s**，行数 1727→1730；`durationMs` `24900077→25200087→25500087`（+300010/+300000）；
+  ③ 观测流 **245 行** = calendar 128/128 + scene 117/117（18:5x 243 → +2 = T19 桶 1 对）；两 last-sample `T19 recorded:true`；`srcTime` **19**（18:5x 18，+1）、`stale_source` **0**；
+  ④ 30 分钟 turn 节拍连续 6 拍 **1800s±1s**（尾拍 19:52:12，每次新 session id；15:22→19:52）；
+  ⑤ 投影 `{memoryCount:2,name:陈景翀}` + A2UI surface **PASS×2**（mtime 差 0s）；`hong-base-check` **36/36**；卡片 `forms=2`、push 0 分钟前、`status:idle`。
+- **本轮新发现（口径，不是异常，不扩范围）**：
+  ① `behavior/events.jsonl` 有 `app.foreground:false,durationMs:-1` 行 = **转后台瞬间的 transition 行**，全文件 75 条（首条 12-03T20:02），相邻间隔直方图 **130min 出现 61/74 次** → **≈2h10m 周期前后台弹跳**，每次 37–83s 后回前台（nextFg:true），**不影响 5 分钟 interval**（19:55:47 背景行后 19:57:10 准点）。**根因未查，建议另开一槽，本轮不追。**
+  ② **interval 行数增量 ≠ 拍数**：`wc -l` 差 = 拍数 + 0/1 条背景行。**以后巡检一律用「尾 2 行 ts 差」当判据，行数只当辅证。**
+- **未验（诚实）**：① 卡面 OCR / 7 条路径本轮没做（巡检槽不动屏）；② 失败关闭反例、关权限反例、换真机 `<serial-new>`（USB Offline）仍等外部条件；③ 「后台时 30 分钟 turn 节拍是否也停」本轮**仍未判别**（全程前台，无对照窗）；④ 130min 背景弹跳根因未查。
+- **边界**：只读 hdc（含 `file recv` 只读取证）；没部署/没改代码/没写 docs/没 force-stop/没翻页/没写设备文件；没动 `dsh-payload.zip`/签名/发布/支付；没碰别人 ArkTS WIP（工作区 16 个已改文件不是我的）；没改定时任务；共享文件只追加。
+- **入库**：一条 commit（证据目录 + 本段；逐文件 stage，不用 `add -A`；新证据真机序列号已替换为 `<serial>`）。
+- **下次**：
+  ① **20:50 槽**（rrule `BYHOUR=…18,19,20,21,22,23;BYMINUTE=50`）：同口径巡检（`hong-device-status` + interval **尾 2 行 ts 差** + turn 节拍 + `hong-view-check`），异常再按 12-08 配方 `aa start` 还原前台；顺带核 130min 弹跳是否再现（下次预计 22:05:47±）；
+  ② docs 计数刷新触发线仍是「数字落后 >1 天」（今日 13:5x 刚刷，不刷）；
+  ③ 序列号卫生（剩余 tracked 文件）须陈景翀拍板；外部条件（换新机/失败关闭/关权限反例）不变。
+- **收尾三行**：做了——18:5x 后 1 小时只读巡检（全绿，无干预）；验了——Δ300.005/300.000s、1727→1730 行、turn 6 拍 1800s±1s、观测流 245 行 T19 recorded、srcTime 19、stale 0、投影/A2UI PASS×2、base 36/36、#FOREGROUND pid 15776；下次——20:50 同口径巡检（判据改成尾 2 行 ts 差）。
