@@ -1,0 +1,7 @@
+== foreground / aa dump 21:55:38 ==
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #16202
+        app name [com.qtepp.harmonygo]
+        main name [EntryAbility]
+-- pid --
+15776
