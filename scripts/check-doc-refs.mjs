@@ -36,9 +36,10 @@ const FOREIGN_DOC_PATHS = new Set([
   'docs/CODE-STYLE.md', // named as absent: "无独立 docs/CODE-STYLE.md"
 ])
 
-const tracked = execFileSync('git', ['ls-files', '*.md'], { cwd: ROOT, encoding: 'utf8' })
-  .split('\n')
-  .map((line) => line.trim())
+// `-z` + NUL 分隔：git 会把非 ASCII 文件名加引号转义，按行读会拿到
+// `"artifacts/....md"` 这种带引号的伪路径，readFileSync 直接 ENOENT。
+const tracked = execFileSync('git', ['ls-files', '-z', '*.md'], { cwd: ROOT, encoding: 'utf8' })
+  .split('\0')
   .filter(Boolean)
 
 /** @returns {Map<string, string>} id -> declaring file:line */
