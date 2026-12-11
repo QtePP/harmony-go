@@ -27,6 +27,10 @@
     {
       "name": "calendar_perm_reason",
       "value": "需要读写系统日历，才能把你说的日程写进手机日历并在到点时提醒"
+    },
+    {
+      "name": "location_perm_reason",
+      "value": "用于生成「在家/在外」等场景描述，只保留到区级精度"
     }
   ]
 }

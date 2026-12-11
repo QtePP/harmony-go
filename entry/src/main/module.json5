@@ -39,6 +39,19 @@
         }
       },
       {
+        "name": "ohos.permission.APPROXIMATELY_LOCATION",
+        "reason": "$string:location_perm_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.ACCELEROMETER",
+      },
+      {
         "name": "ohos.permission.READ_CALENDAR",
         "reason": "$string:calendar_perm_reason",
         "usedScene": {
@@ -120,6 +133,14 @@
       }
     ],
     "extensionAbilities": [
+      {
+        // 2026-12-04 12:0x：**后台周期性采集**（workScheduler 的 WorkSchedulerExtensionAbility）。
+        // 起因：前台 5 分钟一条，但应用进后台采集就停 → 手机息屏时数据有洞（实测 02:59 后 1 小时无数据）。
+        "name": "SceneWorkAbility",
+        "srcEntry": "./ets/workscheduler/SceneWorkAbility.ets",
+        "type": "workScheduler",
+        "exported": false,
+      },
       {
         "name": "EntryBackupAbility",
         "srcEntry": "./ets/entrybackupability/EntryBackupAbility.ets",
