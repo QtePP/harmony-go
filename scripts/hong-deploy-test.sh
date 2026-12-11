@@ -10,7 +10,7 @@
 # 于是仓库里的发布产物在脚本结束后与部署前**逐字节一致**；设备上装的是新 payload（这是要验的东西）。
 #
 # 用法：
-#   bash scripts/hong-deploy-test.sh 6MFGK26527000022
+#   bash scripts/hong-deploy-test.sh <serial>
 #   SKIP_RESTORE=1 bash scripts/hong-deploy-test.sh <serial>   # 调试用：保留新 zip（会违反原约束，慎用）
 #
 # 边界：不碰签名材料（deploy.sh 自己注入并还原 build-profile.json5）；不联网发布；只写 gitignored 构建产物。

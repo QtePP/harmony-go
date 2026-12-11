@@ -2,8 +2,8 @@
  * 选设备：多台设备同时连上时，**选装了 HarmonyGo 的那台**，不是「第一台」。
  *
  * 为什么有它（2026-12-05 18:00 现场）：`hdc list targets` 同时列出
- *   - `6HT0125B29000226`（HOP-AL10，新手机，**没装** HarmonyGo）
- *   - `6MFGK26527000022`（旧平板，装着 HarmonyGo、有 dsh-home 数据）
+ *   - `<serial-new>`（HOP-AL10，新手机，**没装** HarmonyGo）
+ *   - `<serial>`（旧平板，装着 HarmonyGo、有 dsh-home 数据）
  * 而各脚本原来都取「第一台」→ `hong-device-status` 报「无 forms.json / 观测流 0 行 / App 未在跑」，
  * 看上去像「底座数据全丢了」，其实是看错了机器（v14：错的是读数的那台设备）。
  *

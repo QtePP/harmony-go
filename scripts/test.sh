@@ -15,6 +15,7 @@
 #   bash scripts/test.sh arkts        # ArkTS static check
 #   bash scripts/test.sh local        # LocalUnit tests (host-side, hvigor)
 #   bash scripts/test.sh device       # 端到端验收闸（装得上/跑得通/能感知；无设备 exit 3）
+#   bash scripts/test.sh card         # 卡片端到端闸（采集→聚合→快照→推送→投影→隐私→卡面→回流；无设备 exit 2）
 #   bash scripts/test.sh ohosTest     # on-device Hypium tests (ohosTest)
 #   bash scripts/test.sh ui "计划"    # AI visual verification (devecocli verify)
 #
@@ -225,7 +226,10 @@ suite_tla() {
 suite_arkts() {
   say "ArkTS 静态检查"
   local files
-  files=$(git ls-files '*.ets' | tr '\n' ' ')
+  # 2026-12-04：必须同时收**未跟踪**的 .ets。只查 git ls-files 时，新文件会被静默跳过——
+  # 而新文件恰恰是最容易藏 error 的地方（当天 7 个新 .ets 就是这么漏掉的）。
+  # 见 docs/GATES.md §3 的 arkts 配方。
+  files=$( { git ls-files '*.ets'; git ls-files --others --exclude-standard '*.ets'; } | tr '\n' ' ')
   if [ -z "$files" ]; then
     skip "没有 .ets 文件"
     return
@@ -495,6 +499,30 @@ suite_e2e() {
   esac
 }
 
+# ---------------------------------------------------------------- card gate
+#
+# 卡片端到端闸 scripts/card-e2e.mjs：比 e2e 的「能感知」段深一层——它验**一致性**
+# （卡面文本↔原始事件、内容↔push 回执、投影↔白名单、summary↔禁用谓词）。
+# 退出码：0 绿 / 1 有 FAIL / 2 无设备 / 3 覆盖不足。证据默认落 ~/Downloads（不污染仓库）；
+# 要记账/自动补救用 `bash scripts/card-loop.sh`。
+CARD_EXIT=0
+
+suite_card() {
+  say "卡片端到端闸（采集 / 聚合 / 快照 / 推送 / 投影 / 隐私 / 卡面 / 回流）"
+  local log; log=$(mktemp)
+  node scripts/card-e2e.mjs --home --pages 3 > "$log" 2>&1
+  CARD_EXIT=$?
+  grep -E '证据目录：|覆盖：|退出码：|✗ ' "$log" | sed 's/^/  /'
+  rm -f "$log"
+  case "$CARD_EXIT" in
+    0) ok "card（PASS）" ;;
+    1) bad "card（有 FAIL，见上）" ;;
+    2) skip "card（无设备，SKIP）" ;;
+    3) bad "card（覆盖不足，不许算绿）" ;;
+    *) bad "card（异常退出码 $CARD_EXIT）" ;;
+  esac
+}
+
 # ---------------------------------------------------------------- main
 
 TARGETS=()
@@ -524,7 +552,7 @@ for t in "${TARGETS[@]}"; do
     # 2026-12-01 19:47 加 suite_visual：它的自检是**纯造图，不依赖设备/基线**，
     # 所以即使没有真实基线（skip 比对），也能在 all 里证明「判决器还红」。
     # 判据：一个永远被跳过的档，在 summary 里看起来像「没问题」——所以至少让它的自检每次跑。
-    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device; suite_e2e; suite_visual ;;
+    all)    suite_unit; suite_tla; suite_arkts; suite_local; suite_device; suite_e2e; suite_card; suite_visual ;;
     unit)   suite_unit ;;
     tla)    suite_tla ;;
     arkts)  suite_arkts ;;
@@ -534,6 +562,11 @@ for t in "${TARGETS[@]}"; do
       # 透传闸的退出码：绿 → 走正常 summary（exit 0）；1/2/3 → 原样返回，不假装通过。
       [ "$E2E_EXIT" -eq 0 ] && { summary; exit 0; }
       exit "$E2E_EXIT"
+      ;;
+    card)
+      suite_card
+      [ "$CARD_EXIT" -eq 0 ] && { summary; exit 0; }
+      exit "$CARD_EXIT"
       ;;
     ohosTest) suite_device ;;
     ui)     suite_ui "$UI_PLAN" ;;

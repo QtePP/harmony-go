@@ -417,6 +417,12 @@ async function collectWidget() {
   pull(`${DSH_HOME}/widget/state.json`, 'widget-state.json');
   pull(`${DSH_HOME}/widget/forms.json`, 'widget-forms.json');
   pull(`${DSH_HOME}/widget/card-metrics.jsonl`, 'card-metrics.jsonl');
+  // 2026-12-04 03:2x 加：prompt 失败落盘（`Index.ets` 的 `recordPromptError` 写的）。
+  // 这是「发消息失败」第一次变成**机器可读证据**——之前只在 UI 上，只能人看截图。
+  pull(`${DSH_HOME}/diag/prompt-errors.jsonl`, 'prompt-errors.jsonl');
+  // 2026-12-04 04:1x 加：**链路追踪**（`Index.ets` 的 `recordChain`）。
+  // 每次请求按顺序记 `route → prompt-start → prompt-done|prompt-failed`。
+  pull(`${DSH_HOME}/diag/chain.jsonl`, 'chain.jsonl');
   ctx.widget = {
     state: readLocalJson('widget-state.json'),
     forms: readLocalJson('widget-forms.json'),
@@ -424,6 +430,37 @@ async function collectWidget() {
       try {
         return fs
           .readFileSync(path.join(OUT_DIR, 'card-metrics.jsonl'), 'utf8')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((l) => JSON.parse(l));
+      } catch {
+        return [];
+      }
+    })(),
+  };
+  // prompt 失败记录（可能不存在 = 还没失败过，这是好事）
+  ctx.diag = {
+    chain: (() => {
+      const f = path.join(OUT_DIR, 'chain.jsonl');
+      if (!fs.existsSync(f)) return [];
+      try {
+        return fs
+          .readFileSync(f, 'utf8')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((l) => JSON.parse(l));
+      } catch {
+        return [];
+      }
+    })(),
+    promptErrors: (() => {
+      const f = path.join(OUT_DIR, 'prompt-errors.jsonl');
+      if (!fs.existsSync(f)) return [];
+      try {
+        return fs
+          .readFileSync(f, 'utf8')
           .split('\n')
           .map((l) => l.trim())
           .filter(Boolean)
@@ -834,6 +871,233 @@ function checkRun() {
   else if (toolsCount < MIN_TOOLS) setVerdict(c6, 'FAIL', `tools(${toolsCount}) < ${MIN_TOOLS}`);
   else setVerdict(c6, 'PASS');
 
+  // 2026-12-04 07:2x 加 R9：**结论回流可机器验收**（`memory/findings/`，B4）。
+  //
+  // 背景：`docs/END-TO-END-CHAIN.md` 的 B4 —— 环 5「结论回流」和环 6「记忆合并」
+  // 在鸿上一直没有写端。现在 `FindingsLog.ets` 补上了：
+  //   `settlePersist`（每轮汇合点）+ 本地门卫提前 return 分支 → 都写 `f-*.json` + 重算 `_summary.md`。
+  //
+  // 判据：
+  //   - `f-*.json` ≥ 1 且 `_summary.md` 存在 → **PASS**（结论真的落地了）
+  //   - 目录不存在/为空 → **UNVERIFIED**（还没跑过一轮，不是失败）
+  //   - 有 `f-*.json` 但**没有** `_summary.md` → **FAIL**（写端断在合并那一步）
+  const c9 = check({
+    id: 'R9',
+    segment: 'run',
+    title: '结论回流落地（memory/findings）',
+    criterion:
+      '`dsh-home/memory/findings/f-*.json` ≥ 1 且 `_summary.md` 存在 → PASS；目录空 → UNVERIFIED（还没跑过一轮）；有 f-*.json 无 _summary.md → FAIL（写端断在合并那一步）。',
+  });
+  c9.evidence.push('memory/findings/');
+  const findingsDir = `${DSH_HOME}/memory/findings`;
+  // 2026-12-04 07:3x 修：这个文件已有 `sh()` 封装（`:16`，用 `SERIAL` 不是 `DEVICE`），
+  // 我一开始直接 spawnSync(HDC,['-t',DEVICE,...]) —— DEVICE 这个常量根本不存在，会 ReferenceError。
+  // 2026-12-04 13:5x 修：**`run()` 返回的是 `{code, out, err, error}`，没有 `stdout`**（见 `:110-118`）。
+  // 我写 `.stdout` → 永远是 `undefined` → 永远读不到文件 → **R9 从加上的那天起就一直是坏的**，
+  // 而且表现是 UNVERIFIED（看起来像「还没跑过」），不是 FAIL —— **这是最容易被忽略的一类假绿。**
+  const findingNames = String(sh(`ls -1 ${findingsDir} 2>/dev/null`).out ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const findingFiles = findingNames.filter((n) => n.startsWith('f-') && n.endsWith('.json'));
+  const hasSummary = findingNames.includes('_summary.md');
+  detail(c9, `f-*.json ${findingFiles.length} 个；_summary.md ${hasSummary ? '在' : '不在'}`);
+  if (findingFiles.length === 0) {
+    setVerdict(c9, 'UNVERIFIED', '还没有结论回流（这个版本上还没跑完一轮对话）');
+  } else if (!hasSummary) {
+    setVerdict(c9, 'FAIL', `有 ${findingFiles.length} 个结论文件但没生成 _summary.md（写端断在合并）`);
+  } else {
+    setVerdict(c9, 'PASS', `${findingFiles.length} 条结论已回流并合并`);
+  }
+
+  // 2026-12-04 12:0x 加 R11：**本体 DFS 命中台账**（陈景翀 11:28 的「惰性注入 + 可信叶子 + 置信度递增」）。
+  //
+  // 背景：`@ohos/dsh-ontology` 改成「不预注入值，只给索引 + 让模型 search」；
+  // `search` 命中时写 `<dsh-home>/ontology/hits.jsonl`（append-only），
+  // 有效置信度 = base + 命中次数×0.01，命中≥3 且 base≥0.9 → 标「可信叶子」。
+  //
+  // 判据（**能区分三种「没有」**）：
+  //   - `hits.jsonl` ≥ 1 行 → **PASS**（命中台账在工作，惰性注入有反馈）
+  //   - 文件不存在 → **UNVERIFIED**（部署后还没 search 过）
+  //   - 有行但都是坏 JSON → **FAIL**（写入格式坏了）
+  const c11 = check({
+    id: 'R11',
+    segment: 'run',
+    title: '本体 DFS 命中台账（ontology/hits.jsonl）',
+    criterion:
+      '`dsh-home/ontology/hits.jsonl` ≥ 1 行可解析记录 → PASS（search 命中被记账；**注意：命中不涨置信度**，读过 ≠ 成立）；文件不存在 → UNVERIFIED（还没 search 过）；有行但全不可解析 → FAIL。',
+  });
+  c11.evidence.push('ontology/hits.jsonl');
+  const hitsRaw = String(sh(`cat ${DSH_HOME}/ontology/hits.jsonl 2>/dev/null`).out ?? '').trim();
+  const hitsLines = hitsRaw.split('\n').map((l) => l.trim()).filter(Boolean);
+  let parsedHits = 0
+  const uniqueFacts = new Set()
+  for (const line of hitsLines) {
+    try {
+      const row = JSON.parse(line)
+      if (row && typeof row.factId === 'string' && row.factId.length > 0) {
+        parsedHits++
+        uniqueFacts.add(row.factId)
+      }
+    } catch {
+      // 坏行跳过
+    }
+  }
+  detail(c11, `hits.jsonl ${hitsLines.length} 行 · 可解析 ${parsedHits} · 涉及 ${uniqueFacts.size} 条事实`);
+  if (hitsLines.length === 0) {
+    setVerdict(c11, 'UNVERIFIED', '还没有命中记录（这个版本上还没 search 过本体）');
+  } else if (parsedHits === 0) {
+    setVerdict(c11, 'FAIL', `${hitsLines.length} 行全部不可解析（写入格式坏了）`);
+  } else {
+    // 2026-12-04 20:0x 修：**这行文案在撒谎**。
+    // 设计已经改成「hit 不涨置信度（读过 ≠ 成立，只有『被采用且有核销』才涨）」，
+    // 但这里还写着「在累积置信度」。R11 判 PASS 是对的，描述是错的。
+    setVerdict(c11, 'PASS', `${parsedHits} 次命中 · 涉及 ${uniqueFacts.size} 条事实（命中只记账，**不改置信度**）`);
+  }
+
+  // 2026-12-04 11:0x 加 R10：**B4 读端（结论注入下一次对话）C 档验收**。
+  //
+  // 背景：B4 原本只做了写端——结论写进 `memory/findings/_summary.md` 了，
+  // 但下一次对话的模型读不到它，所以「同一件事问第二次仍靠重算」。
+  // 读端补上了：payload 插件 `@ohos/dsh-findings-inject` 在 `agent/pre-step` 里把它注入，
+  // 每次注入写一行 `memory/findings/injections.jsonl`。
+  //
+  // 判据（**能区分三种「没有」**）：
+  //   - `injections.jsonl` ≥ 1 行 → **PASS**（读端真的生效了）
+  //   - 有 `f-*.json` / `_summary.md` 但**没有** injections → **FAIL**（写端工作了、读端没工作）
+  //   - 一张 findings 都没有 → **UNVERIFIED**（还没跑过一轮）
+  const c10 = check({
+    id: 'R10',
+    segment: 'run',
+    title: 'B4 读端：结论注入下一次对话（injections.jsonl）',
+    criterion:
+      '`memory/findings/injections.jsonl` ≥ 1 行 → PASS（读端生效）；有 `f-*.json` 或 `_summary.md` 但 injections 为空/不存在 → **FAIL**（写端工作、读端没工作）；一张 findings 都没有 → UNVERIFIED。',
+  });
+  c10.evidence.push('memory/findings/injections.jsonl');
+  // 同上：`.stdout` → `.out`
+  const injRaw = String(sh(`cat ${findingsDir}/injections.jsonl 2>/dev/null`).out ?? '').trim();
+  const injLines = injRaw.split('\n').map((l) => l.trim()).filter(Boolean);
+  detail(c10, `injections.jsonl ${injLines.length} 行；f-*.json ${findingFiles.length} 个；_summary.md ${hasSummary ? '在' : '不在'}`);
+  if (injLines.length > 0) {
+    // 抽最后一条的时戳，便于人看「最近一次注入是什么时候」
+    let lastAt = ''
+    try {
+      lastAt = String(JSON.parse(injLines[injLines.length - 1]).at ?? '')
+    } catch {
+      lastAt = '(解析失败)'
+    }
+    setVerdict(c10, 'PASS', `${injLines.length} 次注入，最近 ${lastAt}`);
+  } else if (findingFiles.length > 0 || hasSummary) {
+    setVerdict(c10, 'FAIL', `有结论（f-*.json ${findingFiles.length} / _summary.md ${hasSummary ? '在' : '不在'}）但零注入——读端没工作`);
+  } else {
+    setVerdict(c10, 'UNVERIFIED', '还没有任何 findings（在这个版本上还没跑完一轮对话）');
+  }
+
+
+  // 2026-12-04 04:2x 加 R8：**链路完整性可机器验收**（`diag/chain.jsonl`）。
+  //
+  // 陈景翀要的是「端到端自动化方案闭环」——闭环的前提是**每一环都能被观测**。
+  // `Index.ets` 的 `recordChain` 每次请求按顺序写：
+  //   route → prompt-start → prompt-done | prompt-failed
+  //
+  // 判据（**核心是抓「卡住的链路」**）：
+  //   - 没有 chain.jsonl → UNVERIFIED（从没发过消息，不是好事也不是坏事）
+  //   - 有记录，且**每个 prompt-start 后面都有 done 或 failed** → PASS（链路都走完了）
+  //   - 有 prompt-start 但**没有配对的 done/failed** → FAIL（**链路卡死在中间**，这是真 bug）
+  //   - 只有 route 没有 prompt-* → UNVERIFIED（只走到本地门卫/被拦，没进 prompt）
+  const c8 = check({
+    id: 'R8',
+    segment: 'run',
+    title: '链路完整性（diag/chain.jsonl）',
+    criterion:
+      '`diag/chain.jsonl` 里每个 `prompt-start` 后面都必须有配对的 `prompt-done` 或 `prompt-failed` → PASS；有 `prompt-start` 无配对 → **FAIL（卡死在中间）**；文件不存在或只有 `route` → UNVERIFIED。',
+  });
+  c8.evidence.push('chain.jsonl');
+  const chain = ctx.diag?.chain ?? [];
+  detail(c8, `链路记录 ${chain.length} 条`);
+  if (chain.length === 0) {
+    setVerdict(c8, 'UNVERIFIED', '还没有链路记录（从没在这个版本上发过消息）');
+  } else {
+    // 按顺序配对：每个 prompt-start 找它后面第一个 done/failed
+    let starts = 0;
+    let paired = 0;
+    let pending = null;
+    for (const row of chain) {
+      const stage = String(row.stage ?? '');
+      if (stage === 'prompt-start') {
+        if (pending !== null) detail(c8, `⚠ 上一个 prompt-start 未收敛：${pending}`);
+        starts++;
+        pending = String(row.at ?? '');
+      } else if (stage === 'prompt-done' || stage === 'prompt-failed') {
+        if (pending !== null) {
+          paired++;
+          pending = null;
+        }
+      }
+    }
+    detail(c8, `prompt-start ${starts} 次，已配对 ${paired} 次${pending ? '，1 个悬空' : ''}`);
+    // 2026-12-04 05:4x（B1 修复后）：链路现在还有 `scene-collected` / `widget-pushed` 两种阶段。
+    // 没有 prompt-start 但有采集/卡片阶段 → 仍然是 UNVERIFIED（没发过消息），但要报清「有哪些阶段」，
+    // 否则读者会以为「链路完全没记录」。
+    if (starts === 0) {
+      // 2026-12-04 05:5x 修：`chain` 是**数组**（原始行），不是 analyzeChain 的对象——
+      // 原来写 `chain.stages` 直接 TypeError 崩掉整个验收闸。这里自己数阶段。
+      const stageCounts = {}
+      for (const row of chain) {
+        const st = String(row.stage ?? 'unknown')
+        stageCounts[st] = (stageCounts[st] ?? 0) + 1
+      }
+      const seen = Object.entries(stageCounts).map(([k, v]) => `${k}×${v}`).sort().join(' / ')
+      setVerdict(c8, 'UNVERIFIED', `只有非 prompt 阶段（${seen}；共 ${chain.length} 条），没进过 prompt`);
+    } else if (pending !== null) {
+      setVerdict(c8, 'FAIL', `有 prompt-start 没有配对的 done/failed（卡死在中间）`);
+    } else {
+      setVerdict(c8, 'PASS', `${starts}/${starts} 条 prompt 链路都收敛了`);
+    }
+  }
+
+  // 2026-12-04 03:2x 加 R7：**prompt 失败可机器验收**。
+  // 背景：`session/prompt` 失败原来只变成一条聊天消息（UI 可见、日志不可见），
+  // 只能人看截图。现在 `Index.ets` 的 `recordPromptError` 写 `dsh-home/diag/prompt-errors.jsonl`。
+  //
+  // 判据（**注意方向**）：
+  //   - 文件不存在 / 0 条 → PASS（没失败过 = 好）
+  //   - 有记录但**全是已知良性**（`tools[0].name` 在 `tools(40)` 之后不该再出现）→ 看内容
+  //   - 有**未知**错误 → FAIL（有真失败没被处理）
+  //
+  // **但要防止「文件不存在 = PASS」变成假绿**：如果应用从来没发过消息，文件也不存在。
+  // 所以细分：
+  //   - 有 `card-metrics` 的 push 记录 且 无 prompt-errors → PASS（应用在跑、没失败）
+  //   - 有 prompt-errors 且最近一条是 `tools[0].name` 且当前 `tools(N)` 已含 calendar_today → UNVERIFIED（旧问题，已修但没复测）
+  //   - 有 prompt-errors 且是别的错误 → FAIL
+  const c7 = check({
+    id: 'R7',
+    segment: 'run',
+    title: 'prompt 失败可机器验收（diag/prompt-errors.jsonl）',
+    criterion:
+      '`diag/prompt-errors.jsonl` 不存在或为空 → PASS（没失败过）；有记录且含 `tools[0].name` → UNVERIFIED（已知旧问题，已修 `calendar_today` 但需真机复测）；有其它错误 → FAIL。**注意：「文件不存在」本身不算证据，必须同时有卡片 push 记录证明应用在跑。**',
+  });
+  c7.evidence.push('prompt-errors.jsonl');
+  const promptErrs = ctx.diag?.promptErrors ?? [];
+  const cardPushesR7 = (ctx.widget.metrics ?? []).filter((m) => m.event === 'push');
+  detail(c7, `prompt 失败记录 ${promptErrs.length} 条；卡片 push ${cardPushesR7.length} 条（应用在跑的证据）`);
+  if (promptErrs.length === 0) {
+    if (cardPushesR7.length === 0) {
+      setVerdict(c7, 'UNVERIFIED', '没有 prompt 失败记录，但也没有卡片 push——「没失败」可能只是「没用过」');
+    } else {
+      setVerdict(c7, 'PASS', '没有 prompt 失败记录（应用有活动记录）');
+    }
+  } else {
+    const last = promptErrs[promptErrs.length - 1];
+    detail(c7, `最近一条：${String(last.message ?? '').slice(0, 100)}`);
+    const knownOldIssue = promptErrs.every((e) => String(e.message ?? '').includes("tools[0].name"));
+    if (knownOldIssue) {
+      setVerdict(c7, 'UNVERIFIED', '只有已知旧问题（tools[0].name），已修 calendar_today 但需真机复测');
+    } else {
+      setVerdict(c7, 'FAIL', `有 ${promptErrs.length} 条 prompt 失败记录（含非已知问题）`);
+    }
+  }
+
 }
 
 // ---------------------------------------------------------------- 段 C：能感知
@@ -925,15 +1189,35 @@ async function checkPerceive() {
       'UI 树文本里至少出现一个产品状态标记（`本轮新带入` / `本轮移除了硬约束` / `上下文` / `有失败` / `溯源`）→ PASS；应用不在前台 → UNVERIFIED；在前台但没有任何标记 → UNVERIFIED（可能停在会话列表/空对话页，不能算通过也不能判坏）。',
   });
   c5.evidence.push('ui-layout.json');
+  c5.evidence.push('card-metrics.jsonl');
+  // 2026-12-04 02:4x 改：原来只认「应用内本体面板的标记」，但面板默认折叠 →
+  // 应用在前台也会 UNVERIFIED。**「用户可见的状态变化」不止聊天页，卡片也是用户可见的**。
+  //
+  // 双路判据（任一路成立即 PASS）：
+  //   路 A（应用内）：UI 树里出现本体面板标记（本轮新带入 / 上下文 / 溯源 …）
+  //   路 B（桌面卡片）：`card-metrics.jsonl` 里 `event=="push"` ≥ 2 条。
+  //     按 `WidgetState.publish` 的注释：「一行 push = 卡片真的拿到过一次新内容」——
+  //     **两次以上 push = 用户可见的卡片内容至少变过一次**，这是机器证据，不是人看。
+  const cardPushes = (ctx.widget.metrics ?? []).filter((m) => m.event === 'push');
+  const pathB = cardPushes.length >= 2;
+  detail(c5, `卡片 push 事件 ${cardPushes.length} 条（≥2 说明内容变过）`);
+
   if (!ctx.ui.ok || !ctx.ui.layout || !ctx.ui.isForeground) {
     detail(c5, '没有前台应用 UI 树');
-    setVerdict(c5, 'UNVERIFIED', '应用不在前台');
+    setVerdict(c5, pathB ? 'PASS' : 'UNVERIFIED',
+      pathB ? `路 B 成立：卡片 push ${cardPushes.length} 次（应用不在前台，但卡片是用户可见面）` : '应用不在前台且无卡片变化记录');
   } else {
     const markers = ['本轮新带入', '本轮移除了硬约束', '上下文', '有失败', '溯源'];
     const texts = layoutTexts(ctx.ui.layout).map((t) => t.text);
     const hit = markers.filter((m) => texts.some((t) => t.includes(m)));
-    detail(c5, hit.length ? `命中标记：${hit.join(' / ')}` : `未命中标记（${markers.join('/')}），文本节点 ${texts.length} 个`);
-    setVerdict(c5, hit.length ? 'PASS' : 'UNVERIFIED', hit.length ? '' : '界面上没有可识别的状态标记');
+    detail(c5, hit.length ? `应用内命中标记：${hit.join(' / ')}` : `应用内未命中标记（${markers.join('/')}），文本节点 ${texts.length} 个`);
+    if (hit.length > 0) {
+      setVerdict(c5, 'PASS', `路 A 成立：应用内标记 ${hit.join('/')}`)
+    } else if (pathB) {
+      setVerdict(c5, 'PASS', `路 B 成立：卡片 push ${cardPushes.length} 次（内容变过）`)
+    } else {
+      setVerdict(c5, 'UNVERIFIED', '应用内无标记，且卡片没有变化记录')
+    }
   }
 
   const c6 = check({
@@ -946,6 +1230,44 @@ async function checkPerceive() {
   c6.evidence.push('sessions.txt');
   detail(c6, `session.v4.jsonl.zstd ${ctx.sessions.count ?? '?'} 个`);
   setVerdict(c6, ctx.sessions.ok && ctx.sessions.count > 0 ? 'PASS' : 'UNVERIFIED', ctx.sessions.ok && ctx.sessions.count > 0 ? '' : '没有会话日志');
+
+  // 2026-12-04 02:3x 加 P7：**卡片渲染 = 数据层**（机器判定，不是人看截图）。
+  // 之前这一步只能靠人看截图——那就不是端到端自动化。
+  // 现在调 `real-device-verify.mjs`：读 state.json → 触发刷新 → 截图 → OCR → 语义比对。
+  // 无设备/OCR 失败 → UNVERIFIED（不假装通过）；有设备且比对通过 → PASS；比对失败 → FAIL。
+  const c7 = check({
+    id: 'P7',
+    segment: 'perceive',
+    title: '卡片渲染与数据层一致（OCR 机器比对）',
+    criterion:
+      '`real-device-verify.mjs` exit 0（state.json 的 summary 前 3 段语义块全部出现在卡片截图的 OCR 文本里）→ PASS；exit 1（有不一致/OCR 失败）→ FAIL；无设备（`hdc list targets` 空）→ UNVERIFIED。',
+  });
+  c7.evidence.push('real-device-verify（截图 + OCR）');
+  const p7 = spawnSync(process.execPath, ['scripts/real-device-verify.mjs', '--json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    // 2026-12-04 09:2x：**从 180s 提到 420s**。
+    // `real-device-verify` 加了「页感知」（Home 3 次 × 翻 3 页 = 最多 9 次截图+OCR），
+    // 单次 OCR 约 10-15s，最坏路径 ≈ 3-4 分钟 —— 180s 会在「卡片确实难找」时超时，
+    // 而超时的表现是 P7 FAIL，**和「卡片真的不对」长得一样**。宁可等，不要假红。
+    timeout: 420_000,
+  });
+  try {
+    if (p7.status === 3 || /no device|not online|不在线|读不到/.test(String(p7.stderr ?? ''))) {
+      setVerdict(c7, 'UNVERIFIED', '无设备或设备离线');
+      throw new Error('__skip__');
+    }
+    const r = JSON.parse(String(p7.stdout ?? '{}'));
+    for (const line of (r.tokens ?? [])) detail(c7, `语义块命中：${line}`);
+    if (Array.isArray(r.missing) && r.missing.length > 0) detail(c7, `缺失：${JSON.stringify(r.missing)}`);
+    setVerdict(c7, r.ok === true ? 'PASS' : 'FAIL', r.ok === true ? '' : '卡片文字与 state.json 不一致');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg !== '__skip__') {
+      // 有设备但比对失败 → FAIL（不能把「设备在但显示错」也算成未验证）
+      setVerdict(c7, 'FAIL', `real-device-verify 失败：${msg.slice(0, 120)}`);
+    }
+  }
 
   // 手点项：默认 UNVERIFIED，绝不默认通过
   const m1 = check({
