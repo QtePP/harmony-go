@@ -111,7 +111,7 @@
 **事实**：运营位 #1 的 7 个槽位里，`summary` 是**模型输出的自由文本**（≤40 字、经 `maskSecrets` + `sanitize`），
 它不是 ontology 字段，**不在 §3 白名单内，也从来不受本文件约束**。
 
-**真机证据（2026-12-03 13:03，设备 `6MFGK26527000022`）**：
+**真机证据（2026-12-03 13:03，设备 `<serial>`）**：
 
 ```text
 # 设备 dsh-home/widget/state.json（卡片渲染来源）
@@ -334,7 +334,7 @@ node scripts/hong-view-check.mjs --file <path> # 离线校验本地文件（测�
 
 ## 8. 真机验收（2026-12-03 13:03 首次真机；三档缺一不可）
 
-> **2026-12-03 13:03 真机结果（设备 `6MFGK26527000022`，重打 payload 后部署）**：
+> **2026-12-03 13:03 真机结果（设备 `<serial>`，重打 payload 后部署）**：
 > - A 离线：§7 全过（已过）。
 > - **投影落盘 ✅**：设备上 `<dsh-home>/ontology/operator-view.json` = `{ "memoryCount": 2, "name": "陈景翀" }`；
 >   `hong-view-check` 设备分支首次真跑 → `PASS` / exit 0；设备两条真 fact（`name` + `allergy=花生`）里**只有 name 出现**。

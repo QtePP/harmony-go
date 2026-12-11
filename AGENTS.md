@@ -41,7 +41,8 @@
 | **time-context** | dsh 自带的 durable 时间注入（默认 10 分钟一次），**不是工具**；acp app 不含 → ohos bundle 自插一行 | `@ohos/dsh-bundle-ohos/cordis.patch.yml` |
 | **tool-git** | 一个工具 8 动作 `clone/snapshot/pull/log/diff/status/commit/push`；isomorphic-git 纯 JS 零 WASM；`maxPackMb` 50、**传输中途** abort；shallow 不能 pull；`HEAD~1/HEAD^` 不认；commit 只暂存 `repos/<slug>`；push 需 `<dsh-home>/.git-token`（不进 env） | `@ohos/dsh-tool-git` |
 | **tool-user-profile** | **2026-11-24 起 disabled**；代码/测试保留，旧受管块用 `ontology.migrate_profile` 迁移 | `@ohos/dsh-tool-user-profile` |
-| **tool-ontology** | `node:sqlite` 本体（entity/fact/meta + superseded/retired）；12 动作、23 受控谓词；`agent/pre-step` 只在 pinned 变化时注入；面板读 snapshot、删除写 commands；跨设备 bundle 合并不传库文件 | `@ohos/dsh-ontology`、`docs/ONTOLOGY.md` |
+| **tool-ontology** | `node:sqlite` 本体（entity/fact/meta + superseded/retired）；12 动作、23 受控谓词；`agent/pre-step` 只注入**谓词索引**（值按需 `search` 拉取；命中记账、不涨置信度，`lib/hits.js`）；面板读 snapshot、删除写 commands；跨设备 bundle 合并不传库文件 | `@ohos/dsh-ontology`、`docs/ONTOLOGY.md` |
+| **findings-inject** | `agent/pre-step` 读 `<dsh-home>/memory/findings/_summary.md` 注入下一轮（无结论不注入、同内容去重、每次注入记 `injections.jsonl`）；写端是 ArkTS `FindingsLog` | `@ohos/dsh-findings-inject` |
 | **tool-html** | `html` 工具：28 组件 + 令牌/修饰符；动作 `components/create/fill/check/preset/chart`；样式内联、明暗两套、零外链 | `@ohos/dsh-tool-html`、`docs/HTML-COMPONENTS.md` |
 | **tool-office** | `office_read` / `office_write_docx` / `office_write_xlsx`：纯 JS ZIP+OOXML（Node zlib，零原生/WASM），`--jitless` 40/40；旧格式/pptx 明确不可用 | `@ohos/dsh-tool-office`、`docs/OFFICE.md` |
 | **tool-python** | Pyodide 3.13（numpy/pandas）在隐藏 WebView Worker，文件桥 `<dsh-home>/python/{req,res}`；**实验、默认关**；超时重启；后台冻结 | `@ohos/dsh-tool-python`、`docs/PYTHON.md` |
@@ -119,9 +120,9 @@
 <a id="status-working"></a>
 ### 7.1 现在跑通
 
-- 运行时：同进程 Node 24.2.0 + dsh 0.2.2-rc.5 + ohos profile；**十三个自研插件**；boot-report `tools(39)`（Python 关）/ 41（开）。
+- 运行时：同进程 Node 24.2.0 + dsh 0.2.2-rc.5 + ohos profile；**十四个自研插件**；boot-report `tools(39)`（Python 关）/ 41（开）。
 - 对话/会话/文件：流式+思考折叠+工具轨迹、插话队列、待办/目标条、上下文小环与原生面板（含每轮回执）、长按菜单三处统一、文件预览/分享/导出、HTML A2UI 产物、项目与会话同步（TCP + 星闪双机验成）。
-- 端侧能力：记忆回执、本体（SQLite v3，真机闭环）、Office docx/xlsx（真机验成）、Python（Pyodide spike，默认关）、本机窄意图 gate、语音输入/朗读（离线引擎验成）。
+- 端侧能力：记忆回执、本体（SQLite v3，真机闭环）、结论回流（`findings-inject` 注入下一轮）、Office docx/xlsx（真机验成）、Python（Pyodide spike，默认关）、本机窄意图 gate、语音输入/朗读（离线引擎验成）。
 - 安全/OS：四层沙箱 + 权限三档（均真机闭环）、隐私加固（读围栏/审批超时/凭据/同步闸门，2026-11-28 真机 A2/A1/K2/S1/S2/S5/S6 过）、桌面 2×2 服务卡片；意图框架进包但真机触发 **BLOCKED**。
 
 <a id="status-blocked"></a>
