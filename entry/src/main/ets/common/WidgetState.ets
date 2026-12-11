@@ -3,6 +3,9 @@ import { formBindingData, formProvider } from '@kit.FormKit'
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { maskSecrets } from './SecretMask'
 import { calendarCardLabel, cardEmptySummary } from './CardRedact'
+import { readScene, sceneSummary, SceneSnapshot } from './SceneCollector'
+import { advise, AdviceInput, chooseAdvice, AdviceChoice, MODEL_ADVICE_TTL_MS } from './CardAdvisor'
+import { recordChain } from './ChainLog'
 
 /**
  * WidgetState — the one small file the desktop card and the app share.
@@ -79,6 +82,67 @@ export interface WidgetSnapshot {
   updatedAt: number
   /** 2026-11-29 16:25：ontology 里的 fact 数——让用户在卡片上看见「鸿记得几件事」。 */
   memoryCount: number
+  /**
+   * 2026-12-04 06:0x（B2）：这个 summary **是谁写的**。
+   * `answer` = 对话答案行（Index）；`scene` = 场景摘要（EntryAbility）；`gate` = 本机规则回复。
+   *
+   * 为什么必须区分：`summary` 是**一个字段**，但有两个写者、两套规则——
+   *   Index 写「刚回答的那句话」，EntryAbility 每 5 分钟写「过去一小时场景」。
+   * 谁后写谁赢（last-writer-wins）→ **用户刚问完一句话，5 分钟后卡片就把它换成场景了**。
+   * 有了 kind 才能定优先级（见 `canOverwrite`）。
+   */
+  summaryKind: string
+  /**
+   * 2026-12-04 06:0x（B2）：这个 summary 写入的时刻。
+   * 和 `updatedAt` 不同——`updatedAt` 是「快照整体时间」，`summaryAt` 只跟 summary 走，
+   * 用于判断「答案还新不新」。
+   */
+  summaryAt: number
+  /**
+   * 2026-12-04（陈景翀 05:34「展现用户当前实时状态下的建议」）：
+   * 卡片上那句「建议」——由 `CardAdvisor.advise()` 从**当前场景（时间/运动/电量/网络）**
+   * + 日程条数 + 剪贴板存在性 + 记忆条数算出来，每次 publish 重算。
+   * 存进快照而不是在 bindingData 里临时算：卡片进程读不到行为数据，只有应用侧算得准。
+   */
+  suggest: string
+  /** 2026-12-04：建议来源 `rule`（端侧规则） / `model`（模型生成）。 */
+  suggestKind: string
+  /** 2026-12-04：建议写入时刻（ms）——模型建议的有效期按它算。 */
+  suggestAt: number
+}
+
+/** summary 来源。`string` 不是联合类型——ArkTS 会对 `return { kind: 'answer' }` 收窄（今天踩过）。 */
+export const SUMMARY_ANSWER = 'answer'
+export const SUMMARY_SCENE = 'scene'
+export const SUMMARY_GATE = 'gate'
+
+/**
+ * 2026-12-04 06:0x（B2）：**`scene` 不许覆盖「还新的 answer」**。
+ *
+ * 规则：如果已有 summary 是 `answer` 或 `gate`，且是 `ANSWER_PROTECT_MS` 内写的，
+ * 那么 `scene` 写入必须让路。
+ *
+ * 为什么是 10 分钟：场景采集是 5 分钟一条；如果答案 10 分钟内还在，用户大概率还在看。
+ * **10 分钟 = 2 个采集周期，足够覆盖「刚问完 → 看结果」的窗口。**
+ */
+const ANSWER_PROTECT_MS = 10 * 60_000
+
+function canOverwrite(previous: WidgetSnapshot, nextKind: string, now: number, nextSummary: string = ''): boolean {
+  if (nextKind !== SUMMARY_SCENE) {
+    return true
+  }
+  // 2026-12-04 06:2x 修：**保护只挡「内容替换」，不挡「同内容的标签纠正」**。
+  // 起因：旧文件里场景摘要被打成 `answer`（缺省值 bug），保护规则把它锁住了，改不回来。
+  // 判据：请求写入的 summary 和现有字符串**完全一样** → 这不是覆盖，是纠正标签 → 放行。
+  if (nextSummary.length > 0 && nextSummary === previous.summary) {
+    return true
+  }
+  const prevKind = String(previous.summaryKind ?? '')
+  if (prevKind !== SUMMARY_ANSWER && prevKind !== SUMMARY_GATE) {
+    return true
+  }
+  const prevAt = typeof previous.summaryAt === 'number' && previous.summaryAt > 0 ? previous.summaryAt : previous.updatedAt
+  return now - prevAt >= ANSWER_PROTECT_MS
 }
 
 /** One line of `card-metrics.jsonl`; `forms` only exists on push events. */
@@ -123,7 +187,11 @@ export function widgetStatusLabel(status: string): string {
   return '空闲'
 }
 
-const SUMMARY_LIMIT = 40
+// 2026-12-03 21:4x：40 → 52。
+// 实测：`过去 1 小时：一直待着，电量最低 100%，在 Wi-Fi，在本应用 5 分钟`
+// 约 44 字符，40 字上限把它截成 `…在 Wi-…`——**场景摘要被腰斩，反而看不出在干什么**。
+// 52 是小卡片的物理上限（再长换行到第 3 行会挤出「更新时间」）。
+const SUMMARY_LIMIT = 52
 const SUMMARY_INPUT_LIMIT = 2000
 const PLACEHOLDER = '还没有结果，打开 HarmonyGo 问一句'
 /** Card-metrics "weekly" window — same value and cutoff formula as scripts/card-metrics.sh. */
@@ -159,7 +227,17 @@ export class WidgetState {
 
   /** Read the current snapshot; an unreadable file is "idle / placeholder". */
   static read(context: common.Context): WidgetSnapshot {
-    const empty: WidgetSnapshot = { status: 'idle', summary: PLACEHOLDER, updatedAt: 0, memoryCount: WidgetState.readMemoryCount(context) }
+    const empty: WidgetSnapshot = {
+      status: 'idle',
+      summary: PLACEHOLDER,
+      updatedAt: 0,
+      memoryCount: WidgetState.readMemoryCount(context),
+      summaryKind: SUMMARY_SCENE,
+      summaryAt: 0,
+      suggest: '',
+      suggestKind: 'rule',
+      suggestAt: 0,
+    }
     const path = WidgetState.statePath(context)
     try {
       if (!fs.accessSync(path)) {
@@ -172,11 +250,40 @@ export class WidgetState {
       const status: WidgetStatus = parsed.status === 'running' || parsed.status === 'approval'
         ? parsed.status
         : 'idle'
-      const summary = typeof parsed.summary === 'string' && parsed.summary.length > 0
+      // 2026-12-03 19:0x：summary 为空时**先用场景摘要**，再退回 placeholder。
+      // 场景数据来自 SceneCollector 写的 behavior/scene.json——没场景才说「你好，我在」。
+      let summary = typeof parsed.summary === 'string' && parsed.summary.length > 0
         ? parsed.summary
-        : PLACEHOLDER
+        : ''
+      if (summary.length === 0) {
+        try {
+          const scene = readScene(context)
+          summary = sceneSummary(scene)
+        } catch {
+          summary = ''
+        }
+      }
+      if (summary.length === 0) {
+        summary = PLACEHOLDER
+      }
       const updatedAt = typeof parsed.updatedAt === 'number' && parsed.updatedAt > 0 ? parsed.updatedAt : 0
-      return { status: status, summary: summary, updatedAt: updatedAt, memoryCount: WidgetState.readMemoryCount(context) }
+      // 2026-12-04 06:0x（B2）：旧文件没有这两个字段 → 缺省按 scene（历史数据都是场景摘要），
+      // summaryAt 缺省等于 updatedAt（没有更细的信息，不编）。
+      const summaryKind = typeof parsed.summaryKind === 'string' && parsed.summaryKind.length > 0
+        ? parsed.summaryKind
+        : SUMMARY_SCENE
+      const summaryAt = typeof parsed.summaryAt === 'number' && parsed.summaryAt > 0 ? parsed.summaryAt : updatedAt
+      return {
+        status: status,
+        summary: summary,
+        updatedAt: updatedAt,
+        memoryCount: WidgetState.readMemoryCount(context),
+        summaryKind: summaryKind,
+        summaryAt: summaryAt,
+        suggest: typeof parsed.suggest === 'string' ? parsed.suggest : '',
+        suggestKind: parsed.suggestKind === 'model' ? 'model' : 'rule',
+        suggestAt: typeof parsed.suggestAt === 'number' && parsed.suggestAt > 0 ? parsed.suggestAt : 0,
+      }
     } catch (error) {
       return empty
     }
@@ -210,34 +317,144 @@ export class WidgetState {
    * previous answer visible, while a finished turn passes the new one.
    * Everything is best-effort — a widget failure must never break a turn.
    */
-  static publish(context: common.Context, status: WidgetStatus, summary?: string): void {
+  /**
+   * @param kind summary 来源：`answer` / `scene` / `gate`。**不传 = 自动判定**：
+   *   ① 显式传了 summary → `answer`（调用方给了新内容，默认是回答）
+   *   ② 没传 summary（= 重发当前内容，如首帧/状态变化）→ **保留 `previous.summaryKind`**
+   * 2026-12-04 06:1x 修：原来 kind 缺省写死 `answer`，结果 `Index` 的首帧
+   * （重发 `read()` 出来的**场景摘要**）把 kind 标成了 `answer` ——
+   * **标签不能靠缺省值给，否则「内容是谁写的」和「标签说谁写的」会对不上。**
+   */
+  static publish(context: common.Context, status: WidgetStatus, summary?: string, kind: string = ''): void {
     try {
       WidgetState.ensureDir(context)
       const previous = WidgetState.read(context)
-      const nextSummary = summary === undefined
-        ? previous.summary
-        : (WidgetState.sanitize(summary).length > 0 ? WidgetState.sanitize(summary) : PLACEHOLDER)
+      // 2026-12-03 20:0x 修：`summary` 是**空字符串**时不该退回 PLACEHOLDER——
+      // 那会把场景摘要覆盖掉（实测日志：next="你好，我在" prev="晚上 · 待着"）。
+      // 空字符串的语义是「这次没有新内容」，不是「重置为占位」：
+      //   - `undefined` → 保留 previous（调用方没给）
+      //   - `''`        → 保留 previous（调用方给了空，等于没给）
+      //   - 非空        → sanitize 后用它；sanitize 后仍空（如纯符号）才退回 PLACEHOLDER
+      let nextSummary: string
+      if (summary === undefined || summary === null) {
+        nextSummary = previous.summary
+      } else {
+        const cleaned = WidgetState.sanitize(summary)
+        if (cleaned.length > 0) {
+          nextSummary = cleaned
+        } else if (summary.trim().length === 0) {
+          // 空/纯空白：保留旧内容（不覆盖）
+          nextSummary = previous.summary
+        } else {
+          // 有内容但被 sanitize 清空了（如全是符号）：退回占位
+          nextSummary = PLACEHOLDER
+        }
+      }
       const memoryCount = WidgetState.readMemoryCount(context)
+      const nowMs = Date.now()
+      // 2026-12-04：每次 publish 都按**当前实时状态**重算建议（前台 5 分钟/后台 2 小时各一拍）。
+      // 然后和「上一条模型建议」仲裁：running/approval 用规则，模型句未过期就保留模型句。
+      const ruleSuggest = WidgetState.adviseNow(context, status, memoryCount)
+      const adviceChoice: AdviceChoice = chooseAdvice(
+        ruleSuggest,
+        previous.suggestKind,
+        previous.suggest,
+        previous.suggestAt,
+        nowMs,
+        status,
+      )
+      // 2026-12-04 06:0x（B2）：**优先级仲裁**——`scene` 不许覆盖「还新的 answer」。
+      // 之前双写者 last-writer-wins：用户刚问完一句话，5 分钟后的场景采集会把答案顶掉。
+      // 2026-12-04 06:1x：kind 不传时**按内容来源推断**，不再盲目标 answer。
+      //   显式 summary（有内容）→ answer；没 summary（重发旧内容）→ 保留 previous.summaryKind。
+      const requestedKind = kind.length > 0
+        ? kind
+        : (typeof summary === 'string' && summary.trim().length > 0
+          ? SUMMARY_ANSWER
+          : (previous.summaryKind.length > 0 ? previous.summaryKind : SUMMARY_SCENE))
+      const effectiveKind = canOverwrite(previous, requestedKind, nowMs, nextSummary)
+        ? requestedKind
+        : (previous.summaryKind.length > 0 ? previous.summaryKind : SUMMARY_SCENE)
+      const serverTookSummary = effectiveKind !== requestedKind
+      const finalSummary = serverTookSummary ? previous.summary : nextSummary
+      const finalSummaryAt = serverTookSummary
+        ? (typeof previous.summaryAt === 'number' && previous.summaryAt > 0 ? previous.summaryAt : previous.updatedAt)
+        : nowMs
+      if (serverTookSummary) {
+        console.info(`[WidgetState.publish] scene 让路：保留 ${effectiveKind} 的 summary（${Math.round((nowMs - finalSummaryAt) / 1000)}s 前写的）`)
+      }
       const snapshot: WidgetSnapshot = {
         status: status,
-        summary: nextSummary,
-        updatedAt: Date.now(),
-        memoryCount: memoryCount
+        summary: finalSummary,
+        updatedAt: nowMs,
+        memoryCount: memoryCount,
+        summaryKind: effectiveKind,
+        summaryAt: finalSummaryAt,
+        suggest: adviceChoice.text,
+        suggestKind: adviceChoice.kind,
+        suggestAt: adviceChoice.kind === 'model' ? previous.suggestAt : nowMs
       }
       // Identical content is not a new thing to see: keeping `updatedAt` (and
       // skipping the push) is what makes one row in `card-metrics.jsonl` mean
       // "the card got new content once", not "publish() was called".
       // 2026-11-29 16:27：`memoryCount` 也算内容——用户刚记住一件事时
       // status/summary 可能没变，但卡片上的「记住 N 件事」必须跟着变。
+      // 2026-12-03 19:4x：定位「场景摘要生成了但 state.json 没变」。
+      // 三处不符（日志说生成 / state 说没变 / 卡片说旧）→ 在中间层入口打值。
+      console.info(`[WidgetState.publish] next=${JSON.stringify(nextSummary)} prev=${JSON.stringify(previous.summary)} sanitize=${JSON.stringify(WidgetState.sanitize(summary ?? ''))}`)
       if (previous.updatedAt > 0 && previous.status === snapshot.status
         && previous.summary === snapshot.summary
-        && previous.memoryCount === snapshot.memoryCount) {
+        && previous.memoryCount === snapshot.memoryCount
+        && previous.summaryKind === snapshot.summaryKind
+        && previous.suggest === snapshot.suggest
+        && previous.suggestKind === snapshot.suggestKind) {
+        console.info(`[WidgetState.publish] 跳过写入（内容相同）`)
         return
       }
       WidgetState.writeAtomic(context, WidgetState.statePath(context), JSON.stringify(snapshot))
+      // B1（2026-12-04 05:3x）：**环 7 卡片推送进链路**。
+      // 记录点放在 refresh **之后**——只有 refresh 返回才算「真的推了」；
+      // refresh 内部拿不到卡片实例时会早返回（ids.length===0），那时候记「pushed」是假绿。
       void WidgetState.refresh(context, snapshot)
+      recordChain(context, 'widget-pushed', `${status}:${nextSummary.slice(0, 60)}`)
     } catch (error) {
       // A card is a convenience; losing one update is not worth an error row.
+    }
+  }
+
+  /**
+   * 写入一条**模型生成**的建议并推送（2026-12-04 陈景翀「每 N 分钟调一次模型来写建议」）。
+   *
+   * 只改 `suggest` 三件套，不动 summary/status——模型建议不许顶掉答案行。
+   * 同一句不重复写（避免每 30 分钟刷一次 push 记录）。
+   */
+  static publishModelSuggest(context: common.Context, text: string): void {
+    try {
+      const clean = text.trim()
+      if (clean.length === 0) {
+        return
+      }
+      const previous = WidgetState.read(context)
+      if (previous.suggestKind === 'model' && previous.suggest === clean) {
+        return
+      }
+      const nowMs = Date.now()
+      const snapshot: WidgetSnapshot = {
+        status: previous.status,
+        summary: previous.summary,
+        updatedAt: nowMs,
+        memoryCount: previous.memoryCount,
+        summaryKind: previous.summaryKind,
+        summaryAt: previous.summaryAt,
+        suggest: clean,
+        suggestKind: 'model',
+        suggestAt: nowMs,
+      }
+      WidgetState.writeAtomic(context, WidgetState.statePath(context), JSON.stringify(snapshot))
+      void WidgetState.refresh(context, snapshot)
+      recordChain(context, 'widget-pushed', `model-advice:${clean.slice(0, 40)}`)
+    } catch (error) {
+      // 建议生成失败不影响任何主流程。
     }
   }
 
@@ -336,6 +553,110 @@ export class WidgetState {
   }
 
   /**
+   * 今天的日程条数（给建议引擎用）：`-1` = 未授权/读不到，`0` = 明确没有，`>0` = 条数。
+   * 和 `readTodayEventsLabel` 读同一行，但这里要的是数字。
+   */
+  static readCalendarCount(context: common.Context): number {
+    try {
+      const path = `${context.filesDir}/workspace/DEVICE-STATE.md`
+      if (!fs.accessSync(path)) {
+        return -1
+      }
+      const text = fs.readTextSync(path)
+      const line = text.split('\n').find((l: string) => l.startsWith('- 今天的日程：'))
+      if (line === undefined) {
+        return -1
+      }
+      const body = line.substring('- 今天的日程：'.length).trim()
+      if (body === '无') {
+        return 0
+      }
+      if (WidgetState.isUnavailableLabel(body)) {
+        return -1
+      }
+      const match = /^(\d+)\s*个/.exec(body)
+      return match === null ? -1 : Number(match[1])
+    } catch (error) {
+      return -1
+    }
+  }
+
+  /** 剪贴板里有没有**可读且非空**的内容（读失败不算有）。 */
+  static readClipboardPresent(context: common.Context): boolean {
+    try {
+      const path = `${context.filesDir}/workspace/DEVICE-STATE.md`
+      if (!fs.accessSync(path)) {
+        return false
+      }
+      const text = fs.readTextSync(path)
+      const line = text.split('\n').find((l: string) => l.startsWith('- 剪贴板：'))
+      if (line === undefined) {
+        return false
+      }
+      const body = line.substring('- 剪贴板：'.length).trim()
+      return body.length > 0 && body !== '（空）' && body !== '（读取失败）'
+    } catch (error) {
+      return false
+    }
+  }
+
+  /**
+   * 组装建议输入（规则引擎与模型 prompt 共用同一份状态，避免两边口径不同）。
+   *
+   * 这是「自动推理生成」的落点：每次 `publish`（状态变化 / 前台 5 分钟 / 后台 2 小时）
+   * 都按**此刻**的场景重算，建议变了就推送（去重里含 `suggest`）。
+   */
+  static adviceInput(context: common.Context, status: WidgetStatus, memoryCount: number): AdviceInput {
+    try {
+      const scene: SceneSnapshot | null = readScene(context)
+      const now = new Date()
+      const hour = scene !== null ? scene.time.hour : now.getHours()
+      const minute = scene !== null ? scene.time.minute : now.getMinutes()
+      const dayOfWeek = scene !== null ? scene.time.dayOfWeek : now.getDay()
+      const input: AdviceInput = {
+        hour: hour,
+        minute: minute,
+        dayOfWeek: dayOfWeek,
+        motion: scene !== null ? scene.motion.state : 'unknown',
+        batteryLevel: scene !== null ? scene.battery.level : -1,
+        charging: scene !== null ? scene.battery.charging : false,
+        online: scene !== null ? scene.network.online : false,
+        networkType: scene !== null ? scene.network.type : 'unknown',
+        calendarCount: WidgetState.readCalendarCount(context),
+        clipboardPresent: WidgetState.readClipboardPresent(context),
+        memoryCount: memoryCount,
+        status: status,
+      }
+      return input
+    } catch (error) {
+      const now = new Date()
+      return {
+        hour: now.getHours(),
+        minute: now.getMinutes(),
+        dayOfWeek: now.getDay(),
+        motion: 'unknown',
+        batteryLevel: -1,
+        charging: false,
+        online: false,
+        networkType: 'unknown',
+        calendarCount: -1,
+        clipboardPresent: false,
+        memoryCount: memoryCount,
+        status: status,
+      }
+    }
+  }
+
+  /** 规则建议（`adviceInput` + `advise`）。 */
+  static adviseNow(context: common.Context, status: WidgetStatus, memoryCount: number): string {
+    try {
+      return advise(WidgetState.adviceInput(context, status, memoryCount))
+    } catch (error) {
+      return ''
+    }
+  }
+
+  /**
    * 猜用户接下来会问什么（2026-11-29 陈景翀：「FormKit 卡片要主动猜测我要发什么 给出一个可能的选项」）。
    *
    * 只用端侧拿得到的三样东西：今天的日程、剪贴板、鸿记住的条数。
@@ -386,8 +707,11 @@ export class WidgetState {
     const memoryLabel = snapshot.memoryCount > 0 ? `记住 ${snapshot.memoryCount} 件事` : '还没记住什么'
     // 「今天 N 个日程」——端侧独有：卡片上直接看到今天要做什么
     const calendarLabel = WidgetState.readTodayEventsLabel(context)
-    // 主动猜测：卡片上那个能点的问题（点一下直接进输入框，不是只跳到 App）
-    const suggestText = WidgetState.guessQuestion(context, snapshot.memoryCount)
+    // 建议：优先用快照里「按当前状态算出来」的那条（2026-12-04）；
+    // 老快照没有这个字段时才退回固定规则链（guessQuestion）。
+    const suggestText = snapshot.suggest.length > 0
+      ? snapshot.suggest
+      : WidgetState.guessQuestion(context, snapshot.memoryCount)
     // 受限视图 v0 · 槽位 2（2026-12-02）：空态文案称呼用户（「陈景翀，还没有结果」）。
     // name 只来自投影 `<dsh-home>/ontology/operator-view.json` 的白名单字段；
     // 有真实结果时 summary 原样用，空态才拼名字（见 CardRedact.cardEmptySummary）。

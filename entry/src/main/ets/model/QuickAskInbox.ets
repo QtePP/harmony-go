@@ -7,8 +7,11 @@
  * inbox mirrors the ShareInbox pattern: the executor pushes the sentence, the
  * page registers a listener and receives it whenever it is ready.
  *
- * Contract (docs/OS-INTEGRATION.md §9): the text only **prefills** the input
- * box. It is never sent automatically — the user still reviews and taps send.
+ * Contract: the text only **prefills** the input box by default.
+ * **例外（2026-12-04 陈景翀 05:34「没有自动推理生成重新刷新」）**：桌面卡片点击带来的
+ * 猜测句（`from=widget`）携带 `autoSend=true`——点卡片这个动作本身就是「确认这个猜测」，
+ * 页面收到后自动推理一轮，回答完由 `WidgetState.publish` 刷新卡面。
+ * 其它入口（insight intent / 快捷方式 / `aa start`）仍然是只预填、不自动发送。
  * An empty push is ignored, and delivering consumes the pending value so a
  * page rebuild cannot repeat the prefill.
  *
@@ -23,7 +26,7 @@
 
 import { hilog } from '@kit.PerformanceAnalysisKit'
 
-export type QuickAskListener = (text: string) => void
+export type QuickAskListener = (text: string, autoSend: boolean) => void
 
 const DOMAIN = 0x0000
 const TAG = 'QuickAskInbox'
@@ -32,6 +35,7 @@ const MAX_TEXT = 2000
 
 export class QuickAskInbox {
   private static pending: string = ''
+  private static pendingAuto: boolean = false
   private static listener: QuickAskListener | null = null
 
   /** Register the page listener; a pending sentence is delivered right away. */
@@ -45,7 +49,7 @@ export class QuickAskInbox {
   }
 
   /** Push one sentence from the intent executor (trimmed, length-capped). */
-  static push(text: string): void {
+  static push(text: string, autoSend: boolean = false): void {
     if (typeof text !== 'string') {
       return
     }
@@ -54,6 +58,7 @@ export class QuickAskInbox {
       return
     }
     QuickAskInbox.pending = trimmed.length > MAX_TEXT ? trimmed.substring(0, MAX_TEXT) : trimmed
+    QuickAskInbox.pendingAuto = autoSend === true
     QuickAskInbox.deliver()
   }
 
@@ -68,8 +73,10 @@ export class QuickAskInbox {
       return
     }
     const text = QuickAskInbox.pending
+    const autoSend = QuickAskInbox.pendingAuto
     QuickAskInbox.pending = ''
-    listener(text)
+    QuickAskInbox.pendingAuto = false
+    listener(text, autoSend)
     // Length only: the sentence itself must not reach the log.
     hilog.info(DOMAIN, TAG, 'delivered to page, len=%{public}d', text.length)
   }

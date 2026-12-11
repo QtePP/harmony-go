@@ -8,8 +8,10 @@ import { BusinessError } from '@kit.BasicServicesKit'
 import { BootPhase, NodeHost } from '../host/NodeHost'
 import { AppConfig } from '../common/AppConfig'
 import { ProxyProbe } from '../common/ProxyProbe'
-import { LocalGateContext, matchLocalIntent } from '../common/LocalGate'
+import { LocalGateContext, LocalRouteDecision, matchLocalIntent, routeLocalIntent } from '../common/LocalGate'
 import { LocalGateCache } from '../common/LocalGateCache'
+import { recordChain } from '../common/ChainLog'
+import { FindingRecord, recordFinding, mergeFindings } from '../common/FindingsLog'
 import { PluginConfig } from '../common/PluginConfig'
 import { PluginCatalog, PluginRow } from '../model/PluginCatalog'
 import { ChatMessage, ContentHit, Role, SessionStore, SessionSummary, ToolTrace, newSessionId, titleOf } from '../model/ChatModel'
@@ -22,6 +24,7 @@ import { DirGrant } from '../host/DirGrant'
 import { ShareInbox } from '../model/ShareInbox'
 import { QuickAskInbox } from '../model/QuickAskInbox'
 import { WidgetState } from '../common/WidgetState'
+import { buildAdvicePrompt, cleanModelAdvice, MODEL_ADVICE_INTERVAL_MS } from '../common/CardAdvisor'
 import { FileTouch, RollbackReport, SnapshotStore, writePathsOf } from '../model/Rollback'
 import { TodoItem, isTodoTool, todosFromJson, todosFromRaw } from '../model/TodoModel'
 import { GoalState, goalFromJson, goalFromRaw, isGoalTool } from '../model/GoalModel'
@@ -331,6 +334,16 @@ struct Index {
    * await and closes that window.
    */
   private sendLatch: boolean = false
+  /** 2026-12-04：冷启动时卡片点击的自动推理要等 host 就绪；先挂起，init 尾部再发。 */
+  private hostReady: boolean = false
+  private pendingCardAsk: string = ''
+  // 2026-12-04 06:2x（陈景翀「每 N 分钟调一次模型来写建议」）：隐藏的「建议会话」。
+  // 它和聊天会话完全隔离：更新只进 adviceBuffer，不进对话；跑完即关。
+  private adviceSessionId: string = ''
+  private adviceBuffer: string = ''
+  private adviceBusy: boolean = false
+  private adviceTimer: number = -1
+  private adviceFirstTimer: number = -1
   /** A drop that arrived while the reconnect chain was already running. */
   private redispatchDisconnect: string = ''
   /** Pre-turn file snapshots, keyed by turn key (see Rollback.ets). */
@@ -383,14 +396,26 @@ struct Index {
    * would never receive it.
    */
   onPageShow(): void {
-    QuickAskInbox.setListener((text: string) => {
-      // Prefill only. Sending stays a user action (docs/OS-INTEGRATION.md §9).
-      this.shareText = text
+    if (this.hostReady) {
+      this.scheduleAdvice()
+    }
+    QuickAskInbox.setListener((text: string, autoSend: boolean) => {
+      if (!autoSend) {
+        // 其它入口（insight intent / 快捷方式 / aa start）仍然只预填。
+        this.shareText = text
+        return
+      }
+      // 卡片点击 = 确认猜测 → 自动推理一轮（2026-12-04 05:34 陈景翀「没有自动推理生成重新刷新」）。
+      // 冷启动时 host 还没就绪，先挂起，init 尾部再发。
+      this.pendingCardAsk = text
+      this.tryAutoSend()
     })
   }
 
   onPageHide(): void {
     QuickAskInbox.clearListener()
+    // 后台不跑模型建议（省电/省 token），回前台重新排。
+    this.clearAdviceTimers()
   }
 
   aboutToAppear(): void {
@@ -406,6 +431,7 @@ struct Index {
   aboutToDisappear(): void {
     ShareInbox.clearListener()
     QuickAskInbox.clearListener()
+    this.clearAdviceTimers()
     // A page that is going away must not leave a timer that resends a
     // decision into a torn-down UI. The pending requests die with the page,
     // just like they died with the socket before.
@@ -498,6 +524,122 @@ struct Index {
     // the model picker have a live session to target.
     await this.ensureAcpCurrentSession()
     this.onShortcutRequest()
+    this.hostReady = true
+    this.tryAutoSend()
+    this.scheduleAdvice()
+  }
+
+  /**
+   * 前台定时生成模型建议：打开后 12s 先来一条，之后每 N 分钟一条。
+   *
+   * 2026-12-04 06:30 修：`onPageShow` 每次回前台都会重排定时器，于是「12s 首条」
+   * 会被反复触发（实测 06:28 / 06:29 一分钟内生成两条、两次模型调用）。
+   * 现在：**最近一条模型建议还没过半个周期**就不排首条——只保留周期定时。
+   */
+  private scheduleAdvice(): void {
+    this.clearAdviceTimers()
+    if (this.context === null) {
+      return
+    }
+    const snapshot = WidgetState.read(this.context)
+    const now = Date.now()
+    const fresh = snapshot.suggestKind === 'model' && snapshot.suggestAt > 0
+      && now - snapshot.suggestAt >= 0 && now - snapshot.suggestAt < MODEL_ADVICE_INTERVAL_MS / 2
+    if (!fresh) {
+      this.adviceFirstTimer = setTimeout(() => {
+        this.adviceFirstTimer = -1
+        void this.runAdviceModel('first')
+      }, 12000)
+    }
+    this.adviceTimer = setInterval(() => {
+      void this.runAdviceModel('interval')
+    }, MODEL_ADVICE_INTERVAL_MS)
+  }
+
+  private clearAdviceTimers(): void {
+    if (this.adviceFirstTimer >= 0) {
+      clearTimeout(this.adviceFirstTimer)
+      this.adviceFirstTimer = -1
+    }
+    if (this.adviceTimer >= 0) {
+      clearInterval(this.adviceTimer)
+      this.adviceTimer = -1
+    }
+  }
+
+  /**
+   * 跑一次「写建议」的模型调用（隐藏会话，不污染聊天）。
+   *
+   * 约束：
+   *   - 一次只跑一个（adviceBusy）；60 秒不返回就取消并关会话，不拖住下一个周期；
+   *   - 只把 `agent_message_chunk` 收进 adviceBuffer，其它更新直接丢弃；
+   *   - 结果清洗后写 `WidgetState.publishModelSuggest`，由它去重/推送。
+   */
+  private async runAdviceModel(why: string): Promise<void> {
+    if (!this.hostReady || this.adviceBusy || this.context === null || !this.host.isAcp()) {
+      return
+    }
+    this.adviceBusy = true
+    this.adviceBuffer = ''
+    try {
+      const status = this.running ? 'running' : (this.approvals.count() > 0 ? 'approval' : 'idle')
+      const input = WidgetState.adviceInput(this.context, status, WidgetState.readMemoryCount(this.context))
+      const prompt = buildAdvicePrompt(input)
+      const cwd = this.workspaceOf(this.currentProjectId)
+      const created = await this.host.acp.sessionNew(cwd)
+      const sid = created.sessionId === undefined ? '' : created.sessionId
+      if (sid.length === 0) {
+        return
+      }
+      this.adviceSessionId = sid
+      await this.promptWithTimeout(sid, prompt)
+      const text = cleanModelAdvice(this.adviceBuffer)
+      // 每次**尝试**都记一行（即使内容和上次一样、不触发写入），否则「周期到底跑没跑」看不出来。
+      recordChain(this.context, 'route', `advice-model-run:${why}:len=${text.length}`)
+      if (text.length > 0) {
+        WidgetState.publishModelSuggest(this.context, text)
+        recordChain(this.context, 'route', `advice-model:${why}:${text.slice(0, 40)}`)
+      }
+    } catch (error) {
+      recordChain(this.context, 'route', `advice-model-failed:${why}`)
+    } finally {
+      const sid = this.adviceSessionId
+      this.adviceSessionId = ''
+      this.adviceBuffer = ''
+      this.adviceBusy = false
+      if (sid.length > 0) {
+        void this.host.acp.sessionClose(sid).catch((error: Error) => {
+          hilog.warn(0x0000, 'testTag', 'advice session close failed: %{public}s', error.message)
+        })
+      }
+    }
+  }
+
+  /** 60 秒硬超时：建议不许拖住后面的周期。 */
+  private async promptWithTimeout(sid: string, prompt: string): Promise<void> {
+    const timeout = new Promise<void>((resolve) => {
+      setTimeout(() => resolve(), 60000)
+    })
+    const run = (async (): Promise<void> => {
+      await this.host.acp.sessionPrompt(sid, prompt)
+    })()
+    await Promise.race([run, timeout])
+  }
+
+  /**
+   * 2026-12-04：卡片点击后的「自动推理」发送点。
+   * 只有在 host 就绪、没有在跑、且确实有挂起的猜测句时才发；发完即清，不重复。
+   */
+  private tryAutoSend(): void {
+    if (!this.hostReady || this.pendingCardAsk.length === 0 || this.running) {
+      return
+    }
+    const text = this.pendingCardAsk
+    this.pendingCardAsk = ''
+    this.shareText = ''
+    setTimeout(() => {
+      void this.send(text, [])
+    }, 150)
   }
 
   /**
@@ -1046,6 +1188,45 @@ struct Index {
    * Push one desktop-card snapshot. Best-effort: the card is a convenience and
    * must never fail a turn. Status: approval > running > idle.
    */
+  /**
+   * 2026-12-04 03:0x：**prompt 失败落盘**（`dsh-home/diag/prompt-errors.jsonl`）。
+   *
+   * 为什么：`session/prompt` 失败原来只变成一条聊天消息（UI 可见、日志不可见），
+   * 导致「发消息失败」这件事**不能被机器验收**——只能人看截图。
+   * 现在每次失败都 append 一行 JSON，`e2e-acceptance` 可以 pull 下来当证据。
+   *
+   * 边界：只写「谁 + 什么时候 + 什么错误」，**不写消息正文**（正文可能含用户隐私）。
+   */
+  private recordPromptError(where: string, message: string): void {
+    if (this.context === null) {
+      return
+    }
+    try {
+      const dir = `${this.context.filesDir}/dsh-home/diag`
+      try {
+        fs.mkdirSync(dir, true)
+      } catch {
+        // 已存在
+      }
+      const path = `${dir}/prompt-errors.jsonl`
+      const row = JSON.stringify({
+        at: new Date().toISOString(),
+        where,
+        // 只留前 400 字符，够定位；不写 prompt 正文
+        message: message.slice(0, 400),
+      })
+      const f = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.APPEND)
+      try {
+        fs.writeSync(f.fd, row + '\n')
+      } finally {
+        fs.closeSync(f)
+      }
+      hilog.error(0x0000, 'testTag', 'prompt 失败（%{public}s）：%{public}s', where, message.slice(0, 200))
+    } catch (err) {
+      hilog.warn(0x0000, 'testTag', 'prompt 失败落盘也失败了：%{public}s', JSON.stringify(err))
+    }
+  }
+
   private publishWidget(status: 'idle' | 'running' | 'approval', summary?: string): void {
     if (this.context === null) {
       return
@@ -1081,9 +1262,17 @@ struct Index {
   private latestAnswerLine(): string {
     for (let index = this.messages.length - 1; index >= 0; index--) {
       const message = this.messages[index]
-      if (message.role === Role.ASSISTANT && message.text.trim().length > 0) {
-        return Index.summaryLine(message.text)
+      if (message.role !== Role.ASSISTANT || message.text.trim().length === 0) {
+        continue
       }
+      // 2026-12-03 20:2x 修：**排除本地规则回复**（问候/时间/算术等）。
+      // 本地规则回复的 note 是「本机规则」——它不是「最新答案」，只是门卫的回话。
+      // 不排除的话，应用重启后 latestAnswerLine() 会命中历史问候，
+      // 把卡片上的场景摘要覆盖成「你好，我在。要处理什么？」（实测日志可证）。
+      if (message.note === '本机规则') {
+        continue
+      }
+      return Index.summaryLine(message.text)
     }
     return ''
   }
@@ -1373,7 +1562,10 @@ struct Index {
     // local rules, before the session is opened and before any model request.
     // Attachments always go to the real agent; an image is not a greeting.
     if (attachPaths.length === 0) {
-      const local = matchLocalIntent(text, new LocalGateContext(new Date(), AppConfig.model))
+      // 2026-12-04 07:4x（B5）：改用 `routeLocalIntent`——它产出**可回放的决定**（confidence + reason）。
+      // `matchLocalIntent` 保留给老调用方；新代码一律走带决定的这个。
+      const decision: LocalRouteDecision = routeLocalIntent(text, new LocalGateContext(new Date(), AppConfig.model))
+      const local = decision.handled ? decision : null
       if (local !== null) {
         if (this.messages.length === 0 && (this.title.length === 0 || this.title === '新会话')) {
           this.title = titleOf(text)
@@ -1385,6 +1577,12 @@ struct Index {
         this.append(new ChatMessage(newSessionId(), Role.ASSISTANT, local.reply, '本机规则'))
         void this.persist()
         this.publishWidget('idle', local.reply)
+        // **B5 的核心**：把决定的理由写进链路，而不是只写一个 intent 名。
+        recordChain(this.context, 'route', `local:${local.intent} conf=${local.confidence.toFixed(2)} reason=${local.reason}`)
+        // 2026-12-04 07:1x（B4）：**本地门卫的结论也要回流**。
+        // 它走的是提前 return 的分支，**不经过 `settlePersist`**——
+        // 如果只在 settlePersist 里写，本机规则回答的那一半永远没有结论账。
+        this.recordTurnFinding()
         return
       }
     }
@@ -1395,11 +1593,17 @@ struct Index {
     if (AppConfig.apiKey.trim().length === 0) {
       this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
         '尚未配置 API Key，本条消息未发送。请到「设置」填入密钥后重试。', '提示'))
+      recordChain(this.context, 'route', 'blocked:no-api-key')
       return
     }
     if (this.context !== null && attachPaths.length === 0) {
       LocalGateCache.record(this.context, text, false)
     }
+    // 2026-12-04 07:4x（B5）：**未命中也要记理由**——
+    // 只记「走了模型」等于没记，读者不知道是本机规则不认识、还是有附件、还是空文本。
+    const missDecision: LocalRouteDecision = routeLocalIntent(text, new LocalGateContext(new Date(), AppConfig.model))
+    recordChain(this.context, 'route',
+      `model:${this.host.isAcp() ? 'acp' : 'sdk'} conf=${missDecision.confidence.toFixed(2)} reason=${missDecision.reason}`)
     this.publishWidget('running')
     if (this.host.isAcp()) {
       await this.sendAcp(text, attachPaths)
@@ -1423,12 +1627,17 @@ struct Index {
     this.running = true
     this.traceRow = null
     this.turnStartedAt = Date.now()
+    recordChain(this.context, 'prompt-start', this.currentId)
     try {
       await this.host.client.prompt(this.currentId, text)
       this.openedSessions.add(this.currentId)
+      recordChain(this.context, 'prompt-done', `${Date.now() - this.turnStartedAt}ms`)
     } catch (error) {
       this.running = false
-      this.append(new ChatMessage(newSessionId(), Role.SYSTEM, `发送失败：${(error as Error).message}`, '错误'))
+      const msg1 = (error as Error).message
+      recordChain(this.context, 'prompt-failed', msg1)
+      this.recordPromptError('prompt', msg1)
+      this.append(new ChatMessage(newSessionId(), Role.SYSTEM, `发送失败：${msg1}`, '错误'))
     }
   }
 
@@ -1584,8 +1793,14 @@ struct Index {
     // arrive during this turn have somewhere to record their snapshots.
     this.beginTurn(user.id)
     this.turnStartedAt = Date.now()
+    // 2026-12-04 13:4x：**ACP 路径原来没有 `prompt-start` 记录**——
+    // 我只在 SDK 路径（`sendSdk`）插了，而**真实对话走的是 ACP**（`host.isAcp()` 为 true 时 `dispatchSend` 直接转这里）。
+    // 实测踩到：陈景翀 05:37 发了消息、模型也答了、`finding-recorded` 也写了，**但 `prompt-start` 仍是 0**，
+    // 验收闸的 R8「链路完整性」因此一直 UNVERIFIED。**仪表装在没人走的那条路上。**
+    recordChain(this.context, 'prompt-start', `acp:${this.currentId}`)
     try {
       const result = await this.host.acp.sessionPromptBlocks(this.currentId, blocks)
+      recordChain(this.context, 'prompt-done', `acp:${Date.now() - this.turnStartedAt}ms`)
       this.turnInFlight = false
       this.running = false
       this.liveAssistant = null
@@ -1605,6 +1820,8 @@ struct Index {
         void Notify.turnFinished(this.latestAnswerLine())
       }
     } catch (error) {
+      // 2026-12-04 13:4x：ACP 路径的失败也要进链路（和 SDK 路径对齐）
+      recordChain(this.context, 'prompt-failed', `acp:${(error as Error).message.slice(0, 200)}`)
       this.turnInFlight = false
       this.running = false
       this.liveAssistant = null
@@ -1631,6 +1848,7 @@ struct Index {
         this.append(new ChatMessage(newSessionId(), Role.SYSTEM,
           '当前连接未开放图片输入：需默认模型为 DeepSeek-V4.1-Flash 并重启应用。', '提示'))
       } else {
+        this.recordPromptError('prompt-stream', message)
         this.append(new ChatMessage(newSessionId(), Role.SYSTEM, `发送失败：${message}`, '错误'))
         void Notify.turnFailed(message)
       }
@@ -1861,6 +2079,21 @@ struct Index {
   /** Render one session/update notification into the transcript. */
   /** Buffer one chunk; a single timer drains the queue per frame. */
   private queueAcpUpdate(payload: AcpUpdatePayload): void {
+    // 2026-12-04：隐藏建议会话的流不显示在对话里，只收文本。
+    if (payload.sessionId !== undefined && this.adviceSessionId.length > 0 && payload.sessionId === this.adviceSessionId) {
+      const update = payload.update
+      if (update !== undefined) {
+        const kind = update.sessionUpdate === undefined ?
+          (update.type === undefined ? '' : update.type) : update.sessionUpdate
+        if (kind === 'agent_message_chunk') {
+          const text = textOfUpdateContent(update.content)
+          if (text.length > 0) {
+            this.adviceBuffer += text
+          }
+        }
+      }
+      return
+    }
     this.updateQueue.push(payload)
     if (this.updateTimer >= 0) {
       return
@@ -1900,6 +2133,76 @@ struct Index {
     this.drainAcpUpdates()
     if (!hadQueued) {
       void this.persist()
+    }
+    // 2026-12-04 07:0x（B4）：**环 5 结论回流**。
+    // `settlePersist` 是每轮结束的**唯一汇合点**（成功走这里、失败也走这里），
+    // 所以放这里能保证「每一轮都留一份结论」，不管成败。
+    this.recordTurnFinding()
+  }
+
+  /**
+   * 2026-12-04 07:0x（B4）：把这一轮的结论落成 `memory/findings/f-*.json`。
+   *
+   * 结论取**最后一条助手消息**（不是用户消息、不是系统提示）。
+   * 为什么不在 `prompt-done` 写：那时流式回复还没落地，`messages` 里没有最终答案。
+   * 为什么不在流结束回调写：那条路径有多个分支，`settlePersist` 已经覆盖了全部。
+   */
+  private recordTurnFinding(): void {
+    // 找最后一条 assistant 消息
+    let conclusion = ''
+    let ok = false
+    for (let i = this.messages.length - 1; i >= 0; i--) {
+      const m = this.messages[i]
+      if (m.role === Role.ASSISTANT) {
+        conclusion = m.text
+        ok = true
+        break
+      }
+      // 最后一条系统消息是错误行 → 这一轮失败，但「失败」也是结论
+      if (m.role === Role.SYSTEM && m.note === '错误') {
+        conclusion = m.text
+        ok = false
+        break
+      }
+    }
+    const summary = conclusion.trim()
+    if (summary.length === 0) {
+      return
+    }
+    const record: FindingRecord = {
+      at: new Date().toISOString(),
+      childId: this.currentId,
+      childName: this.title.length > 0 ? this.title : '未命名会话',
+      parentId: 'device',
+      parentName: 'HarmonyGo',
+      // 脱敏 + 截断：**不写 prompt 正文**，只写结论摘要
+      // 2026-12-04 14:2x 修：**结论摘要是要被注入下一轮的，必须干净**。
+      // 实测问题（05:44 那两条）：
+      //   ① 原文带 markdown 标记（`**名字**`、`> 今天把旧版接口…`），注入后模型可能当成格式指令；
+      //   ② 原文含**对用户说的话**（「想让我记住什么，直接说一句就行」「你把那一句发我」）——
+      //      这些是**上一轮助手的口吻**，混进下一轮的上下文里可能被误读成用户意图；
+      //   ③ 120 字太长，两条就吃掉 300+ 字符，而 `_summary.md` 最多注入 40 行。
+      // 处理：剥 markdown 标记 → 折叠空白 → **只保留第一句**（结论的主干通常在第一句）→ 截 80 字。
+      summary: (() => {
+        const flat = summary
+          .replace(/\*\*/g, '')          // 粗体标记
+          .replace(/^[>\-\s]+/gm, '')     // 引用/列表前缀
+          .replace(/[\n\r]+/g, ' ')     // 换行折成空格
+          .replace(/\s{2,}/g, ' ')       // 多余空白
+          .trim()
+        // 只取第一句：遇到「。」「！」「？」就断（保留标点）
+        const m = flat.match(/^[^。！？!?\n]{1,80}[。！？!?]?/)
+        const head = m !== null ? m[0].trim() : flat.slice(0, 80)
+        return head.length > 0 ? head : flat.slice(0, 80)
+      })(),
+      refs: [this.currentId],
+      ok: ok,
+    }
+    const path = recordFinding(this.context, record)
+    if (path.length > 0) {
+      recordChain(this.context, 'finding-recorded', `${ok ? 'ok' : 'fail'}:${record.summary.slice(0, 50)}`)
+      // 每次追加后重算摘要（append-only，幂等判据是「两次内容相同」）
+      void mergeFindings(this.context)
     }
   }
 
