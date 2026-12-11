@@ -282,3 +282,77 @@ C 的边界：规则存 payload 侧 `brain/triggers.json`，每条默认关闭�
 
 **结论**：真正能用的 6 件事，全是"用户一句话 → 系统里真的发生了一件事"；
 剩下 4 件卡在**系统不给权限/不给入口**，不是实现能力问题。这 6 件就是产品的实质。
+
+## 12. 跨应用读取 P0（2026-12-11）：能读的读深，读不到的不装作能读
+
+> 陈景翀 2026-12-11：「跨系统跨应用读取信息」。
+> 本地 SDK 事实来源：`/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/lib/PermissionDefinitions.json`（API 26）；
+> 真机证据：`.hong/evidence/read-p0-20261211/`（审计台账原文 + 选择器布局 + 截图）。
+
+### 12.1 一句话
+
+三方应用能「跨系统跨应用读」的，只有**用户在场**的那几条：系统日历、剪贴板（前台）、联系人选择器、
+文件/图库**选择器**、Download / Documents **公共目录**、分享入口、DataShare（发布方允许时）。
+通知 / 短信 / 通话 / 联系人全库 / 相册全库 / 使用统计 / 屏幕内容**读不到**——权限级别锁死，不是实现问题。
+
+### 12.2 能读 / 读不到（本地 SDK 实测的权限级别）
+
+| 目标 | 权限 / 路径 | availableLevel | 结论 |
+|---|---|---|---|
+| 系统日历 | `READ/WRITE_CALENDAR` | normal | ✅ `sys_calendar_list/add`（已有） |
+| 剪贴板（前台） | 无（读取时系统提示） | — | ✅ `sys_clipboard_*`（读取先审批） |
+| 联系人 | `contact.selectContacts()` | 零权限（picker） | ✅ `sys_contact_pick`（用户选谁给谁；本次补全 phones/emails） |
+| 文件（用户选） | `DocumentViewPicker` | 零权限（临时授权） | ✅ **新** `sys_file_pick` |
+| 图片（用户选） | `photoAccessHelper.PhotoViewPicker` | 零权限（临时授权） | ✅ **新** `sys_photo_pick` |
+| Download 目录 | `READ_WRITE_DOWNLOAD_DIRECTORY` | user_grant / **normal** | ✅ **新** `sys_userfile_list/read`（系统弹窗 + 单层只读） |
+| Documents 目录 | `READ_WRITE_DOCUMENTS_DIRECTORY` | user_grant / normal | ✅ 同一 handler，`scope:"documents"`（设备 Documents 为空，未真机验） |
+| 分享入口 | `ShareInbox` | 零权限 | ✅（已有，任意 app → 本应用） |
+| 其他 app 主动共享的数据 | `dataShare` proxy + allowList | 无 | ✅（已有，发布方允许才可读） |
+| 健康数据 | `READ_HEALTH_DATA` | user_grant / **normal** | ⛔ **本批不做**：Health Service Kit 需要华为账号、运动健康服务申请与 AGC `Client ID`（`devecocli docs` 实测文档要求），不是纯端侧能力 |
+| 系统通知内容 | `NOTIFICATION_CONTROLLER` | system_grant / **system_core** | ❌ 绝对不可；无障碍旁路在本机 ROM 上也无法开启（§9/§10 已验 FAIL） |
+| 短信 / 通话记录 / 联系人全库 | `RECEIVE_SMS` / `READ_CALL_LOG` / `READ_CONTACTS` | user_grant / **system_basic** | ❌ 三方拿不到（ACL 也不走） |
+| 相册全库 | `READ_IMAGEVIDEO` | user_grant / **system_basic** | ❌ 只能 picker 逐张选 |
+| 使用统计 / 屏幕内容 | 无公开 API / `CAPTURE_SCREEN` system_core | — | ❌ |
+
+### 12.3 新工具（Node 侧 `@ohos/dsh-tool-system`，ArkTS 侧 `HostBridge`）
+
+| 工具 | 入参 | 行为 | 隐私闸 |
+|---|---|---|---|
+| `sys_file_pick` | `suffixes?`、`max?` | 系统文件选择器 → 用户选中 → 复制进 `<filesDir>/imports/<批次>/`，返回 `{name,path,size,ext}` | 选择器本身=用户在场；每次写审计 |
+| `sys_photo_pick` | `max?` | 系统图库选择器 → 同上（图片原样复制，交给 `read_image`） | 同上 |
+| `sys_userfile_list` | `scope?`(download/documents)、`limit?`、`suffix?` | 列公共目录**单层**元数据（名称/大小/修改时间），新→旧，≤50 条 | ①系统目录权限弹窗（首次）②`approval` 档位为 `ask` 时每次弹审批卡 ③审计 |
+| `sys_userfile_read` | `scope?`、`name`（单层文件名） | 读一个文件：文本 → 内联预览（≤64KB，截断显式标注）；二进制 → 复制进 imports 返回路径 | 同 list；`name` 拒绝 `/`、`\`、`..`、控制字符 |
+
+实现要点：
+- **导入目录**：`<filesDir>/imports/<YYYYMMDD-HHmmss>-<kind>-<rand>/`；dsh 的 `read`/`read_image` 可读
+  （不在 `DSH_READ_DENY` 里），批次超过 **7 天**在下一次导入时清掉。
+- **只读、单层**：`userfile_read` 不走子目录；`name` 非法直接 `E_BAD_PARAMS`。
+- **授权生效慢半拍**：首次授予目录权限后同一秒的 list 会 `Operation not permitted`（实测），
+  `HostBridge` 对 list/stat/copy 做 **3 × 250ms 有界重试**。
+- **档位即审批策略**：`DSH_PERMISSION_MODE=danger-full-access` 时 dsh 的审批策略是 `never`
+  （`approval.request` 立刻 `rejected`，实测 ms=2）——该档位读工具不再走审批 seam，
+  由系统权限弹窗/选择器作为用户在场证明；`workspace-write` / `read-only` 仍每次弹卡。
+  json 里带 `approval:"skipped(danger-full-access)"` 便于审计区分。
+- 每个动作仍走统一审计：`dsh-home/brain/audit/system-actions.jsonl`（时间/工具/参数摘要/结果/耗时）。
+
+### 12.4 验收（真机，2026-12-11）
+
+| 工具 | 结果 | 关键证据 |
+|---|---|---|
+| `sys_userfile_list` | **PASS**（Download 3 项，含 51 B 测试文本） | 审计 `ok:true`；系统弹窗授权 hilog `GRANT result:1` |
+| `sys_userfile_read` | **PASS**（51 B 原文回读） | 审计 `ok:true, ms=11`；聊天里代码块原文 |
+| `sys_file_pick` | **PASS**（选择器 40.6 s → 导入 51 B） | 审计 `ok:true, ms=40596`；`imports/...-file-*` |
+| `sys_photo_pick` | **PASS**（图库选择器 19.1 s → 导入 jpg） | 审计 `ok:true, ms=19121`；`imports/...-photo-*` |
+
+设备：MLR-AL00 / API 26 / `tools(44)`（新工具在列）。完整命令、布局与未验边界见
+`.hong/evidence/read-p0-20261211/notes.md`。
+
+### 12.5 不做 / 下一步
+
+- **不做**：后台常驻监听剪贴板/通知/相册变化（耗电 + 隐私红线）；全库扫描（权限不允许且产品不需要）；
+  `READ_*` system_basic 权限的 ACL 硬闯（上架被拒 + 越权）。
+- **常驻采集单独立项**（陈景翀 2026-12-11 拍板）：先按需读稳，常驻另写隐私状态机再开。
+- **健康数据**：若要接，先完成 Health Service Kit 的华为侧申请 + AGC Client ID，再按「用户授权 → 读
+  步数/睡眠」实现；不在本轮。
+- 已读面的下一批候选：Documents 真机验、HEIC 转码、`sys_userfile_list` 子目录（当前故意只开一层）、
+  联系人 picker 全字段真机回归。

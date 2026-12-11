@@ -441,3 +441,33 @@ bash docs/tla/run-tlc.sh
   而不是变红（本地没拉 `.build/tla/tla2tools.jar` 属于正常状态），CI 另起 `tla-suite` 作业
   （Temurin 17 + 下载 jar）保证它不被跳过。任何一条 hunt 配置不再产出指定反例，或 safe 配置
   出现不变量违反，都会让 `test.sh tla` 与 CI 失败。
+
+## 15. 读取面扩围（2026-12-11）：跨应用读取 P0 的风险面
+
+> 背景：`sys_file_pick` / `sys_photo_pick` / `sys_userfile_list` / `sys_userfile_read` 上线（`docs/OS-INTEGRATION.md` §12）。
+> 这节只记「新增了哪些可读面、每道闸是什么、哪些是已知缺口」，不重复 §1–§14 的既有结论。
+
+| 新读面 | 触发条件 | 闸 | 落点 | 已知缺口（如实） |
+|---|---|---|---|---|
+| 系统文件选择器 | 模型调用 `sys_file_pick` | **系统 picker = 用户亲手选**；无额外审批卡 | 选中的文件复制进 `<filesDir>/imports/`，默认保留 7 天 | 模型可读 imports（设计如此）；7 天内文件内容对模型可读，过期清理 |
+| 系统图库选择器 | 模型调用 `sys_photo_pick` | 同上（`PhotoViewPicker`，**不申请相册权限、不扫全库**） | 同上（图片原样复制） | HEIC 等格式 `read_image` 兼容性未验 |
+| Download / Documents 列目录 | 模型调用 `sys_userfile_list` | 首次：系统**目录权限弹窗**；`ask` 档位：每次**审批卡**；`danger-full-access`：无卡（档位即策略） | 只回元数据（名字/大小/时间），单层 ≤50 条 | `danger-full-access` 下无 dsh 审批卡；靠系统权限（一次性）+ 审计留痕 |
+| Download / Documents 读文件 | `sys_userfile_read` | 同上 + 文件名单层校验（`/`、`\`、`..`、控制字符一律拒） | 文本内联预览（≤64KB，截断显式标注）；二进制复制进 imports | 文本预览会进对话上下文（用户主动要求读的）；`danger-full-access` 同上 |
+
+**共同约束（写进代码，不靠自觉）**：
+
+- **不做后台常驻**：没有剪贴板/通知/相册变化的轮询或监听；每次读都由一次模型工具调用或系统 picker 触发。
+  常驻采集是**单独立项**（陈景翀 2026-12-11 拍板先按需）。
+- **单层只读**：公共目录只开一层，不递归；`name` 非法 → `E_BAD_PARAMS`，不是「尽量读」。
+- **全部审计**：每个动作 append `dsh-home/brain/audit/system-actions.jsonl`；
+  导入批次目录记录在 json 返回值里（模型/用户都能看见文件从哪来）。
+- **档位即策略**：`danger-full-access` 的 dsh 审批策略是 `never`（审批请求被立刻 rejected）——
+  读工具在该档位**跳过审批 seam**，由系统权限弹窗/选择器作为用户在场证明，json 标
+  `approval:"skipped(danger-full-access)"`；`workspace-write`/`read-only` 仍每次弹卡。
+  这是产品口径：切到「完全放开」等于用户自己关掉了逐次确认，不是工具偷偷读。
+- **读不到的不装作能读**：通知（system_core）、短信/通话/联系人全库（system_basic）、相册全库
+  （`READ_IMAGEVIDEO` system_basic）、使用统计/屏幕内容（无 API / system_core）——矩阵见
+  `docs/OS-INTEGRATION.md` §12.2。
+
+**未验证**（接上 §12 的诚实边界）：首次授权那一拍的 EPERM 重试未在「权限重置后」复现；
+Documents 空目录未真机验；`workspace-write` 档位下的审批卡路径本轮未真机复验（设备在 `danger-full-access`）。
