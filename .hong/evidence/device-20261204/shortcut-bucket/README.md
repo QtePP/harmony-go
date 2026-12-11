@@ -3,11 +3,11 @@
 > 起因：`.hong/capabilities.md` §3.2 ② 一直写「`shortcut` 桶没被真机点过（只有分类代码）」。
 > 本轮真机走了一遍，结论是**两件事要分开记**：桶逻辑 PASS，启动器入口不存在。
 
-## 1. 桶逻辑：PASS（合成 want，设备 6MFGK26527000022）
+## 1. 桶逻辑：PASS（合成 want，设备 <serial>）
 
 ```bash
 HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
-D=6MFGK26527000022; F=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files
+D=<serial>; F=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files
 "$HDC" -t $D shell 'aa start -a EntryAbility -b com.qtepp.harmonygo --ps shortcutId new_chat'
 "$HDC" -t $D shell "tail -3 $F/dsh-home/widget/card-metrics.jsonl"
 ```

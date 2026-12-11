@@ -1,6 +1,6 @@
 # 成功轮次 `turnFinished` 通知路径 · 真机验收 · 2026-12-04 21:02 · **PASS**
 
-> 设备 `6MFGK26527000022`；**本轮不构建、不部署、不改代码**（`aa start` / `uitest uiInput` / 读台账 / 截图 OCR）。
+> 设备 `<serial>`；**本轮不构建、不部署、不改代码**（`aa start` / `uitest uiInput` / 读台账 / 截图 OCR）。
 > 待验的东西来自 `.hong/capabilities.md` §3.3 的「小缺口：只验了 `turnFailed`，成功轮次的 `turnFinished` 未验
 > ——云端故障下造不出成功轮次」。12-04 08:02 云端轮次已恢复，所以这条现在能验。
 
@@ -32,7 +32,7 @@
 
 ```bash
 HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc
-D=6MFGK26527000022; F=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files
+D=<serial>; F=/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files
 # 1) 预填（quickAsk 是 prefill-only，不会自动发）
 "$HDC" -t $D shell 'aa start -a EntryAbility -b com.qtepp.harmonygo --ps quickAskText "你好，用一句话回答我"'
 # 2) 布局里找 Button '发送' 的 bounds → 点它（本轮 [1448,2362][1563,2467]，中心 1505 2414）

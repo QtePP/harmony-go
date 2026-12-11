@@ -4,7 +4,7 @@
 
 ## 0. 现场读被挡（先说清楚这层，别把备份当现场）
 
-- 设备 `hdc list targets` → `6MFGK26527000022`（平板 MLR-AL00）。
+- 设备 `hdc list targets` → `<serial>`（平板 MLR-AL00）。
 - 设备 **重启后停在密码锁屏**：`uitest dumpLayout` 里有
   `ScreenLockRootComponent`、`screenLock_Text_enterPsd`、`text:"重启后需要输入密码"`、`numKeyBoard`；
   `aa start -b com.qtepp.harmonygo` 返回 `Error Code:10106102 ... The device screen is locked during the

@@ -1,13 +1,13 @@
 # 卡片指标：近 7 天窗口 —— 真机对账（2026-11-30 23:13–23:20）
 
-- 设备：平板 MLR-AL00 / `6MFGK26527000022`（横屏 2560×1600；23:12 恢复在线）
-- 部署：`bash scripts/deploy.sh 6MFGK26527000022` → `BUILD SUCCESSFUL` + `Smoke: PASS`，
+- 设备：平板 MLR-AL00 / `<serial>`（横屏 2560×1600；23:12 恢复在线）
+- 部署：`bash scripts/deploy.sh <serial>` → `BUILD SUCCESSFUL` + `Smoke: PASS`，
   `OLD_PID=60480 → NEW_PID=60625`；页面诊断里 bridge `pid: 60625`、boot `updatedAt 15:13:34Z` = **这版 HAP**。
   基线 commit `08fcee2` + 工作区 3 个未提交源码文件（本轮已入库 `965b8e0`）。
 
 ## 1. 页面（设置 → 诊断，横屏坐标）
 ```bash
-HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=<serial>
 "$HDC" -t $S shell "uinput -T -c 2477 161"        # 右上 ⚙ 打开设置
 # 滚到「保存 / 诊断」（横屏：fling 起点必须在 sheet 内 x≈1270）
 "$HDC" -t $S shell "uitest uiInput fling 1270 1450 1270 650 3000 40"   # ×N（本轮 5–6 次到「dsh 能力开关」，再 1 次）
@@ -28,7 +28,7 @@ HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/
 
 ## 2. 同刻 CLI（23:20:29，`cli.txt`）
 ```bash
-bash scripts/card-metrics.sh 6MFGK26527000022
+bash scripts/card-metrics.sh <serial>
 ```
 8 行逐项相等（差异只有 shell 输出里的 `**` markdown 与列宽空格）。
 

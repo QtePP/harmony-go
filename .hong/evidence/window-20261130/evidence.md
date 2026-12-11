@@ -2,7 +2,7 @@
 
 > **结论：B 不可区分（当前数据不足）** —— 窗口 == 全量、排除 0 行；真台账跨度 **31.14 h（1.2975 天）** < 7 天。
 > 这是合法结论，不是 PASS：口径已接上、窗口没被真数据区分。
-> 设备：平板 **MLR-AL00** / `6MFGK26527000022`（在线；当前横屏 2560×1600）
+> 设备：平板 **MLR-AL00** / `<serial>`（在线；当前横屏 2560×1600）
 > 源码锚：`HEAD 08fcee2` + 未提交的 `entry/src/main/ets/common/WidgetState.ets` / `entry/src/main/ets/pages/Index.ets` / `scripts/card-metrics.sh`
 
 ## 0. 窗口边界怎么算（读码，不是猜）
@@ -24,7 +24,7 @@
 ## 1. B 的核心证据：真台账实际跨度（真机，可复跑）
 
 ```
-$ HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+$ HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=<serial>
 $ "$HDC" -t $S file recv /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget/card-metrics.jsonl /tmp/ledger.jsonl
 $ python3  # 见 span.txt 的完整脚本
 rows=144 ts=144
@@ -64,7 +64,7 @@ oldest_leaves_window_at=2026-12-06 16:05:01 (in 136.6 h)
 ```
 $ bash scripts/test.sh arkts
 ✓ arkts（86 个文件）  全部通过
-$ bash scripts/deploy.sh 6MFGK26527000022
+$ bash scripts/deploy.sh <serial>
 BUILD SUCCESSFUL → Smoke: PASS → 进程已重启：OLD_PID=57368 → NEW_PID=57692
 ```
 
@@ -84,7 +84,7 @@ BUILD SUCCESSFUL → Smoke: PASS → 进程已重启：OLD_PID=57368 → NEW_PID
 ## 6. 复跑（约 3 分钟）
 
 ```bash
-HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=6MFGK26527000022
+HDC=/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc; S=<serial>
 # 1) 台账跨度（B 判据）
 "$HDC" -t $S file recv /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget/card-metrics.jsonl /tmp/ledger.jsonl
 python3 - <<'EOF'

@@ -35,7 +35,7 @@ ERROR: Error in keeps multi-digit counts, expect 今天 12 个，最近：晨会
 → 改回后 `bash scripts/test.sh local` 恢复 ✓（内容与 21:03 执行过的那次逐字节相同）。
 
 ## 5. 边界（诚实）
-- **真机未验**：21:00 `hdc list targets` = `[Empty]`（平板 6MFGK26527000022 不在线）。
+- **真机未验**：21:00 `hdc list targets` = `[Empty]`（平板 <serial> 不在线）。
   `uitest dumpLayout` grep 日程标题应 0 命中——这条**没跑**，待解锁后补。
 - 本轮只裁**卡片读取点**（`WidgetState.readTodayEventsLabel`）；`DEVICE-STATE.md` 里日程原文保留，
   因为 App 内回答「今天有什么事」要用它。NodeHost 未改。

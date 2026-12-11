@@ -2,7 +2,7 @@
 
 ## 1) 设备在线（hdc）
 $ hdc list targets
-6MFGK26527000022
+<serial>
 
 ## 2) 设备锁屏（重启后需密码）→ 现场读 ontology 被挡
 $ hdc -t <serial> shell "uitest dumpLayout ...; grep ScreenLockRootComponent / 密码提示"
