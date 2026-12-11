@@ -4133,3 +4133,35 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——12:50 基准后 4h 只读巡检 + 三项预登记复核（全绿无干预）+ **docs 计数刷新**（BASE-STATUS §0/§1/§5、BASE-SIGNALS §5.3/§8：233→281 行 / 13→37 条 `srcTime`）；
   验了——Δ300.001/300.008/299.996/300.002/300.023s、1933→1946 行（+13 逐行闭合：12 正常拍 + 1 背景行）、基准后 11 段间隔 max 300.023s、弹跳 13:15:47.661（−0.039s，hist 130 桶 68→69，bg 82→83，相邻拍 300.016s）、turn 两拍间隔 1800.2s（model 396→398）、观测流 281 行 T13 recorded、srcTime 37、stale 0、投影/A2UI PASS×2、base 36/36、unit 15/15、#FOREGROUND pid 15776；docs 门禁 `g20261211055855-by2l` 6/6、`check-doc-refs` OK（130 md）；
   下次——18:50 槽同口径巡检 + 四项预登记（两弹跳窗 15:25:47.7 / 17:35:47.7、十拍 model 398→408、观测 T14–T18 →291、停摆复现监视）+ 基准 1946 行 @ `05:56:46.257Z`。
+
+## 2026-12-11 16:2x 手动收口（陈景翀「最新的代码可以推送吗」）：未推送历史脱敏 + 工作区 WIP 入库，**双远端已推 83b3391**
+
+> 这不是定时槽（下一槽 18:50 照旧）；本段是手动会话的交接。**历史哈希已改写**，见文末口径。
+
+- **背景**：origin/main 停在 12-07 08:04（c5e5841），本地领先 **61 个 commit**；工作区另有
+  **18 个已跟踪改动 + 202 个未跟踪文件**（12-03～12-09 的卡片/场景/本体/端到端线 WIP，
+  一直标着「别人的 WIP、不替人打包」）。两条都推不了：WIP 里的 `lib/hits.js` 已被 12-07 推上去的
+  `dsh-ontology/index.js` import（**公开仓从 12-04 起就是断的：干净 clone 装出的载荷 import 失败**），
+  且未推送 commit 里有 52 个新文件带真机序列号（AGENTS §8.5 红线，本文件早先标着「须陈景翀拍板」）。
+- **做了（三件，陈景翀当场选了两条路）**：
+  ① **未推送历史脱敏**：`git filter-repo --replace-text/--replace-message --refs c5e5841..main`
+     改写 61 个未推送 commit，三个真机序列号 → `<serial>`；base（c5e5841）与已公开历史不动，
+     **没有 force push**。改前留 `backup/pre-sanitize-20261211-162440` 分支 + `/tmp` bundle。
+  ② **WIP 分类入库 11 个 commit**：chain / scene（含 WorkScheduler）/ card（建议引擎）/
+     local-gate（B5）/ ontology（hits + 索引）/ findings-inject（B4 读端）/ scripts（card 闸 + 工具）/
+     docs（端到端链 3 篇 + 卡片 E2E + 本体 DFS + 复盘 + 口径同步）/ privacy（9 个已跟踪证据脱敏）/
+     evidence（12-03～12-09 证据与日记）/ fix（check-doc-refs 非 ASCII 文件名）。
+  ③ **推送**：`bash scripts/push-all.sh` → GitHub + AtomGit 均 `c5e5841..83b3391`。
+- **验了（可复跑）**：门禁 `g20261211083103-95zu` **10/10 PASS**（历史无序列号新增行 / tip 与工作树
+  0 命中 / 工作树干净 / arkts 97 文件 / local / unit 15 套件 + ptc --jitless / `devecocli build`
+  BUILD SUCCESSFUL / hygiene 1237 文件 / doc-refs 152 md / push dry-run）；CI 同批三绿
+  （hygiene 13s、payload 1m9s 含 TLA+ 与 plugin suites、Pages 46s）；远端 `ls-remote` 两侧都是 **83b3391**。
+- **已知代价（诚实）**：
+  ① **旧 7 位 commit 哈希失效**：本文件 12-04～12-11 段引用的 `de47c4c`/`4eb388c`/`a572d4a` 等
+     在新历史里不存在（内容等价，只有序列号被换成 `<serial>`）；用 commit 消息搜同一段更可靠。
+  ② 已公开的 origin 历史里仍有 16 个文件带旧序列号（这次只清「未推送增量」，不改写已推历史）。
+  ③ `.dsh-gate` 里若干**已关闭**的历史门禁把证据文件 sha256 钉在了旧内容上；本轮脱敏/文档改动后
+     它们的 pin 会失配（结论仍是当时 PASS，台账是点-in-time 快照）。新门禁 10/10 覆盖本次交付。
+- **下次**：18:50 槽照旧只读巡检（基准 1946 行 @ `2026-12-11T05:56:46.257Z` 不变）；**新 commit 一律
+  不要再带序列号**（设备用 `lib/hong-device.mjs` 的 `resolveDevice()`；证据写 `<serial>`）；
+  docs 计数刷新触发线、停摆根因、外部条件（换新机/失败关闭/关权限反例）都不变。
