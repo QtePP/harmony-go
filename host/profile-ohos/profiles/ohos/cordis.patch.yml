@@ -1,4 +1,12 @@
 # Your patch layer for this dsh profile, applied after every bundle layer:
 # a top-level YAML array of loader patch entries (id-targeted config
 # overrides, disables, and insert lists; `!!js` expressions allowed).
-[]
+
+# 2026-12-04 10:2x（B4 读端）：把端侧「结论回流」注入下一次对话。
+# 为什么要单独一个包而不是改 vendored 的 @ohos/dsh-ontology：
+# 改别人的包，升级会被覆盖；profile 自己的 patch 层就是官方给的扩展点。
+# 插件本体：node_modules/@ohos/dsh-findings-inject/index.js
+# 行为验收：发一条消息后 grep -c '端侧历史结论' <dsh-home>/memory/findings/injections.jsonl
+- insert:
+    - id: findings-inject-ohos
+      name: "@ohos/dsh-findings-inject"
