@@ -31,6 +31,14 @@
     {
       "name": "location_perm_reason",
       "value": "用于生成「在家/在外」等场景描述，只保留到区级精度"
+    },
+    {
+      "name": "download_perm_reason",
+      "value": "用于读取你下载目录里的文件；每次读取前都会再向你确认"
+    },
+    {
+      "name": "documents_perm_reason",
+      "value": "用于读取你文档目录里的文件；每次读取前都会再向你确认"
     }
   ]
 }

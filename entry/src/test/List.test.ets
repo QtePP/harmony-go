@@ -6,6 +6,7 @@ import turnDetailTest from './TurnDetail.test';
 import skillPayloadTest from './SkillPayload.test';
 import cardAdvisorTest from './CardAdvisor.test';
 import deviceStateRefreshTest from './DeviceStateRefresh.test';
+import importFilesTest from './ImportFiles.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -16,4 +17,5 @@ export default function testsuite() {
   skillPayloadTest();
   cardAdvisorTest();
   deviceStateRefreshTest();
+  importFilesTest();
 }

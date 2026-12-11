@@ -2,10 +2,13 @@ import { abilityAccessCtrl, common, Permissions, Want } from '@kit.AbilityKit'
 import { socket } from '@kit.NetworkKit'
 import { pasteboard, BusinessError } from '@kit.BasicServicesKit'
 import { calendarManager } from '@kit.CalendarKit'
+import { Environment, fileIo as fs, fileUri, picker } from '@kit.CoreFileKit'
+import { photoAccessHelper } from '@kit.MediaLibraryKit'
 import { Notify } from '../common/Notify'
 import { contact } from '@kit.ContactsKit'
 import { util } from '@kit.ArkTS'
 import { hilog } from '@kit.PerformanceAnalysisKit'
+import { ImportFiles, ImportedFile } from '../common/ImportFiles'
 
 /**
  * HostBridge — the reverse channel: Node tools call ArkTS system APIs.
@@ -39,6 +42,21 @@ const FIRST_PORT = 4518
 const PORT_ATTEMPTS = 4
 /** Reject absurd frames instead of buffering a runaway client. */
 const MAX_LINE_BYTES = 1024 * 1024
+
+/** 一次挑选（文件/照片）的条数上限。 */
+const MAX_PICK_FILES = 20
+/** 一次列目录返回的条数上限。 */
+const MAX_LIST_ITEMS = 50
+/** 导入文件的保留期：超过就在下一次导入时清掉（按批次目录）。 */
+const IMPORTS_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+/** 文本内联预览的上限；模型要全文再走 dsh 的 read。 */
+const MAX_PREVIEW_BYTES = 64 * 1024
+const MAX_PREVIEW_CHARS = 20000
+/** 单文件复制的上限：更大的文件让用户走选择器/预览，不在 bridge 里搬。 */
+const MAX_COPY_BYTES = 16 * 1024 * 1024
+/** 公共目录两种 scope → 权限。 */
+const DOWNLOAD_PERMISSION: Permissions = 'ohos.permission.READ_WRITE_DOWNLOAD_DIRECTORY'
+const DOCUMENTS_PERMISSION: Permissions = 'ohos.permission.READ_WRITE_DOCUMENTS_DIRECTORY'
 
 /** Apps `sys_open_app` is allowed to launch. Anything else is refused. */
 const APP_WHITELIST: Map<string, string> = new Map([
@@ -113,11 +131,46 @@ interface CalendarListResult {
 interface PickedContact {
   name: string
   phone: string
+  phones: string[]
+  emails: string[]
 }
 
 interface ContactPickResult {
   picked: number
   contacts: PickedContact[]
+}
+
+/** 选择器（文件/照片）读回来的一批：已复制进 imports 的文件。 */
+interface PickResult {
+  picked: number
+  dir: string
+  files: ImportedFile[]
+}
+
+/** 公共目录（Download/Documents）的一行元数据：只给名字/大小/时间，不给内容。 */
+interface UserFileItem {
+  name: string
+  size: number
+  mtimeMs: number
+  isDir: boolean
+}
+
+interface UserFileListResult {
+  scope: string
+  count: number
+  total: number
+  files: UserFileItem[]
+}
+
+/** 公共目录里单文件的读取结果：文本有内联预览，二进制给导入路径。 */
+interface UserFileReadResult {
+  name: string
+  size: number
+  path: string
+  ext: string
+  kind: string
+  text: string
+  truncated: boolean
 }
 
 interface ClipboardWriteResult {
@@ -207,6 +260,8 @@ export class HostBridge {
   private context: common.UIAbilityContext
   private server: socket.TCPSocketServer | null = null
   private calendarGranted: boolean = false
+  /** 已授予的公共目录权限（按 scope），避免每次弹窗。 */
+  private grantedUserDirs: Set<string> = new Set<string>()
 
   private constructor(context: common.UIAbilityContext, port: number, token: string) {
     this.context = context
@@ -338,6 +393,18 @@ export class HostBridge {
     }
     if (method === 'contact.pick') {
       return await this.contactPick()
+    }
+    if (method === 'file.pick') {
+      return await this.filePick(params)
+    }
+    if (method === 'photo.pick') {
+      return await this.photoPick(params)
+    }
+    if (method === 'userfile.list') {
+      return await this.userFileList(params)
+    }
+    if (method === 'userfile.read') {
+      return await this.userFileRead(params)
     }
     throw failure('E_NO_METHOD', `unknown bridge method: ${method}`)
   }
@@ -547,6 +614,365 @@ export class HostBridge {
     throw failure('E_BAD_PARAMS', 'pass bundleName or uri')
   }
 
+  // ── 跨应用读取：系统选择器 + 公共目录（2026-12-11） ────────────────────────
+  //
+  // 读取面只走两条「用户在场」的路径，不做任何后台扫盘：
+  //   1. 系统选择器（文件 / 图库）：用户点选的条目才有临时授权，立刻复制进
+  //      `<filesDir>/imports/<批次>/`，再由 dsh 的 read / read_image 读。
+  //   2. 公共目录（Download / Documents）：系统权限弹窗 + Node 侧审批卡，
+  //      只列元数据 / 按名单读，单层目录、不递归。
+
+  /** 导入根目录；dsh 的 read/read_image 能读这里（不在 DSH_READ_DENY 里）。 */
+  private importsRoot(): string {
+    return `${this.context.filesDir}/imports`
+  }
+
+  /**
+   * 授权刚生效时，文件管理服务的策略更新可能慢半拍：实测首次 list 会
+   * `Operation not permitted`，几百毫秒后同样的调用就成功。这里做有界重试，
+   * 不让「第一次授权」变成一次假失败（用户会以为权限没给对）。
+   */
+  private async sleep(ms: number): Promise<void> {
+    await new Promise<void>((resolve) => {
+      setTimeout(() => resolve(), ms)
+    })
+  }
+
+  /** 建一批导入目录，并顺手清掉超过保留期的旧批次（清理失败不影响本次）。 */
+  private newImportBatch(kind: string): string {
+    const root = this.importsRoot()
+    if (!fs.accessSync(root)) {
+      fs.mkdirSync(root)
+    }
+    this.pruneImports(root)
+    const now = new Date()
+    const pad = (value: number): string => value < 10 ? `0${value}` : `${value}`
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
+      `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+    const dir = `${root}/${stamp}-${kind}-${util.generateRandomUUID(true).substring(0, 8)}`
+    fs.mkdirSync(dir)
+    return dir
+  }
+
+  /** 清掉超过保留期的导入批次；只删批次目录里的文件，不递归出 imports 根。 */
+  private pruneImports(root: string): void {
+    const cutoff = Date.now() - IMPORTS_RETENTION_MS
+    let names: string[] = []
+    try {
+      names = fs.listFileSync(root)
+    } catch (error) {
+      return
+    }
+    for (const name of names) {
+      const full = `${root}/${name}`
+      try {
+        const info = fs.statSync(full)
+        if (!info.isDirectory() || info.mtime * 1000 >= cutoff) {
+          continue
+        }
+        const inner = fs.listFileSync(full)
+        for (const child of inner) {
+          try {
+            fs.unlinkSync(`${full}/${child}`)
+          } catch (error) {
+            // 单个删不掉就留到下一次；不让清理失败阻断导入。
+          }
+        }
+        fs.rmdirSync(full)
+      } catch (error) {
+        // 目录被占用/已经没了：跳过。
+      }
+    }
+  }
+
+  /** 在目录里挑一个不冲突的文件名。 */
+  private uniquePath(dir: string, name: string): string {
+    let candidate = `${dir}/${name}`
+    if (!fs.accessSync(candidate)) {
+      return candidate
+    }
+    const dot = name.lastIndexOf('.')
+    const base = dot > 0 ? name.substring(0, dot) : name
+    const ext = dot > 0 ? name.substring(dot) : ''
+    for (let index = 1; index < 100; index += 1) {
+      candidate = `${dir}/${base}-${index}${ext}`
+      if (!fs.accessSync(candidate)) {
+        return candidate
+      }
+    }
+    return `${dir}/${util.generateRandomUUID(true)}${ext}`
+  }
+
+  /** 复制选择器给的 URI（临时授权）进导入目录；单条失败由调用方决定是否跳过。 */
+  private copyPickedUri(uri: string, batchDir: string, fallbackExt: string): ImportedFile {
+    let displayName = ''
+    try {
+      displayName = new fileUri.FileUri(uri).name
+    } catch (error) {
+      displayName = ''
+    }
+    let name = ImportFiles.safeName(displayName)
+    if (name.length === 0) {
+      name = `import-${util.generateRandomUUID(true).substring(0, 8)}.${fallbackExt}`
+    }
+    name = ImportFiles.withFallbackExt(name, fallbackExt)
+    const dest = this.uniquePath(batchDir, name)
+    const source = fs.openSync(uri, fs.OpenMode.READ_ONLY)
+    try {
+      fs.copyFileSync(source.fd, dest)
+    } finally {
+      fs.closeSync(source)
+    }
+    const info = fs.statSync(dest)
+    const finalName = dest.substring(dest.lastIndexOf('/') + 1)
+    const imported: ImportedFile = {
+      name: finalName,
+      path: dest,
+      size: info.size,
+      ext: ImportFiles.extensionOf(finalName)
+    }
+    return imported
+  }
+
+  /** 复制公共目录里的一个已授权文件进导入目录。 */
+  private copyPublicFile(source: string, batchDir: string, name: string): ImportedFile {
+    let safe = ImportFiles.safeName(name)
+    if (safe.length === 0) {
+      safe = `import-${util.generateRandomUUID(true).substring(0, 8)}.bin`
+    }
+    const dest = this.uniquePath(batchDir, safe)
+    fs.copyFileSync(source, dest)
+    const info = fs.statSync(dest)
+    const finalName = dest.substring(dest.lastIndexOf('/') + 1)
+    const imported: ImportedFile = {
+      name: finalName,
+      path: dest,
+      size: info.size,
+      ext: ImportFiles.extensionOf(finalName)
+    }
+    return imported
+  }
+
+  /** 文件选择器：用户点选文件 → 复制进 imports；取消 = 0 条，不是错误。 */
+  private async filePick(params: Record<string, Object> | undefined): Promise<PickResult> {
+    const suffixes = optionalString(params, 'suffixes')
+    const maxSelect = ImportFiles.clampLimit(optionalNumber(params, 'max'), 5, MAX_PICK_FILES)
+    const options = new picker.DocumentSelectOptions()
+    options.selectMode = picker.DocumentSelectMode.FILE
+    options.maxSelectNumber = maxSelect
+    const filter = ImportFiles.normalizeSuffixFilter(suffixes)
+    if (filter.length > 0) {
+      options.fileSuffixFilters = [filter]
+    }
+    const uris: string[] = await new picker.DocumentViewPicker(this.context).select(options)
+    if (uris.length === 0) {
+      const empty: PickResult = { picked: 0, dir: '', files: [] }
+      return empty
+    }
+    const batchDir = this.newImportBatch('file')
+    const files: ImportedFile[] = []
+    let lastError = ''
+    for (const uri of uris) {
+      try {
+        files.push(this.copyPickedUri(uri, batchDir, 'bin'))
+      } catch (error) {
+        const failed = error as BusinessError
+        lastError = failed.message === undefined ? 'unknown' : failed.message
+      }
+    }
+    if (files.length === 0) {
+      throw failure('E_READ_FAILED', `所选文件都读不到（选择器的临时授权可能已失效）：${lastError}`)
+    }
+    const result: PickResult = { picked: files.length, dir: batchDir, files: files }
+    return result
+  }
+
+  /** 图库选择器：用户点选图片 → 原样复制进 imports；读图交给 dsh 的 read_image。 */
+  private async photoPick(params: Record<string, Object> | undefined): Promise<PickResult> {
+    const maxSelect = ImportFiles.clampLimit(optionalNumber(params, 'max'), 1, MAX_PICK_FILES)
+    const options = new photoAccessHelper.PhotoSelectOptions()
+    options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE
+    options.maxSelectNumber = maxSelect
+    const selected = await new photoAccessHelper.PhotoViewPicker().select(options)
+    if (selected.photoUris.length === 0) {
+      const empty: PickResult = { picked: 0, dir: '', files: [] }
+      return empty
+    }
+    const batchDir = this.newImportBatch('photo')
+    const files: ImportedFile[] = []
+    let lastError = ''
+    for (const uri of selected.photoUris) {
+      try {
+        files.push(this.copyPickedUri(uri, batchDir, 'jpg'))
+      } catch (error) {
+        const failed = error as BusinessError
+        lastError = failed.message === undefined ? 'unknown' : failed.message
+      }
+    }
+    if (files.length === 0) {
+      throw failure('E_READ_FAILED', `所选图片都读不到（临时授权可能已失效）：${lastError}`)
+    }
+    const result: PickResult = { picked: files.length, dir: batchDir, files: files }
+    return result
+  }
+
+  private userFileScope(params: Record<string, Object> | undefined): string {
+    return optionalString(params, 'scope') === 'documents' ? 'documents' : 'download'
+  }
+
+  /** 公共目录的真实路径；能力不支持（非 2in1/tab 26+）时给结构化错误。 */
+  private userFileRoot(scope: string): string {
+    let path = ''
+    try {
+      path = scope === 'documents' ? Environment.getUserDocumentDir() : Environment.getUserDownloadDir()
+    } catch (error) {
+      const failed = error as BusinessError
+      throw failure('E_UNSUPPORTED', `本机不支持 ${scope} 公共目录：${failed.message === undefined ? '' : failed.message}`)
+    }
+    if (path.length === 0) {
+      throw failure('E_UNSUPPORTED', `本机不支持 ${scope} 公共目录`)
+    }
+    return path
+  }
+
+  /** 公共目录权限：首次弹系统授权；拒绝 = 结构化错误，不重试。 */
+  private async ensureUserFilePermission(scope: string): Promise<void> {
+    const key = scope === 'documents' ? 'documents' : 'download'
+    if (this.grantedUserDirs.has(key)) {
+      return
+    }
+    const permission: Permissions = key === 'documents' ? DOCUMENTS_PERMISSION : DOWNLOAD_PERMISSION
+    const manager = abilityAccessCtrl.createAtManager()
+    const result = await manager.requestPermissionsFromUser(this.context, [permission])
+    const denied = result.authResults.some((value: number) => value !== 0)
+    if (denied) {
+      throw failure('E_PERMISSION_DENIED', `${key} 目录权限未授予；可在 设置 → 隐私 里开启`)
+    }
+    this.grantedUserDirs.add(key)
+  }
+
+  /** 列公共目录的单层文件（元数据），按修改时间倒序，条数有上限。 */
+  private async userFileList(params: Record<string, Object> | undefined): Promise<UserFileListResult> {
+    const scope = this.userFileScope(params)
+    await this.ensureUserFilePermission(scope)
+    const root = this.userFileRoot(scope)
+    const limit = ImportFiles.clampLimit(optionalNumber(params, 'limit'), 20, MAX_LIST_ITEMS)
+    const suffix = optionalString(params, 'suffix').toLowerCase()
+    let names: string[] = []
+    let listError = ''
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        names = fs.listFileSync(root)
+        listError = ''
+        break
+      } catch (error) {
+        const failed = error as BusinessError
+        listError = failed.message === undefined ? '' : failed.message
+        await this.sleep(250)
+      }
+    }
+    if (listError.length > 0) {
+      throw failure('E_READ_FAILED', `列目录失败：${listError}`)
+    }
+    const items: UserFileItem[] = []
+    for (const name of names) {
+      const full = `${root}/${name}`
+      try {
+        const info = fs.statSync(full)
+        const isDir = info.isDirectory()
+        if (!isDir && suffix.length > 0 && !name.toLowerCase().endsWith(suffix)) {
+          continue
+        }
+        const item: UserFileItem = {
+          name: name,
+          size: isDir ? 0 : info.size,
+          mtimeMs: info.mtime * 1000,
+          isDir: isDir
+        }
+        items.push(item)
+      } catch (error) {
+        // 单个条目 stat 失败（权限/竞态）：跳过，不让整次列表失败。
+      }
+    }
+    items.sort((left: UserFileItem, right: UserFileItem): number => right.mtimeMs - left.mtimeMs)
+    const limited = items.slice(0, limit)
+    const result: UserFileListResult = {
+      scope: scope,
+      count: limited.length,
+      total: items.length,
+      files: limited
+    }
+    return result
+  }
+
+  /** 读公共目录里的一个文件：文本内联预览，二进制复制进 imports 给 read/read_image。 */
+  private async userFileRead(params: Record<string, Object> | undefined): Promise<UserFileReadResult> {
+    const scope = this.userFileScope(params)
+    await this.ensureUserFilePermission(scope)
+    const root = this.userFileRoot(scope)
+    const name = requiredString(params, 'name')
+    const source = ImportFiles.resolveEntryPath(root, name)
+    if (source.length === 0) {
+      throw failure('E_BAD_PARAMS', 'name 必须是单层文件名（不许带路径分隔符或 ..）')
+    }
+    let info: fs.Stat | null = null
+    let statError = ''
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        info = fs.statSync(source)
+        statError = ''
+        break
+      } catch (error) {
+        const failed = error as BusinessError
+        statError = failed.message === undefined ? '' : failed.message
+        await this.sleep(250)
+      }
+    }
+    if (info === null) {
+      throw failure('E_NOT_FOUND', `${scope} 目录里没有这个文件：${name}（${statError}）`)
+    }
+    if (info.isDirectory()) {
+      throw failure('E_IS_DIR', '这是目录；先用 userfile.list 看里面的文件再读')
+    }
+    if (info.size > MAX_COPY_BYTES) {
+      throw failure('E_TOO_LARGE', `文件 ${ImportFiles.formatBytes(info.size)} 超过单次导入上限 ${ImportFiles.formatBytes(MAX_COPY_BYTES)}`)
+    }
+    const batchDir = this.newImportBatch('userfile')
+    let imported : ImportedFile | null = null
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        imported = this.copyPublicFile(source, batchDir, name)
+        break
+      } catch (error) {
+        await this.sleep(250)
+      }
+    }
+    if (imported === null) {
+      throw failure('E_READ_FAILED', `读取 ${name} 失败：复制进沙箱目录时被拒绝`)
+    }
+    const textLike = ImportFiles.isTextExt(imported.ext)
+    let text = ''
+    let truncated = false
+    if (textLike) {
+      try {
+        text = fs.readTextSync(source, { length: Math.min(info.size, MAX_PREVIEW_BYTES) })
+      } catch (error) {
+        text = ''
+      }
+      truncated = info.size > MAX_PREVIEW_BYTES
+    }
+    const result: UserFileReadResult = {
+      name: name,
+      size: info.size,
+      path: imported.path,
+      ext: imported.ext,
+      kind: textLike ? 'text' : 'binary',
+      text: ImportFiles.previewOf(text, MAX_PREVIEW_CHARS),
+      truncated: truncated
+    }
+    return result
+  }
+
   /**
    * Open the system contact picker (`contact.selectContacts`). This is the
    * zero-permission path: the user chooses who to hand over, the address book is
@@ -558,10 +984,29 @@ export class HostBridge {
     const contacts: PickedContact[] = []
     for (const item of selected) {
       const name = item.name === undefined ? '' : item.name.fullName
-      const numbers = item.phoneNumbers
-      const phone = numbers === undefined || numbers.length === 0 ? '' : numbers[0].phoneNumber
-      if (name.length > 0 || phone.length > 0) {
-        const picked: PickedContact = { name: name, phone: phone }
+      const phones: string[] = []
+      if (item.phoneNumbers !== undefined) {
+        for (const number of item.phoneNumbers) {
+          if (number.phoneNumber.length > 0) {
+            phones.push(number.phoneNumber)
+          }
+        }
+      }
+      const emails: string[] = []
+      if (item.emails !== undefined) {
+        for (const mail of item.emails) {
+          if (mail.email.length > 0) {
+            emails.push(mail.email)
+          }
+        }
+      }
+      if (name.length > 0 || phones.length > 0 || emails.length > 0) {
+        const picked: PickedContact = {
+          name: name,
+          phone: phones.length > 0 ? phones[0] : '',
+          phones: phones,
+          emails: emails
+        }
         contacts.push(picked)
       }
     }

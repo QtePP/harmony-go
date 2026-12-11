@@ -80,6 +80,28 @@
           ],
           "when": "inuse"
         }
+      },
+      {
+        // 2026-12-11：跨应用读取 P0——Download/Documents 公共目录只读访问。
+        // 都是 user_grant/normal：装包不弹，首次读取时弹系统授权，拒绝则该工具返回结构化错误。
+        "name": "ohos.permission.READ_WRITE_DOWNLOAD_DIRECTORY",
+        "reason": "$string:download_perm_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.READ_WRITE_DOCUMENTS_DIRECTORY",
+        "reason": "$string:documents_perm_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
       }
     ],
     "pages": "$profile:main_pages",
