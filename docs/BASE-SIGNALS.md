@@ -160,7 +160,7 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
    > stamp 缺失/解析不了 → `no_stamp`（fail closed，不猜日期）；源日期 ≠ 本地今天 → `stale_source`（跨日假 0 的判据）。
    > `index.js` 的 record 回调会转发 `srcTime`（原来只转 4 字段，会把 parser 刚解析出的源时刻丢掉）。
    > 离线：`observe` 27 / `sampler` 16 / 全包 163，红→绿证据 `.hong/evidence/src-time-20261209/`。
-   > **已部署（12-10 00:5x）**：真机新增行已带 `srcTime` 且 `ts ≠ srcTime`（01:32 首验 30m24s / 02:50 复核 26m24s；**13:5x 复核：现 233 行，13 行带 `srcTime`、220 行无**）——见 §8 与 `BASE-STATUS` §5。
+   > **已部署（12-10 00:5x）**：真机新增行已带 `srcTime` 且 `ts ≠ srcTime`（01:32 首验 30m24s / 02:50 复核 26m24s；**13:5x 复核：现 281 行，37 行带 `srcTime`、244 行无**）——见 §8 与 `BASE-STATUS` §5。
 4. **去重与冷却**：同 kind 同小时一条；无变化不写。
    **真机 ✅（2026-12-05 00:00 复核）**：设备 `ontology/behavior/events.jsonl` 15 行跨约 29 小时——
    `calendar_day_count` 13 条落在 13 个不同小时桶、`scene_state` 2 条落在 2 个不同小时桶，**同 kind 同小时重复 0**；
@@ -268,6 +268,12 @@ ontology 里也没有任何从这些信号写候选的代码（底座调研 §�
 3. **第一个观测 kind 选谁？** 建议 `calendar_day_count`：只出计数、已脱敏、数据现成、可立刻验证「候选能长出来」。
 
 ## 8. 变更历史
+
+- `2026-12-11T13:5x+08:00` **docs 计数刷新（13:50 槽）**：§5.3 状态更新为「现 281 行，37 行带 `srcTime`、244 行无」；
+  `docs/BASE-STATUS.md` 页头/§0/§1/§5 同步（13:5x 真机只读复核：观测流 **281 行** / calendar **146** 桶 / scene **135** 桶 / `srcTime` **37**、`stale_source` 0；
+  场景流 **1946 行** 98.8% still / 95.7% 前台 / `location` 1921/1921 占位；两个 `last-sample` 13:21 拍 `recorded:true`；投影/A2UI `PASS×2` mtime 差 0s；`hong-base-check` 36/36）。
+  值熵行加了「12-09 审计快照」限定（此后已见 2 条 `value=1`、1 条 `walking`，非永久全 0）。
+  **只回写文档 + 真机只读复核，没改代码、没部署**；证据 `.hong/evidence/device-status-20261211-1350/`；门禁 `g20261211055855-by2l`（6 义务：refs / oss / base / unit / docs-claim / live-evidence）。
 
 - `2026-12-10T02:5x+08:00` **`srcTime` docs 回写「已部署」**：§3 示例换成 12-10 00:5x 部署后真机首行、§5.3 状态更新为「已部署（12-10 00:5x；真机新行 `srcTime≠ts` 30m24s / 26m24s）」、§6 回读口径 ④ 标 ✅（并写明 `stale_source` 应然未再触发）；
   `docs/BASE-STATUS.md` 页头/§0/§1/§5 同步（02:50 真机 211 行 / calendar 111 / scene 100 / pid 58628）。

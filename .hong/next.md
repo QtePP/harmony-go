@@ -4094,3 +4094,42 @@ uitest dumpLayout   # 卡片上只应有白名单字段；grep 非白名单谓�
 - **收尾三行**：做了——08:50 基准后 4 小时只读巡检 + 三项预登记复核（全绿，无干预；08:51 还原后 3h55m 无新停摆）；
   验了——Δ300.004/299.982/300.021/300.001/300.002s、1884→1933 行（+49 逐行闭合：48 正常拍 + 1 背景行）、基准后 47 段间隔 max 300.021s 无 >320s、130min 弹跳 11:05:47.700（+0.094s，hist 130 桶 67→68，bg 81→82，相邻拍 300.003s）、turn 八拍 1800.0/1800.3/1800.9/1798.6/1799.6/1803.0/1800.1s（model 388→396）、观测流 279 行 T09–T12 recorded、srcTime 36、stale 0、投影/A2UI PASS×2、base 36/36、#FOREGROUND pid 15776；
   下次——13:50 槽同口径巡检 + 四项预登记（弹跳 13:15:47.700 / 两拍 13:21–13:51 model 396→398 / 观测 T13 →281 / 停摆复现监视）+ **docs 计数刷新（已过 24h 触发线）**。
+
+## 2026-12-11 13:5x 本轮收口：设备巡检（只读）——08:51 基准后 4h55m 全绿；**三项预登记全 PASS**（130min 弹跳 13:15:47.661 / turn 1800.2s / 观测流 T13 → 281）；**同槽完成 docs 计数刷新**（233→281 行 / 13→37 条 `srcTime`）；无干预
+
+> 本槽 = `schedule-4c9f4a3c`（鸿·中台底座 13:50）。执行 12:50 段交接「下次」①～③。下一槽 **18:50**（本任务 rrule `BYHOUR=0,2,4,6,8,12,13,18,19,20,21,22,23`，**无 14:50–17:50**）。
+> prompt 的 A/B/C 仍是 12-01 旧状态（A 受限视图 v0 已 12-03 三档真机 PASS、工具/A2UI 已收口、B 真瓶颈=真人输入）→ **不重做**，以本文件尾部交接为准。
+> 设备旧平板（MLR-AL00 / API 26，序列号按 `AGENTS.md` §8.5 写作 `<serial>`）。**本轮只读 hdc：未部署、未改代码、未 force-stop、未翻页、零屏操作、零干预。**
+
+- 我碰：`.hong/evidence/device-status-20261211-1350/`、`docs/BASE-STATUS.md`、`docs/BASE-SIGNALS.md`、4 个历史报告里的 1 处坏锚点（见下）、本节。
+- 不碰：源码/测试/定时任务/别人 ArkTS WIP/`dsh-payload.zip`/签名/发布/支付/`brain/router/`。
+
+- **做了（两件，第二件是 12:50 交接指定的到期债）**：
+  ① 12:50 基准后 4 小时同口径只读巡检 + 三项预登记复核（`hong-device-status`×4、`aa dump -l` 判 `#929 state`/`#FOREGROUND` 计数、终版 recv 13:57:20、interval 尾 6 拍、行数对账、turn 节拍、`hong-view-check`×2、`hong-base-check`、`script/test.sh unit`），**全绿，无干预**；
+  ② **docs 计数刷新**（12-10 13:56 刷 → 已过 24h 触发线）：`docs/BASE-STATUS.md` 页头/§0/§1/§5 + `docs/BASE-SIGNALS.md` §5.3/§8 从 233 行/13 条 `srcTime` 刷到 **281 行/37 条**（另：场景流 1654→1946、位置占位 1921/1921、值熵行加「12-09 审计快照」限定）。
+- **验了（可复跑，证据 `.hong/evidence/device-status-20261211-1350/`：report.md + analyze.mjs/analysis.txt + prereg.mjs/prereg.txt + status-1/2/3.txt + status-final.json + aa-dump-l-full.txt + pid/device-date/recv-final-time + behavior-events.jsonl + ontology-obs.jsonl + context-ledger.jsonl + last-sample(-scene)/last-backlog/forms/widget-state + operator-view/surface + card-metrics + view-check(-2).txt + base-check.txt + snapshot-counts.txt）**：
+  ① 在线未锁屏、屏幕 **DIM**（13:50:24 / 13:50:39 / 13:59:00 三次一致）；App `pid=15776`（与 12-10 12:50…12-11 12:50 同 pid，未重启）；`aa dump -l` Mission **#929** **`state #FOREGROUND`**，全设备 `app state #FOREGROUND`=**1**（我们）`#BACKGROUND`=9；
+  ② 5 分钟 interval **尾 6 拍**：`05:31:46.227 → 05:36:46.228 → 05:41:46.236 → 05:46:46.232 → 05:51:46.234 → 05:56:46.257`（Z），Δ **300.001/300.008/299.996/300.002/300.023s**，尾 2 行差 **300.023s**；
+  ③ **行数对账逐行闭合**：1933→**1946 = +13** = **12 正常拍**（13:01:46…13:56:46，跨度 60.001min → floor(60.001×60/300)=12）+ **1 背景行**（13:15:47.661）；基准后 11 段正常拍间隔 max **300.023s** / min 299.978s，**>320s = 0**（无新停摆；08:51 还原后 4h55m）；相位仍 **:46**、`dm` 末值 18300202=305.003min 前景累计未重置；
+  ④ **预登记 ⓐ PASS**：130min 弹跳窗按墙钟再现 `05:15:47.661Z`（本地 **13:15:47.661**，对预期 13:15:47.700 偏差 **−0.039s**），bg 行 **82→83**、hist `130` 桶 **68→69**、后一正常拍 `05:16:46.241` `foreground:true`、相邻正常拍 `05:11:46.225→05:16:46.241`=**300.016s** 不打断节拍（相位感知新判据，未用 34–41s 带）；
+  ⑤ **预登记 ⓑ PASS**：turn 两拍 `13:21:47`（out=204）/ `13:51:48`（out=136），间隔 **1800.2s**；`context-ledger` model 行 **396→398**；
+  ⑥ **预登记 ⓒ PASS**：观测流 279→**281**（+2 = T13 一对 `05:21:46.349Z/.219Z`）：calendar **146/146**、scene **135/135**、`srcTime` **37**、`stale_source` **0**、两 last-sample `bucket:"2026-12-11T13" recorded:true`、`ref=calendar:2026-12-11` 不串日；T13 calendar `ts` vs `srcTime` 差 **30m46.3s**（常态滞后）；
+  ⑦ 投影 `{memoryCount:2,name:陈景翀}` + A2UI surface **PASS×2**（mtime 差 0s）；`hong-base-check` **36/36**；`bash scripts/test.sh unit` **全部通过（通过 15）**（`dsh-ontology 163`）；卡片 `forms=2`、`status:"idle"`、`summaryKind:"scene"`、summary「…最长连续 **305** 分钟」、push 13:56:46；`last-backlog` `recorded:0/skipped:24/failed:0`（健康 no-op）；snapshot 只打印计数 `facts=2 entities=1 pinned=2 pending=0 deleted=0`（值未搬）；docs 门禁 `g20261211055855-by2l` 6/6。
+- **口径（不是异常）**：① interval 最大 300.023s 在历史抖动带内；② 弹跳窗偏差 −0.039s 属毫秒级；③ `calendar_day_count` 有 **2 条 `value=1`**（12-10 14:21/15:21）、`scene_state` 1 条 `walking/on`（12-05）、`location` 25 行无字段（12-03 旧格式）→ 值熵「全 0」是 12-09 审计快照，已在 docs 加限定，**不是本轮新 bug**。
+- **同槽修的相邻坏引用（小，不是第二件事的扩项）**：`node scripts/check-doc-refs.mjs` 因 4 个历史证据报告把行内引用写成「`AGENTS.md` + 井号 + `8.5`」的锚点形式（checker 只认 `[a-z0-9-]`）而红；已改成 `AGENTS.md` §8.5 文本引用，`check-doc-refs` 回 **OK（130 个 md）**、`check-oss-hygiene` exit 0。
+- **未验（诚实）**：① **停摆根因仍空**（本槽只证 08:51 还原后 4h55m 未复现）；② 卡面 OCR / 7 条路径未做（零屏操作）；③ 失败关闭/关权限反例、换真机 `<serial-new>` 仍等外部条件；④ 「事实变化时投影会重写」未触发（facts 未变）；⑤ 13:51:48 turn 回复正文未读（只对账 out=136）；⑥ **仪器口径 bug 未修**：`hong-device-status` 的 `lastBucket` 字符串排序失真（本槽 `status-1.json` 报 `2026-12-9T9`，实际尾桶 `2026-12-11T13`；12:50 槽已记）——一次一件，仍在候选；⑦ docs 值熵数字未重算（只加限定；重算属于信号审计）。
+- **边界**：只读 hdc；没部署/没改代码/没写设备文件；没动 `dsh-payload.zip`/签名/发布/支付；没碰别人 ArkTS WIP；没改定时任务；共享文件只追加。证据里序列号已替换为 `<serial>`；snapshot 全量未入库（只存计数）。
+- **入库**：一条 commit（本证据目录 + 两页 docs + 4 个坏锚点修复 + 本节；逐文件 stage，不用 `add -A`；`.hong/capabilities.md`/`decisions.md`/`today.md` 的 `M` 是别人的 WIP，不替人打包）。
+- **下次（18:50 槽，5 小时后；无 14:50–17:50 槽）**：
+  ① 同口径巡检（`hong-device-status` + `aa dump -l` **#929 state + `#FOREGROUND` 计数** + interval **尾 2 行 ts 差** + turn 节拍 + `hong-view-check`×2 + `hong-base-check`）；**先判 App 是否仍前台**，停了先按 12-08 配方 `aa start` 还原并记停写时长，再判预登记；
+     **预登记**：ⓐ **两个 130min 弹跳窗**（按本槽实测末条 `05:15:47.661Z` 递推）**≈ `07:25:47.7Z`（本地 15:25:47.7）与 ≈ `09:35:47.7Z`（本地 17:35:47.7），各 ±5s**——bg 行 **83→85**、hist `130` 桶 **69→71**、两窗各满足「末条落窗 + 后一正常拍 `foreground:true` + 相邻正常拍≈300s」；**下一窗 ≈ 11:45:47.7Z（本地 19:45:47.7）落在 19:50 槽之前，19:50 槽复核**；
+     ⓑ turn 拍：13:51 之后到 18:51 = **10 拍**（14:21/14:51/15:21/15:51/16:21/16:51/17:21/17:51/18:21/18:51），各 ≈1800s、model 行 **398→408**（18:50 槽终采应含 18:51:48 拍）；
+     ⓒ 观测流 **T14–T18 五对 → 291**（calendar **151/151**、scene **140/140**、`srcTime` **42**、`stale_source` 0、各桶 `recorded:true`）；
+     ⓓ 停摆复现监视（基准后无 >320s；末拍距巡检 ≤10min）。
+  ② **对账基准** = 本槽终版 **1946 行 @ `2026-12-11T05:56:46.257Z`**（本地 13:56:46.257，相位 **:46**）；18:50 槽按「本槽终版 → 18:50 终版」相减，**预期 = 1946 + 60 正常拍（13:56:46→18:56:46 共 300min）+ 2 背景行 = 2008 行**（若 18:50 前再停摆则按缺拍核销）；
+  ③ **docs 不刷**（本槽刚刷，下一次触发按「数字落后 >1 天」= 12-12 13:5x 之后）；
+  ④ **仪器候选（不急）**：`hong-device-status` 的 `lastBucket` 字符串排序 bug（一行修法：按 `Date.parse` 取最大）；
+  ⑤ 序列号卫生（剩余 65+ tracked 文件）须陈景翀拍板；外部条件（换新机/失败关闭/关权限反例）不变。
+- **收尾三行**：做了——12:50 基准后 4h 只读巡检 + 三项预登记复核（全绿无干预）+ **docs 计数刷新**（BASE-STATUS §0/§1/§5、BASE-SIGNALS §5.3/§8：233→281 行 / 13→37 条 `srcTime`）；
+  验了——Δ300.001/300.008/299.996/300.002/300.023s、1933→1946 行（+13 逐行闭合：12 正常拍 + 1 背景行）、基准后 11 段间隔 max 300.023s、弹跳 13:15:47.661（−0.039s，hist 130 桶 68→69，bg 82→83，相邻拍 300.016s）、turn 两拍间隔 1800.2s（model 396→398）、观测流 281 行 T13 recorded、srcTime 37、stale 0、投影/A2UI PASS×2、base 36/36、unit 15/15、#FOREGROUND pid 15776；docs 门禁 `g20261211055855-by2l` 6/6、`check-doc-refs` OK（130 md）；
+  下次——18:50 槽同口径巡检 + 四项预登记（两弹跳窗 15:25:47.7 / 17:35:47.7、十拍 model 398→408、观测 T14–T18 →291、停摆复现监视）+ 基准 1946 行 @ `05:56:46.257Z`。
