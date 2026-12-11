@@ -1,0 +1,122 @@
+User ID #100
+  current mission lists:{
+    Mission ID #156  mission name #[#com.huawei.hmos.settings:phone_settings:com.huawei.hmos.settings.MainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #11984
+        app name [com.huawei.hmos.settings]
+        main name [com.huawei.hmos.settings.MainAbility]
+        bundle name [com.huawei.hmos.settings]
+        ability type [PAGE]
+        state #BACKGROUND  start time [484734446]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #185  mission name #[#com.atomicservice.5765880207855083101:entry_phone:MainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #1588
+        app name [com.atomicservice.5765880207855083101]
+        main name [MainAbility]
+        bundle name [com.atomicservice.5765880207855083101]
+        ability type [PAGE]
+        state #BACKGROUND  start time [57494547]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #755  mission name #[#ccchimneyyy.dsh.go:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #8546
+        app name [ccchimneyyy.dsh.go]
+        main name [EntryAbility]
+        bundle name [ccchimneyyy.dsh.go]
+        ability type [PAGE]
+        state #BACKGROUND  start time [295281747]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #847  mission name #[#com.huawei.hmos.hinote:HiNotePc:HiNotePcMainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #11312
+        app name [com.huawei.hmos.hinote]
+        main name [HiNotePcMainAbility]
+        bundle name [com.huawei.hmos.hinote]
+        ability type [PAGE]
+        state #BACKGROUND  start time [463802394]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #617  mission name #[#com.huawei.hmos.maps.app:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #11643
+        app name [com.huawei.hmos.maps.app]
+        main name [EntryAbility]
+        bundle name [com.huawei.hmos.maps.app]
+        ability type [PAGE]
+        state #BACKGROUND  start time [476068477]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #787  mission name #[#com.dafish.mnemo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #10762
+        app name [com.dafish.mnemo]
+        main name [EntryAbility]
+        bundle name [com.dafish.mnemo]
+        ability type [PAGE]
+        state #BACKGROUND  start time [443785516]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #901  mission name #[#com.huawei.hmos.health:entry:MainAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #14080
+        app name [com.huawei.hmos.health]
+        main name [MainAbility]
+        bundle name [com.huawei.hmos.health]
+        ability type [PAGE]
+        state #BACKGROUND  start time [584361693]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+            CallRecord ID #717
+              caller uri [/com.ohos.sceneboard/pad_sceneboard/com.ohos.sceneboard.MainAbility]
+              state #REQUESTED start time [584361648]
+            CallRecord ID #861
+              caller uri [/com.ohos.sceneboard/pad_sceneboard/com.ohos.sceneboard.MainAbility]
+              state #REQUESTED start time [751177202]
+            CallRecord ID #793
+              caller uri [/com.ohos.sceneboard/pad_sceneboard/com.ohos.sceneboard.MainAbility]
+              state #REQUESTED start time [670517141]
+        isKeepAlive: false
+    Mission ID #247  mission name #[#com.huawei.hmos.minorsprotection:minorsprotection.phone:MinorsUIAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #2269
+        app name [com.huawei.hmos.minorsprotection]
+        main name [MinorsUIAbility]
+        bundle name [com.huawei.hmos.minorsprotection]
+        ability type [PAGE]
+        state #BACKGROUND  start time [81678797]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #874  mission name #[#com.tencent.wechat:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #13106
+        app name [com.tencent.wechat]
+        main name [EntryAbility]
+        bundle name [com.tencent.wechat]
+        ability type [PAGE]
+        state #BACKGROUND  start time [540783160]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+    Mission ID #929  mission name #[#com.qtepp.harmonygo:entry:EntryAbility]  lockedState #0  mission affinity #[]
+      AbilityRecord ID #16202
+        app name [com.qtepp.harmonygo]
+        main name [EntryAbility]
+        bundle name [com.qtepp.harmonygo]
+        ability type [PAGE]
+        state #BACKGROUND  start time [684782284]
+        app state #BACKGROUND
+        ready #1  window attached #0  launcher #0
+        callee connections: 
+        isKeepAlive: false
+ }

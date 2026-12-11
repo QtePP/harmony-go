@@ -1,0 +1,12 @@
+{
+  "state": "running",
+  "profile": "ohos",
+  "port": 4517,
+  "pid": 15776,
+  "node": "v24.2.0",
+  "wasm": false,
+  "platform": "openharmony",
+  "arch": "arm64",
+  "updatedAt": "2026-12-09T20:56:32.077Z",
+  "error": null
+}

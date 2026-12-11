@@ -1,0 +1,17 @@
+12-11 08:44:00.139  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:45:00.138  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:46:00.142  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:47:00.137  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:48:00.142  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:49:00.141  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:50:00.139  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:50:54.567  1361 31568 I C01202/foundation/Unordered: Pid 1334 publish usual.event.BATTERY_CHANGED to -1 end(38,35,0,3) freezePid[26200,57721,51549,]
+12-11 08:51:00.010  1361 31568 I C01202/foundation/Unordered: Pid 1181 publish usual.event.TIME_TICK to -1 end(11,9,0,2) freezePid[19200,27749,]
+12-11 08:51:00.136  3761  3761 I A01A01/com.ohos.sceneboard/NC: NotificationTimeVm: Update time text for __100_20020237_com.qtepp.harmonygo__4517: 2026/12/8
+12-11 08:51:15.502 35569 35587 I C01CCD/anco_service_broker/Broker: [ (RequestRunning:343)]FreezeManager RequestRunning reason is null
+12-11 08:51:15.509 35569  3789 I C01CCD/anco_service_broker/Broker: [ (RequestRunning:343)]FreezeManager RequestRunning reason is null
+12-11 08:51:16.370 35569 35587 I C01CCD/anco_service_broker/Broker: [ (RequestRunning:343)]FreezeManager RequestRunning reason is null
+12-11 08:51:16.377 35569  3789 I C01CCD/anco_service_broker/Broker: [ (RequestRunning:343)]FreezeManager RequestRunning reason is null
+12-11 08:51:23.618  1254  1508 I C01FFF/riladapter_host/MT: T00 MT container is frozen, cache unsol msg(2077) from socket(0)
+12-11 08:51:24.642  1361 31719 I C01202/foundation/Unordered: Pid 1334 publish usual.event.BATTERY_CHANGED to -1 end(38,35,0,3) freezePid[26200,57721,51549,]
+12-11 08:51:32.583  1254  1508 I C01FFF/riladapter_host/MT: T00 MT container is frozen, cache unsol msg(2077) from socket(0)

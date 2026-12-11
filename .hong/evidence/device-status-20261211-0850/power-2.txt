@@ -1,0 +1,42 @@
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------PowerManagerService----------------------------------
+POWER STATE DUMP:
+Current State: DIM  Reason: 1  Time: 782918095
+ScreenOffTime: Timeout=-1ms
+DUMP DETAILS:
+Last Screen On: 782318092
+Last Screen Off: 500574673
+Last SuspendDevice: 286299768
+Last WakeupDevice: 484730720
+Last Refresh: 782318092
+DUMP EACH STATES:
+State: AWAKE   Reason: REFRESH   Time: 782317113
+   Failure: PLUG_CHANGE   Reason: SetDisplayState(ON) error   From: UNKNOWN   Time: 10028
+
+State: FREEZE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: INACTIVE   Reason: HARD_KEY   Time: 500575370
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: STAND_BY   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: DOZE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: SLEEP   Reason: HARD_KEY   Time: 500575512
+   Failure: APPLICATION   Reason: Already in the state   From: SLEEP   Time: 57015198
+
+State: HIBERNATE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: SHUTDOWN   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: DIM   Reason: TIMEOUT   Time: 782918095
+   Failure: TIMEOUT   Reason: Blocked by running lock   From: AWAKE   Time: 79535888
+
