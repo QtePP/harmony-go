@@ -1,0 +1,3 @@
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/imports/20261211-172845-userfile-f0f41fd4/hong-read-test.txt
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/imports/20261211-172945-file-2963bf30/hong-read-test.txt
+/data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/imports/20261211-173022-photo-0bc04ac5/screenshot_20261211_140111_com.qtepp.harmonygo.jpg

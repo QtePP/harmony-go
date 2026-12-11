@@ -1,0 +1,12 @@
+{"at":"2026-12-08T10:00:26.377Z","tool":"sys_calendar_list","method":"calendar.list","params":{"from":"2026-12-09T00:00","to":"2026-12-09T23:59"},"ok":true,"ms":102}
+{"at":"2026-12-08T10:00:26.471Z","tool":"calendar_today","method":"calendar_today","params":{"date":"2026-12-09"},"ok":true,"ms":59}
+{"at":"2026-12-09T05:53:43.336Z","tool":"calendar_today","method":"calendar_today","params":{"date":"today"},"ok":true,"ms":38}
+{"at":"2026-12-10T13:19:54.612Z","tool":"sys_calendar_add","method":"calendar.add","params":{"title":"起身走两分钟 + 伸展肩颈","start":"2026-12-10T21:20","end":"2026-12-10T21:25","remindMinutes":0},"ok":true,"ms":256}
+{"at":"2026-12-11T09:13:42.322Z","tool":"sys_calendar_add","method":"calendar.add","params":{"title":"起身走两分钟 + 伸展肩颈","start":"2026-12-11T17:15","end":"2026-12-11T17:20","remindMinutes":0},"ok":true,"ms":146}
+{"at":"2026-12-11T09:23:11.048Z","tool":"sys_userfile_list","method":"userfile.list","params":{"scope":"download","limit":5,"suffix":""},"ok":false,"ms":2,"error":{"code":"SYS_DENIED","message":"the user did not allow this action (rejected)"}}
+{"at":"2026-12-11T09:24:27.449Z","tool":"sys_userfile_list","method":"userfile.list","params":{"scope":"download","limit":5,"suffix":""},"ok":false,"ms":2,"error":{"code":"SYS_DENIED","message":"the user did not allow this action (rejected)"}}
+{"at":"2026-12-11T09:28:02.173Z","tool":"sys_userfile_list","method":"userfile.list","params":{"scope":"download","limit":5,"suffix":""},"ok":false,"ms":17383,"error":{"code":"E_READ_FAILED","message":"列目录失败：Operation not permitted"}}
+{"at":"2026-12-11T09:28:25.404Z","tool":"sys_userfile_list","method":"userfile.list","params":{"scope":"download","limit":5,"suffix":""},"ok":true,"ms":8}
+{"at":"2026-12-11T09:28:45.938Z","tool":"sys_userfile_read","method":"userfile.read","params":{"scope":"download","name":"hong-read-test.txt"},"ok":true,"ms":11}
+{"at":"2026-12-11T09:29:45.508Z","tool":"sys_file_pick","method":"file.pick","params":{"suffixes":"","max":1},"ok":true,"ms":40596}
+{"at":"2026-12-11T09:30:22.982Z","tool":"sys_photo_pick","method":"photo.pick","params":{"max":1},"ok":true,"ms":19121}
