@@ -1,0 +1,9 @@
+# 设备运行时载荷（21:02 之后：新；对照 20:21–21:00 窗口是旧的：38285B/0 命中）
+$ date
+Thu Dec  3 21:03:41 CST 2026
+
+$ ls -l .../dsh-ontology/index.js .../dsh-tool-system/index.js
+-rw-r--r-- 1 20020237 20020237 45100 2026-12-03 21:02 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-ontology/index.js
+-rw-r--r-- 1 20020237 20020237 20223 2026-12-03 21:02 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/profiles/ohos/node_modules/@ohos/dsh-tool-system/index.js
+runSampling=2
+calendar_today=3

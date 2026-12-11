@@ -1,0 +1,14 @@
+# 真机发现：uitest dumpLayout 看不到 FormKit 卡片里的文字（2026-12-04 18:0x，设备 <serial>）
+#
+# 同一刻两件事实：
+# 1) 截图 OCR（real-device-verify 的 /tmp/real-device-verify.jpeg）明确读到卡片：
+#      06:01旺 9 / HarmonyGo / Cube Agent / •空闲 / 还是那两条，没多也没少：
+#      记住2件事 / 内容更新于 18:01 / 「你记得我什么？」
+# 2) 同刻 `uitest dumpLayout` 的文本节点只有 13 个，全是桌面图标文字
+#      （HarmonyGo / Cube Agent / 99+ / 54 / 06:02 / 100 …），**没有任何卡片文案**。
+#
+# 结论：dumpLayout 不覆盖卡片（FormKit widget 的独立窗口/渲染面），
+# 所以「用 dumpLayout grep 非白名单字段」这条路对卡片**不可靠**；卡面验收必须以截图+OCR 为准。
+# 影响：hong-card-check 之前 7 条路径全「未找到」= 仪器盲区，不是卡片没了。
+# 处置：加 OCR 路径（snapshot_display → 大肥鱼 read-image.sh），并在每条路径上 dump 失败后用 OCR 再判，
+#       OCR 失败再等 700ms 重截一次；另加 `--no-nav`（只看当前屏，不翻页——翻页会把用户原本停着的卡片页翻走）。

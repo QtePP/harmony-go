@@ -1,0 +1,20 @@
+设备 <serial>
+数据层 summary: 想帮你记，但「关键进展」具体是什么我手上没有——今天的日历、剪贴板我都没读到内容，硬编一句就成了假记录。
+截图: /tmp/real-device-verify.jpeg
+OCR 关键行:
+  内容更新于 11:21
+
+链路（diag/chain.jsonl）：
+  共 281 条 · 阶段分布 {"scene-collected":171,"widget-pushed":50,"scene-work":40,"route":15,"finding-recorded":2,"prompt-start":2,"prompt-done":1}
+  prompt 收敛：1/2  ✗ 有悬空
+  [2026-12-04T03:20:52.885Z] scene-collected onForeground:walking
+  [2026-12-04T03:20:52.886Z] widget-pushed idle:过去 1 小时：断断续续待着，在家，Wi-Fi，电量最低 100%
+  [2026-12-04T03:20:52.896Z] scene-collected onCreate:walking
+  [2026-12-04T03:21:03.558Z] scene-collected onForeground:still
+  [2026-12-04T03:21:03.561Z] widget-pushed idle:过去 1 小时：一直待着，在家，Wi-Fi，电量最低 100%
+  [2026-12-04T03:21:14.448Z] route model:acp conf=0.00 reason=no-match
+  [2026-12-04T03:21:14.450Z] widget-pushed running:想帮你记，但「关键进展」具体是什么我手上没有——今天的日历、剪贴板我都没读到内容，硬编一句就成了假记录。
+  [2026-12-04T03:21:14.694Z] prompt-start acp:c2bee278-4978-47ee-acf6-ecd66c9c6d85
+
+✗ 真机渲染验证失败：缺 []
+  期望包含: ["想帮你记但关键进展具"]

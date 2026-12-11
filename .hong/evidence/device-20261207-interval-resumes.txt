@@ -1,0 +1,19 @@
+# 06:00 拉前台后，interval 恢复正常 30 分钟节拍（2026-12-07 08:0x 复核）
+
+## 观测推进
+# 06:00 aa start → bucket 6 recorded；07:00 bucket 7 recorded；08:00 bucket 8 recorded
+# 观测流 89 → 91 行；calendar 50/50 桶、scene_state 39/39 桶；两个 last-sample = bucket "2026-12-7T8" recorded
+
+## interval 连续三次（chain）
+# 23:00:50Z (=07:00:50 本地) advice-model-run:interval:len=13
+# 23:30:50Z (=07:30:50 本地) advice-model-run:interval:len=14
+# 2026-12-07T00:00:51Z (=08:00:51 本地) advice-model-run:interval:len=19
+
+## 与 04:00 那次的差别（未完全定性，只记数据）
+# 04:00 aa start：只有 first 那一拍，04:32 无 interval（hour 5 无行）；
+# 06:00 aa start：之后 06:30?/07:00/07:30/08:00 interval 连续在跑。
+# 差别可能在于屏幕是否熄/页面是否再次被切后台——本轮没有直接测，别当结论。
+
+## 可操作结论（保守）
+# aa start 把 App 拉前台后，interval 会按 30 分钟继续跑（至少这次连续 3 次）；
+# 但一旦页面被切后台/熄屏，就可能停——所以巡检时看到 last-sample >2h，先 aa start 再看。

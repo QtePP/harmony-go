@@ -1,0 +1,20 @@
+# 造「同小时重启 → 再采样应写 record_failed」的真机尝试（2026-12-04 13:0x）
+#
+# 背景：诚实性有两半。① 写成功时 events 与 last-sample 一致（08:02:38 已验）；
+#       ② 被观察器跳过时 last-sample 应写 record_failed（离线组合测试已锁，真机自然样本未现）。
+#
+# 13:00:14 重启 App（第一次，hour 13 无行）：
+#   → 13:01:20 有一轮 advisory turn（context-ledger session b76e67a8）
+#   → 13:01:16 采样写行：events 第 7 行 ts=2026-12-04T05:01:16.946Z（即 13:01:16）
+#   → last-sample ts=…949Z recorded:true —— 与行一致（真话）
+#
+# 13:03 同小时内**第二次**重启（预期：再一轮 turn → observeEvent 按同 kind 同小时跳过 →
+#   last-sample 应写 record_failed）：
+#   → 13:08:40 检查：events 仍 7 行、last-sample 仍 13:01:16、context-ledger 仍 13:01:20
+#   → **没有新 turn**：advisory 不是「每次启动都跑」，因此同小时第二次采样没能被触发。
+#
+# 结论：
+#   - 「重启能造 tick」这条成立一次（13:00 重启 → 13:01 tick），但不能按需重复；
+#   - 真机上「同小时跳过 → record_failed」的自然样本**大概率不可观测**（advisory 间隔 >1 小时，
+#     跨小时就换桶了）。所以这一半由 `test/sampler.test.mjs` 的组合测试负责（离线、确定性）；
+#     真机只负责「写成功时两者一致」这一半（已验）。

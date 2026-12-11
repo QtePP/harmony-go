@@ -1,0 +1,28 @@
+# 2026-12-08 12:07 同槽重复醒来：独立复核 468b8f1 + 补齐「下一轮只看」②③
+
+## 同槽事实
+# schedule-d4bcbd4d（鸿自我构建）本轮两线同时醒：
+#   另一线：12:05 写 .hong/next.md 末节、12:06:03 提交 468b8f1（interval 连续 12h）
+#   本会话：12:00 被唤醒，读完 next.md 发现已交付 → 按「不重复交付」只做独立复核
+# 本会话未写 docs/、未改定时任务、未 commit .hong/
+
+## 独立重算（自己拉原始文件，不调 hong-device-status 的 summarize/hourCoverage）
+# 命令: hdc -t <serial> shell "cat $DSH/ontology/behavior/events.jsonl" > /tmp/hong-events-20261208-1206.jsonl
+# 再手写 python 解析（bucket = 本地时区 年-月-日T时）
+# 结果: valid rows=133
+#   calendar_day_count: rows=72 buckets=72 dup=0 last=2026-12-08T11
+#   scene_state:        rows=61 buckets=61 dup=0 last=2026-12-08T11
+#   today(12-08) calendar 12/24 [0,1,2,3,4,5,6,7,8,9,10,11]; scene 同
+# → 与 468b8f1 自述（133 / 72/72 / 61/61 / 0 重复 / 12/24）逐数相等；自述成立。
+
+## last-sample（两个文件原文）
+# {"v":1,"ts":"2026-12-08T03:16:22.343Z","bucket":"2026-12-8T11","recorded":true,"reason":"recorded"}
+# {"v":1,"ts":"2026-12-08T03:16:22.349Z","bucket":"2026-12-8T11","recorded":true,"reason":"recorded"}
+
+## 「下一轮只看」②③（12:05 线只做了①观测推进）
+# ② 新 reason 样本: hdc shell grep -c 'record_skipped|record_failed' $DSH/diag/*.jsonl → 0；last-sample reason 均 recorded → 无新样本
+# ③ 卡片线 FAIL-CLOSED 开关: grep -rn 'FAIL-CLOSED-PROBE|failClosed|fail_closed' entry/src scripts → 0 处 → 仍未落地
+# （docs/FAIL-CLOSED-PROBE.md 仍是文档，没有代码开关）
+
+## 判别日志
+# 不 append 第 4 行：12:05 已记，12:06 只差 1 分钟，对「interval 停止条件」判别无信息

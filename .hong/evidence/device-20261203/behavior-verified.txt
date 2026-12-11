@@ -1,0 +1,23 @@
+# 行为采样与工具改名真机证据 @ 2026-12-03T19:03:47+08:00
+
+## 1) 正确的 behavior 路径是 <dsh-home>/ontology/behavior/（不是 dsh-home/behavior/）
+total 16384
+-rw-r--r-- 1 20020237 20020237 144 2026-12-03 18:04 events.jsonl
+-rw-r--r-- 1 20020237 20020237  99 2026-12-03 18:09 last-sample.json
+
+## 2) events.jsonl（采样→observe→事件流，真实一行）
+{"v":1,"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-03","source":"system","status":"proposed","ts":"2026-12-03T10:04:10.704Z"}
+
+## 3) last-sample.json
+{"v":1,"ts":"2026-12-03T10:09:53.688Z","bucket":"2026-12-3T18","recorded":true,"reason":"recorded"}
+## 4) 工具已改名 calendar_today（boot-report tools 第一项）
+err 1796295749802 [2026-12-03T11:02:29.801Z] [boot-report] tools(40): calendar_today,create_goal,edit,exit_plan_mode,get_goal,git,glob,grep,html,list_agents,off
+
+## 5) 旧名 calendar.today 是否还在 tools 清单（应无）
+# 注意：第一次用 grep 'calendar.today' 数出 1 是假象——`.` 是正则元字符，匹配到了 calendar_today。
+# 用固定串重数：字面 calendar.today = 0，字面 calendar_today = 1。
+0
+
+## 6) 另一条线的 SceneCollector 写的是 dsh-home/behavior/scene.json（不同目录）
+total 8192
+-rw-r--r-- 1 20020237 20020237 454 2026-12-03 19:01 scene.json

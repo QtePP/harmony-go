@@ -1,0 +1,8 @@
+# scene_state 真机第一行（2026-12-04 22:35，设备 <serial>）
+# 路径：<dsh-home>/ontology/behavior/events.jsonl
+{"v":1,"kind":"scene_state","value":"still/on","ref":"scene:2026-12-04T14:35:15.765Z","source":"system","status":"proposed","ts":"2026-12-04T14:35:15.765Z"}
+# 同时刻诊断：<dsh-home>/ontology/behavior/last-sample-scene.json
+{"v":1,"ts":"2026-12-04T14:35:46.248Z","bucket":"2026-12-4T22","recorded":true,"reason":"recorded"}
+# 触发：22:35:50 有一轮 turn（context-ledger f72cc2b4），pre-step 里 sampleScene 读
+# <dsh-home>/behavior/events.jsonl 最后一行（22:55 那次是之后更新的）→ 派生 still/on → 写进类型化观测流。
+# 对照：22:04 那次同一条管线是 reason=no_file（路径 bug，仪器如实报告），修好后这次 recorded:true。

@@ -1,0 +1,16 @@
+2026-12-08T16:55:03Z probe start: serial=<serial> log=/Users/apple/dshharmony/.hong/evidence/device-20261209-page-left-live/probe-20261209T005503.log
+2026-12-08T16:55:05Z baseline: lastTurn=1796747424830 events=159 sample={"v":1,"ts":"2026-12-08T16:00:22.574Z","bucket":"2026-12-9T0","recorded":true,"reason":"recorded"} top="bundleName":"com.qtepp.harmonygo" watch_events=0
+2026-12-08T16:55:05Z phase1: 等新 turn（baseline=1796747424830，最长 480s）
+2026-12-08T17:00:31Z phase1: 新 turn 落定 t=1796749224472（等了 320s）
+2026-12-08T17:00:39Z phase1 done: turn_before_bg=1796749224472 events_before_bg=161
+2026-12-08T17:00:39Z phase2: 按 Home（uitest uiInput keyEvent 3）
+2026-12-08T17:00:51Z   +10s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:01:03Z   +20s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:01:15Z   +30s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:01:26Z   +40s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:01:38Z   +50s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:01:49Z   +60s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:02:01Z   +70s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:02:12Z   +80s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T16:58:15.034Z	DIM	app	lastTurn=27min	bucket=2026-12-9T0 2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 
+2026-12-08T17:02:24Z   +90s top="bundleName":"com.qtepp.harmonygo" watch=2026-12-08T17:00:17.130Z	DIM	app	lastTurn=29min	bucket=2026-12-9T0 2026-12-08T17:02:19.319Z	AWAKE	app	lastTurn=1min	bucket=2026-12-9T1 
+2026-12-08T17:02:24Z ABORT: 90s 内页面没切走（Home 未生效）；不恢复（App 仍在前台）

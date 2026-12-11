@@ -1,0 +1,31 @@
+# 卡面真机验收（陈景翀 20:43 自己把卡片加到桌面）
+
+## 1) 卡片文字（布局 /data/local/tmp/now.json，23:00 抓取，文件本身仍在设备上）
+text":"空闲
+text":"过去 1 小时：一直待着，电量最低 100%，Wi-Fi，本应用 35 分钟
+text":"记住 2 件事
+text":"「你记得我什么？」
+text":"内容更新于 22:55
+
+## 2) 非白名单字段/值命中（同一份 23:00 布局，都应为 0）
+花生     0
+过敏     0
+allergy    0
+王芳     0
+relation   0
+中文     0
+简洁     0
+
+## 3) 卡片渲染来源 state.json（summary 已是场景摘要，不再是模型原话）
+{"status":"idle","summary":"过去 1 小时：一直待着，电量最低 100%，Wi-Fi，本应用 35 分钟","updatedAt":1796309756402,"memoryCount":2}
+## 4) 投影 + 自检
+{
+  "memoryCount": 2,
+  "name": "陈景翀"
+}投影：{ "memoryCount": 2, "name": "陈景翀" }
+PASS  /var/folders/s5/5pgxmhv94td58btlhcc1z1d80000gn/T/hong-view-ZdprFd/operator-view.json
+exit=0
+
+## 5) 场景历史（陈景翀 20:44 问的「时空连续数据有没有存」——已在存）
+69 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/behavior/events.jsonl
+{"ts":"2026-12-03T12:44:54.164Z","device":{"model":"MLR-AL00","brand":"HUAWEI","osVersion":"OpenHarmony-7.0.0.111","sdkA

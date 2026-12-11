@@ -1,0 +1,56 @@
+# S3 scene-stats @ 2026-12-04 12:02:51 +0800
+$ node scripts/hong-scene-stats.mjs
+设备：<serial>
+行数 245（坏行 0）· 跨度 916.9 分钟 · 区间 中位 0.8 分钟 / 均值 3.8 分钟 / 最小 0.0 分钟 / 最大 130.1 分钟
+同毫秒重复 0 条 · 同秒重复 26 条 · 大间隔（>2×中位）106 处 · 单行约 508 B
+按实测写入量估：约 385 行/天 ≈ 191 KB/天（无上界时）；中位间隔 0.8 分钟 ≪ 均值 3.8 分钟 说明是**爆发式写入**，不是固定节拍
+字段覆盖：ts=245 device=245 battery=245 network=245 display=245 motion=245 time=245 app=245 location=220
+motion：{"still":235,"walking":8,"unknown":2} · network：{"available":17,"wifi":228} · location 无效 220 · 电量 99–100
+
+$ node scripts/hong-scene-stats.mjs --json
+{
+  "serial": "<serial>",
+  "stats": {
+    "lines": 245,
+    "firstTs": "2026-12-03T12:44:54.164Z",
+    "lastTs": "2026-12-04T04:01:49.623Z",
+    "spanMs": 55015459,
+    "intervals": {
+      "n": 244,
+      "minMs": 7,
+      "medianMs": 50003,
+      "meanMs": 225473,
+      "maxMs": 7805095
+    },
+    "duplicateTs": 0,
+    "duplicateSecond": 26,
+    "gaps": 106,
+    "bytesPerLine": 508
+  },
+  "coverage": {
+    "keys": {
+      "ts": 245,
+      "device": 245,
+      "battery": 245,
+      "network": 245,
+      "display": 245,
+      "motion": 245,
+      "time": 245,
+      "app": 245,
+      "location": 220
+    },
+    "motion": {
+      "still": 235,
+      "walking": 8,
+      "unknown": 2
+    },
+    "network": {
+      "available": 17,
+      "wifi": 228
+    },
+    "locationInvalid": 220,
+    "batteryMin": 99,
+    "batteryMax": 100
+  },
+  "bad": 0
+}

@@ -1,0 +1,50 @@
+# 卡片指标「近 7 天窗口」首次被真数据区分（2026-12-07 12:0x）
+
+设备 <serial> · 台账 1148 行（11-29 16:05 → 12-07 12:00，跨度 7.83 天）
+台账路径 /data/app/el2/100/base/com.qtepp.harmonygo/haps/entry/files/dsh-home/widget/card-metrics.jsonl
+
+## 1. 脚本（与以前同口径，未改）
+
+$ bash scripts/card-metrics.sh <serial>
+台账行数 1148
+  全部 App 打开          473   其中从卡片 49，非卡片 424
+  按来源： icon 375 / widget 49 / other 37 / quickask 7 / notification 2 / share 2 / shortcut 1
+  内容变化送达桌卡次数   675   ← 分母是**上界**：真曝光拿不到
+  1) 卡片打开占比           10%   （可信，用这个汇报）
+  2) 每次刷新打开率          7%   （只作趋势参考，别拿它判卡片有效性）
+  3) 近7天卡片打开占比        8%   （窗口打开 359/473，排除 114）
+  4) 近7天每次刷新打开率      5%   （窗口推送 653/675，排除 22）
+
+## 2. 独立重算（不信脚本自述，直接按 ts 过滤原始台账）
+
+$ hdc -t <serial> shell cat <上面路径> | tr -d '\r' > /tmp/hong-card-metrics-20261207.jsonl
+$ python3 - <<'PY' ...（7d 边界 = now-7*86400_000，事件按 event 分组）
+
+now 2026-12-07 12:00:38
+rows 1148 · oldest 2026-11-29 16:05:01 · newest 2026-12-07 12:00:23 · span 7.83 天
+opens all 473 / in7d 359 / excluded 114
+push  all 675 / in7d 653 / excluded  22
+src all  {'other':37,'widget':49,'icon':375,'quickask':7,'share':2,'notification':2,'shortcut':1}
+src 7d   {'widget':30,'icon':324,'notification':2,'quickask':2,'shortcut':1}
+7d widget opens 30 → 30/359 = 8.36% ≈ 8%
+7d refresh-rate          30/653 = 4.59% ≈ 5%
+
+两次独立结果逐数相等（473/359/114、675/653/22、8%、5%）。
+
+## 3. 结论（把长期挂着的「未验」改成 PASS）
+
+- 以前挂的判据是「台账不足 7 天时窗口 == 全量，这是口径已接、窗口未被真数据区分，不是 PASS」
+  （capabilities.md §3.3、card-metrics.sh 头注释）。
+- 今天台账 **7.83 天** → 窗口 < 全量，**排除 114 次打开 / 22 次推送**，且排除项正是首日测试期点击
+  （`other` 37 全在 11-29，`widget` 49 里 19 在 11-29）→ **窗口确实在过滤测试期噪声**。
+- 产品口径因此可报：**近 7 天卡片打开占比 8%**（全量 10% 被首日测试点击抬高约 2 个点）。
+- 窗口自己的边界可复核：11-29 16:07–16:53 那段打开全在窗口外（cutoff = 11-30 12:00:38）。
+
+## 4. 页面同口径的静态证据（今天没做 UI 导航，不冒充同刻对照）
+
+- ArkTS：`entry/src/main/ets/common/WidgetState.ets:198-199` `METRICS_WINDOW_DAYS=7 / METRICS_WINDOW_MS`；
+  `:847` `const cutoff = Date.now() - METRICS_WINDOW_MS`；`:887` `inWindow = parsed.ts >= cutoff`；
+  `:924 metricsLines()` 用同一 summary，`:940-941` 文案含「窗口打开 X/Y，排除 Z」。
+- 脚本：`scripts/card-metrics.sh:62` 同一公式 `int(time.time()*1000) - 7*86400*1000`，`:97` 同一百分比。
+- 判据、常量、取整逐条一致；**但「页面显示的数字」本轮没截到**（需 设置→诊断 导航 + OCR，
+  上次 11-30 做过同刻对照，当时窗口 == 全量，区分不了）。留作下次真机项，不算本轮 PASS。

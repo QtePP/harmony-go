@@ -1,0 +1,8 @@
+# 研究「连续段」的判别日志（append-only）：每轮记 时间/屏幕/锁屏/最近turn/last bucket/覆盖
+# 文件：.hong/evidence/interval-run-log.tsv；字段用 tab 分隔
+
+## 2026-12-08 08:00 关键发现：**DIM 不是停止条件**
+# 06:04 屏幕 DIM、interval 在跑（覆盖 6/24）；08:00 屏幕仍 DIM、interval 仍跑（覆盖 8/24 [0..7]）。
+# 也就是说「DIM → interval 停」**不成立**；同时「连续 8 小时」期间没有人碰设备（我上一轮 06:04、本轮 08:00 只跑了只读状态命令）。
+# 这与 12-07 22:00 那次「DIM 下 interval 已停」并存——说明停止条件不是 DIM 本身，需要继续找（SLEEP？onPageHide？还是别的动作）。
+# 下一轮继续往 log 里 append 一行，保持同一格式。

@@ -1,0 +1,15 @@
+# 20:35 真机：reason=record_failed 其实是「同小时跳过」——拆分 record_skipped（2026-12-05）
+
+## 现场
+# last-sample（日历/场景）都 = {"bucket":"2026-12-5T20","recorded":false,"reason":"record_failed"}
+# 但 events.jsonl 里 hour 20 已有行（ts 12:03:34Z = 20:03），20:35 那一拍**没有新增行** →
+# 真相：observeEvent 按「同 kind 同小时」跳过了，不是写失败。
+
+## 修法
+# lib/sampler.js recordViaObserver 抛不同标记：ok!==true→recordFailed；ok===true 但 recorded!==true→recordSkipped。
+# 两个采样器 catch 里：error.recordSkipped → reason="record_skipped"，否则 record_failed。
+# 测试：sampler.test.mjs 13 条全过（含 recordSkipped 标记断言与新 reason）。
+
+## 验证状态
+# 已部署；运行时 sampler.js 里 recordSkipped 命中 3。
+# 「record_skipped」真机样本未现（重启不保证立刻有一拍）——等下一次「同小时第二拍」自然出现。

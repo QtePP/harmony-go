@@ -1,0 +1,8 @@
+设备：<serial>
+卡片注册表：forms=2 · 最后 push 2026-12-05T02:31:45.810Z (forms=2)
+卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)
+已唤醒屏幕（power-shell wakeup）→ 当前 AWAKE
+已 force-stop App（卡片在桌面/负一屏，App 内时 Home 常不生效）
+  路径「当前桌面页(不翻页)」：dumpLayout 与 OCR（2 次）都没找到卡片文案
+未验  1 条路径都没找到卡片——这只说明「这次没找到」，不等于「卡片没了」（注册表里还有 forms=2、最后 push 2026-12-05T02:31:45.810Z → 卡片注册着，只是这些屏没找到文案）
+（屏幕是我们用 --wake 唤醒的：超时已还原、屏幕已重新熄屏）

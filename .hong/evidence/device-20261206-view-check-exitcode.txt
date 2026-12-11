@@ -1,0 +1,19 @@
+# 独立复核 53470d5：surface 缺失不再冒充 PASS（2026-12-06 13:0x）
+
+## 背景
+# 我 12:00 加的「两份产物一致性 + surface 校验」有个出口码洞：投影 PASS 但 surface 缺失时仍 exit 0（自述契约是 2=未验）。
+# 另一条线用 53470d5 修了：缺 surface → surfaceCode=2、汇总码抽 overallExitCode（投影失败优先）、selftest 5→8、HONG_SURFACE_PATH 负例可复跑。
+
+## 独立复核（本槽原样跑，不照抄他们的输出）
+$ node scripts/hong-view-check.mjs
+# PASS operator-view.json / PASS surface.json（A2UI surface）/ mtime 两份产物同刻（差 0s）→ exit=0
+
+$ HONG_SURFACE_PATH=<不存在的路径> node scripts/hong-view-check.mjs
+# PASS operator-view.json / 未验  设备上没有 surface.json（A2UI 下发只写成功一半 / 旧载荷）→ exit=2
+
+$ node scripts/hong-view-check.mjs --selftest
+# ✓ 8 项断言通过（部分写入判定 + 出口码）
+
+## 结论
+# 53470d5 的修复成立：缺 surface 现在如实「未验 exit 2」，不会再被投影的 0 吞掉；
+# 我原来那条「PASS」是**半绿**（v14：仪器自己会说谎）。已把这条记进 TOOL-REG 验收③。

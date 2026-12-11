@@ -1,0 +1,13 @@
+# 20:0x 卡面验收回放（--wake --no-nav）
+
+## 输出要点
+# 卡片注册表：forms=2 · 最后 push 2026-12-06T11:57:02Z（12 分钟前）
+# 卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)
+# 屏幕：DIM（脚本把 DIM 当「亮着」→ 不触发 power-shell wakeup）
+# 已 force-stop App（它在前台会挡住桌面；验收结束会自动重新打开）
+# 路径「当前桌面页(不翻页)」：dumpLayout 与 OCR×2 都没找到卡片文案 → 未验 exit 2
+# 已重新打开 App（验收前它本来在跑）← 自动恢复补丁生效（12-05 c568753）
+
+## 判读
+# 卡片仍不在当前桌面页；结合 FormMgr「所有 App 的 form 都是 INVISIBLE」→ 不能当「卡片没了」。
+# DIM 是否该触发 wakeup：脚本把 DIM 视为屏幕开（合理，DIM 仍渲染）；如需强制亮屏验收，得另加参数（未做）。

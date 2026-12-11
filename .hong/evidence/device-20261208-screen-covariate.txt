@@ -1,0 +1,14 @@
+# 给「连续段」判别加协变量：hong-device-status 每轮记录屏幕状态（2026-12-08 06:1x）
+
+## 为什么
+# 我把 6 小时连续归因成「新进程 interval 更持久」，但现有证据分不开另一个解释「6 小时没人碰设备、页面在前台」。
+# 要分开，最低成本是**每轮都记下屏幕状态**（DIM/AWAKE/SLEEP），再看「停止时刻」是否与 SLEEP/切后台对齐。
+
+## 改动
+# hong-device-status 导入 card-check 的 parsePowerState，输出行变成：
+#   锁屏：否（0） · App：在跑 pid=23816 · 屏幕：DIM
+# （首版 import 没加上，parsePowerState 未定义被 catch 吞成「读不到」——已修，真机验证输出 DIM）
+
+## 用法（判别实验）
+# 每轮记录（时间、屏幕状态、最近 turn、last-sample bucket）；若「停止时刻」总伴随 SLEEP/切后台 → 支持页面/屏幕解释；
+# 若屏幕一直 AWAKE、也没人按 Home，interval 却停 → 才需要「进程/定时器」解释。

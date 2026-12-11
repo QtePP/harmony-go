@@ -1,0 +1,5 @@
+rows 1050 earliest 2026-11-29 16:05:01 latest 2026-12-06 18:17:02
+now 2026-12-06 18:22:41 cutoff 2026-11-29 18:22:41
+excluded 20 oldest_excluded 2026-11-29 16:05:01 newest_excluded 2026-11-29 18:01:09
+nearest_row_to_cutoff_s 1292
+span_days 7.0917

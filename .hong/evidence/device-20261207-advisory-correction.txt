@@ -1,0 +1,19 @@
+# 更正：advisory 停止不是缺陷——advice 定时器是「随页面前台」的（2026-12-07 02:0x）
+
+## 读代码结论（只读，不改）
+# entry/src/main/ets/pages/Index.ets:398 onPageShow() → scheduleAdvice()
+# entry/src/main/ets/pages/Index.ets:415 onPageHide() → clearAdviceTimers()
+# entry/src/main/ets/pages/Index.ets:431 aboutToDisappear() → clearAdviceTimers()
+# entry/src/main/ets/pages/Index.ets:535 注释原文：「前台定时生成模型建议：打开后 12s 先来一条，之后每 N 分钟一条」
+# CardAdvisor.ets:106 MODEL_ADVICE_INTERVAL_MS = 30 * 60 * 1000
+
+## 所以
+# advisory 只在 **App 的 Index 页面处于前台（onPageShow 之后、onPageHide 之前）** 才会跑；
+# 页面被 Home/切走/窗口关闭 → timers 被 clear，直到下次 onPageShow 才重排。
+# 昨晚 20:02 重启后 first(20:02)/interval(20:32) 各一次，之后被我几次 Home/force-stop/后台化的操作切到背景 → 停止。
+# **不是卡片线的缺陷，是设计（前台专属）**；我 00:05 报的「异常」说法作废。
+
+## 对底座线的影响（重要）
+# 观测采样依赖 turn，turn 来自 advisory，advisory 依赖「Index 页面在前台」 ⇒
+# **底座采样实际上依赖 App 停留在前台页面**。设备放着没人动、App 被切到后台时，观测自然不推进。
+# 想恢复：把 App 拉到前台（点图标/aa start 后窗口真的起来），等一轮 interval（≤30 分钟）。

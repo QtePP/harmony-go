@@ -1,0 +1,19 @@
+# runbook 原文回放（2026-12-06 02:0x）——抓到并修了一个真 bug
+
+## 步骤 0：node scripts/hong-device-status.mjs
+# 多设备：选用 <serial>（装了 HarmonyGo）；其余 <serial>（无 App，已跳过）
+# 设备在线、未锁屏、App pid=49776、最近 turn 27 分钟前、观测流 45 行（28/28 + 17/17 桶）
+
+## 步骤 1：node scripts/hong-view-check.mjs
+# PASS operator-view.json（{memoryCount:2,name:陈景翀}）+ PASS surface.json（A2UI surface）→ exit 0
+
+## 步骤 2：node scripts/hong-backup.mjs —— 第一次 FAIL（真 bug）
+# ✗ summary.md ENOENT … 备份 0/5 个文件 → .hong/backup/20261206-020011（共 0.0 KB）
+# 根因：hong-backup 仍按「hdc list targets 第一台」选设备，取到没装 App 的新手机 <serial> → 5 个文件全 recv 失败。
+# 修复：hong-backup 改走 lib/hong-device resolveDevice()（多设备优先装了 App 的那台）。
+
+## 步骤 2 重放（修后）
+# 多台设备：备份 <serial>（装了 HarmonyGo）；其余 <serial>（跳过）
+# ✓ ontology.db 4.0 KB / -shm 32.0 KB / -wal 3069.9 KB / snapshot.json 3.1 KB / summary.md 0.5 KB
+# 备份 5/5 个文件 → .hong/backup/20261206-020021（共 3109.5 KB）
+# 备份 db 复核：v_live_fact = allergy|花生 / name|陈景翀（与设备一致）

@@ -1,0 +1,5 @@
+设备：<serial>
+卡片注册表：forms=2 · 最后 push 2026-12-05T02:31:45.810Z (forms=2)
+卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)
+屏幕：AWAKE
+未验  锁屏（设备已锁屏，桌面/卡片未加载）——我没有解锁凭据、也不应该尝试解锁；请陈景翀把手机解锁（桌面可见）后再跑，单屏用 --no-nav 即可。

@@ -1,0 +1,20 @@
+设备 <serial>
+数据层 summary: 你好！我这儿记着的只有两条（都是你亲口说的）：
+截图: /tmp/real-device-verify.jpeg
+OCR 关键行:
+  内容更新于 05:44
+
+链路（diag/chain.jsonl）：
+  共 171 条 · 阶段分布 {"scene-collected":120,"widget-pushed":25,"scene-work":22,"route":2,"finding-recorded":1,"prompt-start":1}
+  prompt 收敛：0/1  ✗ 有悬空
+  [2026-12-03T21:43:20.063Z] scene-collected onForeground:still
+  [2026-12-03T21:43:25.649Z] scene-work already-scheduled
+  [2026-12-03T21:43:25.841Z] scene-collected onCreate:still
+  [2026-12-03T21:43:25.847Z] scene-collected onForeground:still
+  [2026-12-03T21:43:58.808Z] scene-collected onForeground:still
+  [2026-12-03T21:43:58.854Z] route model:acp conf=0.00 reason=no-match
+  [2026-12-03T21:43:58.857Z] widget-pushed running:你好！我这儿记着的只有两条（都是你亲口说的）：
+  [2026-12-03T21:44:01.883Z] prompt-start acp:c2bee278-4978-47ee-acf6-ecd66c9c6d85
+
+✗ 真机渲染验证失败：缺 ["你好！我这儿记着的只有两条（都是你亲口说的）"]
+  期望包含: ["你好！我这儿记着的只有两条（都是你亲口说的）"]

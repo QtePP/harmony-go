@@ -1,0 +1,56 @@
+2026-12-08T17:03:02Z start: base_turn=1796749224472 base_events=161 top="bundleName":"com.ohos.sceneboard" monitor=PAGE_LEFT=0 STALL=0 BLIND=0
+2026-12-08T17:04:04Z bg +1min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=0 STALL=0 BLIND=0
+2026-12-08T17:05:06Z bg +2min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:06:08Z bg +3min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:07:10Z bg +4min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:08:12Z bg +5min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:09:14Z bg +6min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:10:16Z bg +7min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:11:18Z bg +8min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:12:20Z bg +9min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:13:22Z bg +10min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:14:24Z bg +11min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:15:26Z bg +12min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:16:28Z bg +13min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:17:30Z bg +14min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:18:32Z bg +15min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:19:34Z bg +16min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:20:36Z bg +17min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:21:38Z bg +18min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:22:40Z bg +19min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:23:42Z bg +20min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:24:44Z bg +21min: top= lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=0
+2026-12-08T17:25:46Z bg +22min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=1
+2026-12-08T17:26:47Z bg +23min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=1
+2026-12-08T17:27:49Z bg +24min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:28:51Z bg +25min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:29:54Z bg +26min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:30:56Z bg +27min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:31:57Z bg +28min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:32:59Z bg +29min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:34:01Z bg +30min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:35:04Z bg +31min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:36:06Z bg +32min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:37:08Z bg +33min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:38:10Z bg +34min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:39:12Z bg +35min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:40:14Z bg +36min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:41:16Z bg +37min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=0 BLIND=2
+2026-12-08T17:42:17Z bg +38min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:43:19Z bg +39min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:44:21Z bg +40min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:45:23Z bg +41min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:46:25Z bg +42min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:47:27Z bg +43min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:48:29Z bg +44min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:49:31Z bg +45min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:50:33Z bg +46min: top="bundleName":"com.ohos.sceneboard" lastTurn=1796749224472 events=161 monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:50:33Z RESTORE: aa start com.qtepp.harmonygo
+2026-12-08T17:50:50Z resume +15s: top="bundleName":"com.qtepp.harmonygo" lastTurn=1796752249030 events=161
+2026-12-08T17:50:50Z ===== SUMMARY =====
+2026-12-08T17:50:50Z base_turn=1796749224472 base_events=161
+2026-12-08T17:50:51Z background_contradiction=none
+2026-12-08T17:50:51Z resume=turn:1796752249030
+2026-12-08T17:50:51Z monitor=PAGE_LEFT=1 STALL=1 BLIND=2
+2026-12-08T17:50:52Z final top="bundleName":"com.qtepp.harmonygo" lastTurn=1796752249030 events=161
+2026-12-08T17:50:52Z wait end

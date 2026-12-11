@@ -1,0 +1,15 @@
+# 设备操作约束：锁屏时无法远程拉起 App（2026-12-05 13:01，设备 <serial>）
+
+## 现象
+# 13:00 pidof 为空、ps -A | grep qtepp = 0（App 不在跑），但 card-metrics 最后 push = 12:41（20 分钟前，说明它 12:41 还在）
+# 屏幕：ScreenLockRootComponent=1（锁屏）
+
+## 远程拉起尝试
+# $ hdc shell "aa start -a EntryAbility -b com.qtepp.harmonygo"
+# error: failed to start ability.
+# Error Code:10106102  Error Message:The device screen is locked during the application launch, unlock screen failed.
+# Error cause: The current mode is developer mode, and the screen cannot be unlocked automatically
+
+## 结论
+# 锁屏态下 App 被杀/退出后，远程会话**无法**把它拉起来（系统拒绝），只能等用户解锁（解锁后 App 一般自启或用户点开）。
+# 所以「采样/推送停了」在锁屏+App 未跑时是**预期**，不是底座坏了；下次先跑 hong-device-status 看锁屏与 App 状态。

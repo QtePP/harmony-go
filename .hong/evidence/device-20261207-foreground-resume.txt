@@ -1,0 +1,20 @@
+# 因果验证：把 App 拉前台 → advisory 23 秒内恢复 → 观测同分钟补写（2026-12-07 04:00）
+
+## 前（04:00:06）
+# 最近 turn：7 小时 28 分钟前（= 12-06 20:32）；观测流 83 行停在 hour 20；last-sample bucket "2026-12-6T20"
+
+## 动作
+# hdc -t <serial> shell "aa start -a EntryAbility -b com.qtepp.harmonygo"
+
+## 后（04:00:23，23 秒后）
+# context-ledger 新 turn：session e6c526bf，t=1796587223723（= 04:00:23）
+# diag/chain：{"at":"2026-12-06T20:00:23.750Z","stage":"route","detail":"advice-model:first:电量在充，先睡，明早再看"}（UTC 20:00:23Z = 本地 04:00:23）
+# 观测流 83 → 85 行，两行：
+#   {"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-07",...,"ts":"2026-12-06T20:00:21.411Z"}
+#   {"kind":"scene_state","value":"still/on","ref":"scene:2026-12-06T20:00:09.127Z",...}
+# last-sample（日历/场景）都 = {"bucket":"2026-12-7T4","recorded":true}
+
+## 两个结论
+# ① 因果链成立：App 页面在前台 → onPageShow 排 advisory → 12s 首条 turn → pre-step → 采样写行。
+#    （停 7h28m 不是机制坏，是页面在后台；拉前台 23 秒就恢复）
+# ② 跨日换日成立：停了一整天后第一拍，ref 直接是 calendar:2026-12-07（不是沿用 12-06），观测没有重复桶。

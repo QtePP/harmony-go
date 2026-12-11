@@ -1,0 +1,122 @@
+{
+  "ts": "2026-12-03T17:07:09.361Z",
+  "out": "/Users/apple/dshharmony/.hong/evidence/card-e2e/20261204-010706",
+  "device": {
+    "serial": "***",
+    "model": "MLR-AL00"
+  },
+  "checks": [
+    {
+      "id": "scene-schema",
+      "stage": "采集",
+      "status": "PASS",
+      "detail": "9 块齐全，schema 合法，ts=2026-12-03T17:06:58.861Z（0 分钟前）",
+      "evidence": [
+        "scene.json"
+      ],
+      "hint": "采集代码回归：entry/src/main/ets/common/SceneCollector.ets；修完 bash scripts/deploy.sh 重装后复跑"
+    },
+    {
+      "id": "scene-history",
+      "stage": "采集",
+      "status": "PASS",
+      "detail": "历史 115 行，最近 20 行 schema 稳定、无同秒重复",
+      "evidence": [
+        "events.jsonl"
+      ],
+      "hint": "事件流漂移：查 events.jsonl 最近 20 行的 schema；同秒重复=去重失效（appendSceneEvent 的 1s 闸）"
+    },
+    {
+      "id": "scene-freshness",
+      "stage": "采集",
+      "status": "PASS",
+      "detail": "采集在跑：最近一点 0 分钟前",
+      "evidence": [
+        "scene.json"
+      ],
+      "hint": "采集没在跑：`hdc shell aa start -a EntryAbility -b com.qtepp.harmonygo`；仍陈旧=前台定时器/权限（onForeground 的 5 分钟 setInterval）"
+    },
+    {
+      "id": "aggregate-consistency",
+      "stage": "聚合",
+      "status": "PASS",
+      "detail": "「过去 1 小时：一直待着，在家，可能睡了，Wi-Fi，电量 99%→充电，最长连续 15 分钟」可由窗口内 22 个样本重算（运动=still 86%，电量最低=99%，时长=15 分钟）",
+      "evidence": [
+        "state.json",
+        "events.jsonl"
+      ],
+      "hint": "卡面文案与原始事件对不上：SceneAggregator 的窗口/排序/取值有回归；对比 events.jsonl 窗口内数据"
+    },
+    {
+      "id": "snapshot-shape",
+      "stage": "快照",
+      "status": "PASS",
+      "detail": "status=idle，memoryCount=2，内容更新于 0 分钟前",
+      "evidence": [
+        "state.json"
+      ],
+      "hint": "state.json 形状坏：WidgetState.publish 写坏或旧版本残留；清 state.json 后让应用重推"
+    },
+    {
+      "id": "push-chain",
+      "stage": "推送",
+      "status": "PASS",
+      "detail": "内容写入后 10ms 内推送到 2 张卡",
+      "evidence": [
+        "state.json",
+        "card-metrics.jsonl"
+      ],
+      "hint": "内容变了但没推：WidgetState.refresh 的 formProvider.updateForm 失败；查 forms.json 与 hilog"
+    },
+    {
+      "id": "projection",
+      "stage": "投影",
+      "status": "PASS",
+      "detail": "只有白名单键（memoryCount=2, name=陈景翀）",
+      "evidence": [
+        "operator-view.json"
+      ],
+      "hint": "投影越权/变形：node scripts/hong-view-check.mjs；写端是 index.js writeSnapshot → lib/view.js operatorView"
+    },
+    {
+      "id": "projection-count",
+      "stage": "投影",
+      "status": "PASS",
+      "detail": "计数一致：memoryCount=2",
+      "evidence": [
+        "operator-view.json"
+      ],
+      "hint": "投影计数与快照不一致：operator-view.json 陈旧，写端没在 snapshot 之后重写"
+    },
+    {
+      "id": "card-face",
+      "stage": "卡面",
+      "status": "UNVERIFIED",
+      "detail": "翻了 3 页没找到卡片页——卡片可能已从桌面移除（重装会移除），需重新添加",
+      "evidence": [],
+      "hint": "卡面与 state.json 不一致：dumpLayout 与推送 data 对不上；先 --home --pages 4 定位，仍缺→卡片被重装移除，需按 .hong/next.md 的「加回桌面卡片」步骤重加"
+    },
+    {
+      "id": "privacy-scan",
+      "stage": "隐私",
+      "status": "PASS",
+      "detail": "扫描 20 段文本 × 1 个禁用值：0 命中（含卡面）",
+      "evidence": [
+        "state.json"
+      ],
+      "hint": "敏感值上了卡面/summary：按 docs/RESTRICTED-VIEW.md §5.5 处理——summary 只许场景摘要，不许模型自由文本"
+    },
+    {
+      "id": "tap-back",
+      "stage": "回流",
+      "status": "PASS",
+      "detail": "有 43 次从卡片打开；卡片打开占比 16%，每次刷新 61%（分母是上界）",
+      "evidence": [
+        "card-metrics.jsonl"
+      ],
+      "hint": "还没人从卡片点回来：不是失败；把卡片放桌面点一次，或等真实使用"
+    }
+  ],
+  "coverage": 91,
+  "exit": 0
+}

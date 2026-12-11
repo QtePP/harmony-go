@@ -1,0 +1,22 @@
+# 独立复核 21:00 槽卡面 PASS（de96c1f 的 --no-nav 语义；我重新跑一遍，不照抄对方输出）
+# 时间：2026-12-06 21:01:37 +0800
+# 命令：node scripts/hong-card-check.mjs --no-nav
+
+设备：<serial>
+卡片注册表：forms=2 · 最后 push 2026-12-06T13:00:08.851Z (forms=0)
+卡片落位：105636407=DESKTOP(VISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)
+屏幕：AWAKE
+--no-nav：不 force-stop、不按 Home、不翻页——只截当前屏（与 real-device-verify 同姿势）
+注意：App 窗口在前台，OCR 可能混入 App 内容，结果需人工分辨
+找到  路径「当前屏(什么都不动)」+OCR · 卡片文案 3 条：
+    记住2件事
+    内容更新于 20:32
+    过去1小时：一直待着，
+PASS  非白名单词表 0 命中
+[exit code: 0]
+
+## 独立目视（截图原样，非 OCR 转述）
+- 截图：.hong/evidence/device-20261206-card-review-21.jpeg（1600×2560，21:01:3x 取）
+- 画面：桌面（launcher）第 2 页，HarmonyGo 2×2 卡片可见：空闲 / 「过去 1 小时：一直待着，在家，Wi-Fi，电量 79%...」/ 记住 2 件事 / 「趁充电列好明天三件事」/ 内容更新于 20:32
+- 非白名单本体值（花生/过敏/allergy/王芳/relation）画面上 0 处；卡片「记住 2 件事」与投影 memoryCount=2 一致
+- 脚本的「App 窗口在前台」提示是误报：aa dump 全部 #BACKGROUND、App 仅在后台跑；卡片在桌面正常渲染

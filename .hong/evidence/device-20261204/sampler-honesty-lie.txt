@@ -1,0 +1,14 @@
+# 采样诚实性：last-sample 说 recorded 但 events 没多一行（2026-12-04 08:0x 真机取证）
+
+## 现场（部署前，设备 <serial>）
+# events.jsonl 最后一行 ts = 2026-12-03T22:28:17.990Z（= 06:28:17 本地）
+# last-sample.json     ts = 2026-12-03T22:34:33.758Z（= 06:34:33 本地） recorded:true
+# 06:28 与 06:34 同一个小时桶 → observeEvent 会按「同 kind 同小时」跳过 → 其实没写，但 last-sample 说写了
+
+## 根因（读代码）
+# observeEvent 跳过时返回 {ok:true, recorded:false}（把跳过当正常返回）；
+# 上一版守卫只判 `result.ok !== true`，于是 ok:true 的跳过被当成写成功。
+
+## 修法
+# 新增 lib/sampler.js recordViaObserver(observation, observer)：ok===true 且 recorded===true 才算写成功，
+# 否则 throw → sampler 记 record_failed；index.js 的 record 回调改用它；sampler.test.mjs +1 条（8 条）。

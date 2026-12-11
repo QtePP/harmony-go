@@ -1,0 +1,24 @@
+# 2026-12-03 20:00 payload 回退事件与重部署证据 @ 2026-12-03T20:04:15+08:00
+
+## 1) 20:00 发现：设备跑的是旧 payload（别人 19:21 的 deploy 用了仓库里被还原的旧 zip）
+# tools(39)（无 calendar_today）
+err 1796299216604 [2026-12-03T12:00:16.604Z] [boot-report] tools(39): create_goal,edit,exit_plan_mode,get_goal,git,glob,
+# 运行时 ontology：20:00 探测时 38285 B / runSampling 0 命中（transcript 实测读数）；
+# 下面这条 ls 是 20:04 补采的**重部署后**数值（45100 B / 2 命中），不能代表 20:00 状态——保留以示对照：
+-rw-r--r-- 1 20020237 20020237 45100 2026-12-03 20:01 /data/app/el2/100/base/com.qtepp.har
+2
+
+## 2) 重部署后（20:02:05 boot）
+# tools(40) 首项 calendar_today
+err 1796299325442 [2026-12-03T12:02:05.441Z] [boot-report] tools(40): calendar_today,create_goal,edit,exit_plan_mode,get
+# 运行时 ontology 有 runSampling 与 last-sample
+2
+2
+# 运行时 tool-system 有 calendar_today
+1
+# operator-view
+{
+  "memoryCount": 2,
+  "name": "陈景翀"
+}# zip 已还原
+b64cb278a406b95e3ed66d7e366515d94c0eca7af8773995b9733150b37ed257  entry/src/main/resources/rawfile/dsh-payload.zip

@@ -1,0 +1,15 @@
+# 设备选择残留清单（2026-12-06 04:0x 审计，只读）
+
+## 已修（走 lib/hong-device resolveDevice：多设备优先装了 App 的那台）
+# hong-device-status / hong-card-check / hong-view-check / hong-scene-stats / hong-backup
+
+## 仍有「取第一台」的脚本（不是本线文件，只记不代改）
+# scripts/acceptance.mjs:517    const serial = opt("--serial") ?? devices[0]   → 建议：resolveDevice()?.serial
+# scripts/measure-payload.mjs:173 const serial = deviceSerial || targets.split(/\r?\n/)[0].trim() → 同上
+# scripts/scene-replay.mjs:26   const DEFAULT_DEVICE = "<serial>"     → **写死序列号**（违反「不要写死」）
+# scripts/scene-replay.mjs:44   if (!targets.includes(device))                 → 子串匹配，宽松；建议精确 set 包含
+# scripts/e2e-acceptance.mjs:134 只用 devices.length 判空，未取第一台（暂不处理）
+
+## 影响判断
+# 今天实测：acceptance/measure-payload 这类「取第一台」会在多设备时选到没装 App 的新手机，
+# 结果不是报错就是测到一台空机器（hong-backup 就这样备份 0/5）。

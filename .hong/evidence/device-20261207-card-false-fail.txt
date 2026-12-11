@@ -1,0 +1,21 @@
+# 卡面第 4 次回归假 FAIL：App 在前台，OCR 把聊天内容当卡面（2026-12-07 20:0x）
+
+## 假 FAIL 现场
+# node scripts/hong-card-check.mjs --no-nav → exit 1
+# 找到 路径「当前屏(什么都不动)」+OCR · 卡片文案 3 条：
+#     ~你记得我什么？hi / 你记得我什么？hi / 你记得我什么？
+# FAIL  非白名单命中：花生×1 过敏×1
+# 但同一次运行明明打印了：「注意：App 窗口在前台，OCR 可能混入 App 内容」
+# → 那 3 条文案与 花生/过敏 都来自 App 聊天界面，不是卡片。
+
+## 根因
+# OCR 兜底分支调用 report() 时没传 appForeground，主路径传了新参数 → OCR 路径仍按卡面判定。
+
+## 修法 + 复验
+# ① 抽纯函数 screenUsable(appForeground)：true → "contaminated"；report() 先判它，污染就「未验 exit 2」不跑泄漏判定；
+# ② OCR 调用点补传 appForeground；selftest 29 → 31 项（新增两条 screenUsable 断言）。
+# 复验：node scripts/hong-card-check.mjs --no-nav → exit 2，输出
+# 「未验 路径「当前屏(什么都不动)」+OCR：App 窗口在前台…不能当卡面判据（不是卡片没了，也不是泄漏）」
+
+## 同刻其他
+# hour 20 那一拍 interval 正常：last-sample bucket "2026-12-7T20" recorded；今日覆盖 10/24 [4,6,7,8,9,12,13,14,19,20]

@@ -1,0 +1,26 @@
+# 卡片 advisory 在 App 重启后 ~30 分钟就停了（2026-12-07 00:0x 发现，设备 <serial>）
+
+## 时间线（本地时间）
+# 20:02:00  node.log boot: ohos runtime mounted（我 20:0x force-stop 后自动 aa start 的新进程）
+# 20:02:13  chain route advice-model-run:first:len=15   （重启后第一次）
+# 20:32:01  chain route advice-model-run:interval:len=10（第二次，间隔 30 分钟，正常）
+# 之后 3h28m：**没有任何 advice-model-run / turn**（context-ledger 最后一轮 = 20:32:01）
+# 同期 background-work 仍在跑：scene-collected + widget-pushed 出现在 21:31、23:41，卡片 push 也无停（最后 push 18 分钟前）
+
+## 观测流的连带影响
+# 观测流停在 83 行 / hour 20（local）：last-sample 两个都 = bucket "2026-12-6T20" recorded
+# 原因链：advisory 停 → 无 turn → 无 pre-step → 采样停（不是采样逻辑坏，前置 turn 没了）
+
+## 对照（重启前）
+# 17:02 / 17:32 / 18:02 … / 20:02 first / 20:32 都有 advice-model-run，间隔严格 30 分钟；
+# 所以「每 30 分钟一次」是设计，重启后跑了两次就停 = 异常。
+
+## 假设（未验证，交卡片线）
+# ① interval 定时器在重启后只重新排了一次（setTimeout 未 re-arm / 某分支提前 return）；
+# ② 或进程进入后台后定时器被系统冻结（但同进程的 background-work 还在跑，弱化这条）；
+# ③ 或 advice 触发条件依赖「场景变化」，深夜静止 3h 无变化则不触发（但重启前深夜 02:00-05:00 也是静止却在跑，弱化）。
+
+## 复现步骤（给卡片线）
+# 1) hdc -t <serial> shell "aa force-stop com.qtepp.harmonygo"; aa start -a EntryAbility -b com.qtepp.harmonygo
+# 2) 等 30-60 分钟，看 dsh-home/diag/chain.jsonl 有没有 advice-model-run（interval）
+# 3) 看 dsh-home/context-ledger.jsonl 最后一轮 turn 时间是否还在推进

@@ -1,0 +1,16 @@
+# 18:0x 巡检：设备锁屏 → 无法补拍（今日覆盖 8/24）；aa start 报 10106102
+
+## 状态
+# 设备：锁屏=是（1）；App 在跑 pid=23897；最近 turn 4 小时前；观测流 99 行（calendar 55/55、scene_state 44/44 桶）
+# last-sample 两个都 = {"bucket":"2026-12-7T14","recorded":true}（14:00:23）
+# 今日小时覆盖：8/24 → [4,6,7,8,9,12,13,14]；缺 [0,1,2,3,5,10,11,15,16,17,18,…]
+# 卡片 push：3 小时 8 分钟前（注册表 forms=2）
+
+## 锁屏下尝试补拍（预期失败）
+# $ hdc -t <serial> shell "aa start -a EntryAbility -b com.qtepp.harmonygo"
+# error: failed to start ability.
+# Error Code:10106102  Error Message:The device screen is locked during the application launch, unlock screen failed.
+
+## 结论
+# 锁屏时既不能补拍（系统拒绝）、advisory 也不会跑 → 采样自然停。这不是底座故障，是设备约束（BASE-STATUS §3.4）。
+# 解锁后可 aa start 补一拍（history 已多次验证：23–40 秒内写当前小时一行）。

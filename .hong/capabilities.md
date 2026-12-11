@@ -33,15 +33,24 @@
 ### 3.1 卡片点击 —— **已修（2026-11-29 15:06 真机 PASS；2026-11-30 00:08 闭环复验）**
 
 - 修法：`WidgetCard.ets` 整卡包 `FormLink({action:'router', bundleName/moduleName/abilityName})`，
-  `params.from='widget'` 是来源戳；`suggestText` 经 `quickAskText` 进输入框（只预填、不自动发）。
+  `params.from='widget'` 是来源戳；`suggestText` 经 `quickAskText` 进页面。
+  **2026-12-04 起契约变了（2026-12-10 12:19/12:20 真机复验 PASS）**：`from=widget` 带 `autoSend=true`——
+  点卡片 = 确认猜测 → 自动推理一轮 → 回答完卡片刷新；其它入口仍只预填、不自动发。
+  证据 `.hong/evidence/card-click-recheck-20261210/`（两次正例 `len=12/13` 与屏幕气泡字数对账 + `aa start`→`icon` 无预填行 + quickask 预填不发送）。
+  下面 11-30 的「输入框预填那 10 字」只是**当时构建**的口径，别当现行契约。
 - 真机证据（15:06）：点卡片 → `aa dump -l` 由 `#BACKGROUND` 变 `#FOREGROUND`；hilog
   `15:06:54.636 testTag: Ability onForeground`；改前同一动作恒为 `#BACKGROUND`（基线已复现）
 - **闭环复验（2026-11-30 00:08，新装 build）**：真卡片触摸 → 台账 `source=widget` + hilog
   `Ability opened source=widget` / `Ability onForeground` / **`QuickAskInbox: delivered to page, len=10`**，
   截图里输入框预填卡片上那句 10 字建议（`.hong/evidence/card-click-20261130/final-cardtap.jpeg`）。
   **预填这一段从「只能看截图」变成 hilog 可判**（`QuickAskInbox.ets` 的 `deliver()` 只记长度）。
-- **边界**：卡片当前在**负一屏「卡片」区**，桌面的 8 页里没有（逐页 layout 扫过）；两处是同一个 form / 同一个 `FormLink`。
-  「桌面页上的那张卡」要验必须先加回桌面（重装会移除），本轮没加，别写成「桌面卡片已验证」。
+- **边界（2026-12-10 21:19 更正 + 桌面卡首次真机 PASS）**：桌面页**有**卡——`form 105636407`，在本仓旧平板**第 2 页**
+  （`SwiperPage_Grid_WorkSpace_1`，bounds `[183,421][801,904]`）；负一屏卡 `1253384991` 也在（本轮未动）。
+  两处是同一个 form 定义 / 同一个 `FormLink`。**桌面卡点击闭环已验**：点卡 → hilog `Ability opened source=widget` +
+  `QuickAskInbox delivered len=13` + 台账 `open source=widget` → +184ms `push running` → +4.4s `push idle` + `state #FOREGROUND`；
+  反例（同屏卡外空白）无 opened/open 行、仍 `#BACKGROUND`。屏幕 13 字气泡与 `len=13` 对账。证据 `.hong/evidence/desktop-card-20261210/`。
+  **此前 11-30「桌面 8 页无卡」与 12-15「桌面卡未验」两处口径已过期，以本条为准**（桌面卡何时被添加未查，
+  别外推成「重装必保留」——那只对 `install -r` 是未验证假设）。
 - 反例（00:09）：`aa start` → `source=icon` 且**无** QuickAskInbox 行；`--ps quickAskText` → `source=quickask` + `delivered len=4`。
 
 ### 3.2 卡片可度量 —— **已修（2026-11-29 16:10 真机 PASS）**
@@ -72,13 +81,19 @@
 - **（2026-11-30 23:20 真机 PASS）指标加「近 7 天」窗口**：产品指标是「卡片**周**打开率」，
   现在有两套（全量 + 近 7 天，同一台账同一阈值 `now - 7*86400_000`）；页面 8 行与脚本**同刻逐行相等**（23:20:26 页 / 23:20:29 CLI）。
   入库 `965b8e0`，证据 `.hong/evidence/card-metrics-7d-20261130/`。
-  **仍不完整**：真台账仅 ~1.5 天 → 窗口 == 全量、排除 0 → **口径已接、窗口未被真数据区分（不是 PASS）**；
-  约 12-06 后台账自然跨 7 天再判过滤（窗口数必须 < 全量）。页与脚本必须同口径（D-010）。
+  **2026-12-07 12:0x 已补齐「窗口被真数据区分」**（证据 `.hong/evidence/device-20261207-7d-window.txt`）：
+  台账跨度 **7.83 天**（1148 行 / 11-29 16:05 → 12-07 12:00）→ 窗口 < 全量：打开 **359/473（排除 114）**、
+  推送 **653/675（排除 22）**，独立重算逐数相等；排除项 = 首日测试期点击（`other` 37 全在 11-29）。
+  **判据达成**（窗口数必须 < 全量）；产品口径可报「近 7 天卡片打开占比 **8%**」（全量 10% 被首日测试点击抬高约 2 点）。
+  **已补齐（2026-12-07 21:03 真机 PASS）**：设置→诊断 **页面上**的 7 天数字与 CLI 同刻**逐行相等**——
+  页面「窗口打开 359/475，排除 116」「窗口推送 719/742，排除 23」== `bash scripts/card-metrics.sh` 同刻输出
+  （两轮复核；1 分钟内窗口随 7 天边界滑动 361→359，证明确是活窗口）。证据 `.hong/evidence/device-20261207-diagnostics-7d.txt`。
+  页与脚本同口径（D-010）。
 - **（2026-12-03 18:10 真机 PASS）通知来源单列 `notification` 桶（wantAgent）**：判据 = 点通知落 `notification`、
   点图标仍落 `icon`、`aa start` → `icon`。落地：`common/Notify.ets` 的 `publish` 给 `NotificationRequest` 加 `wantAgent`
   （`params.from='notification'`，建失败不阻塞通知）；桶逻辑抽到 `common/LaunchSource.ets`（纯函数，host 侧全分支可测）；
   `EntryAbility.openSource` 只转发。
-  **真机 PASS**（2026-12-03 18:10，设备 6MFGK26527000022，未重建/未部署）：点「本轮出错」通知 → 台账
+  **真机 PASS**（2026-12-03 18:10，设备 <serial>，未重建/未部署）：点「本轮出错」通知 → 台账
   `{"event":"open","source":"notification"}`（182 行里第 1 条）+ hilog `Ability opened source=notification`；
   同轮 `aa start` 三次仍落 `source=icon`。证据 `.hong/evidence/notification-bucket-20261203/evidence.md`。
   **两条路径都已真机 PASS**（2026-12-04 21:02 补上成功路径，云端恢复后）：前台发一句 → 见 `running` 立刻 Home →

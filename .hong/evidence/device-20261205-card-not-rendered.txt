@@ -1,0 +1,17 @@
+# 19:05 设备状态：采样恢复 + 卡片仍不渲染（2026-12-05）
+
+## 采样恢复了（App 在 18:0x 被我拉起后 turn 恢复）
+# hong-device-status：最近一轮 turn 29 分钟前；观测流 31 行（calendar 21/21 桶、scene_state 10/10 桶）
+# last-sample（日历/场景）都 = {"bucket":"2026-12-5T18","recorded":true}（18:01）；卡片 push 4 分钟前
+
+## 卡片：屏幕 AWAKE + 7 条路径扫过，仍不渲染
+# hong-card-check --wake 输出：
+#   卡片落位：105636407=DESKTOP(INVISIBLE/RECYCLED) · 1253384991=NEGATIVE_SCREEN(INVISIBLE/RECYCLED)
+#   屏幕：AWAKE；7 条路径每条 dumpLayout+OCR×2 都没找到卡片文案 → 未验
+# FormMgr 原始 dump：
+
+## 结论（更正：INVISIBLE 不能当「卡片没了」的证据）
+# 复看 FormMgr 原始 dump：**不止我们的卡，WeLink / atomicservice / himovie 等所有 form 都是 formVisibility [ INVISIBLE ]**。
+# 所以 INVISIBLE 是「当前未渲染的卡（在别的页/别的屏）」的常态，**不是**「卡片被移走」的证据（v14：别过度解读字段）。
+# 能确定的只有：两张卡的 formLocation 在 DESKTOP 与 NEGATIVE_SCREEN；屏幕 AWAKE；7 条路径（含负一屏）扫不到卡片文案。
+# 结论 = **未验**：可能在他其它桌面页（>4 页）/文件夹里，或他这两天挪走了。下次不要盲翻，等他指点或读 launcher 布局配置。

@@ -1,0 +1,2 @@
+2026-12-08T16:54:46Z probe start: serial=<serial> log=/Users/apple/dshharmony/.hong/evidence/device-20261209-page-left-live/probe-20261209T005446.log
+2026-12-08T16:54:48Z baseline: lastTurn=1796747424830 events=159 sample={"v":1,"ts":"2026-12-08T16:00:22.574Z","bucket":"2026-12-9T0","recorded":true,"reason":"recorded"} top="bundleName":"com.qtepp.harmonygo" watch_events=0

@@ -1,0 +1,9 @@
+# 19:0x：PAGE_LEFT 监视器在跑（尚无 PAGE_LEFT/STALL 事件）；interval 恢复后连续到 20/24
+
+## 监视器（.hong/evidence/page-watch.tsv）
+# 18:05 起每 120s 一行；到 18:58 仍是 DIM / top=app / lastTurn 19→27min（当时 18:31 那拍后正常等 19:01）
+# **尚无 PAGE_LEFT 或 STALL 事件**——上一次停止（17:16）发生在监视器启动之前，抓不到；等下一次。
+
+## 现状（19:03）
+# 最近 turn 3 分钟前（19:00 那拍）；观测流 149 行（calendar 80/80、scene_state 69/69 桶）
+# last-sample bucket "2026-12-8T19"；今日覆盖 20/24 → [0..19]；缺 [20,21,22,23]

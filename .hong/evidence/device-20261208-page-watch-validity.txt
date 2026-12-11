@@ -1,0 +1,72 @@
+# PAGE_LEFT 监视器可信性：真实 dump 正控 + 单实例闸 + 事件语义收紧
+# 槽：schedule-4c9f4a3c（鸿·中台底座）· 2026-12-08T23:55+08:00 · 设备 <serial>（未锁屏、App pid=23816、DIM）
+# 目的：今晚是「页面切前台→后台 → interval 停」唯一一个夜间样本窗口；先让仪器可信，再谈结论。
+
+## 1. 发现：同一实验两个写者（本线自己 34 分钟内起了两次）
+
+$ ps -p 44747,99277 -o pid=,lstart=,command=
+ 44747 Tue Dec  8 21:16:31 2026     node scripts/hong-page-watch.mjs --minutes 600 --every 120
+ 99277 Tue Dec  8 21:50:11 2026     node scripts/hong-page-watch.mjs --minutes 720 --every 180
+
+两个进程都 append 同一份 `.hong/evidence/page-watch.tsv`（脚本 LOG 常量固定），后果：
+- 行数/节拍被污染：215 行里 6 对相邻行相差 <5s，且出现**时间倒序**（14:17:28.797 后紧跟 14:17:28.736）= 两个写者交错；
+- 「每 120s 一行」「每 180s 一行」两种口径同时存在于同一文件，明早按节拍推断会算错
+  （`ps` 起止时间分别见上，21:16 与 21:50 两条不同的定时轮次各自启动，谁也没检查对方还活着）。
+
+## 2. 正控：判定器在**真实 dump** 上认得出三种状态（此前只测过合成字符串）
+
+$ node --input-type=module -e '<import {topWindowOf} 并读文件>'
+app        app        .hong/evidence/window-20261130/layout-dump-2311-my-build.json     （11-30 真机 App dump）
+launcher   launcher   .hong/evidence/card-e2e/20261204-010706/layout-page0.json        （12-04 真机桌面页 dump）
+launcher   launcher   .hong/evidence/card-e2e/20261204-010706/layout-page3.json
+launcher   launcher   .hong/evidence/card-e2e/20261204-011244/layout-negative2.json
+lockscreen lockscreen /tmp/afterwake.json                                              （12-05 真机锁屏 dump，含 LockRootComponent）
+
+为什么必须先做正控：旧文件 215 行实测**全部是 app**（208 DIM/app + 5 AWAKE/app），
+PAGE_LEFT/STALL 一个都没有——「0 事件」既可能是真没切前台，也可能是仪器从来没机会/没能力看见非 app。
+正控证明三种状态的判定分支在真实数据上都对；剩下的「今晚会不会发生」才是实验要回答的。
+
+## 3. 改动（scripts/hong-page-watch.mjs，本线文件）
+
+1. `isPageLeft` 只认 `app → launcher/lockscreen`；`unknown`（dumpLayout 读不到）不再写成 `PAGE_LEFT`，
+   单列 `BLIND` / `BLIND_END`（只在进入/离开 unknown 时各一行，设备断线不刷屏）。
+   旧版 `current !== "app"` 会把一次读失败写成 `PAGE_LEFT app->unknown`，夜里「真没切后台」与「仪器瞎了」分不开。
+2. `STALL` 只在**跨过阈值**时打一次（旧版 lastTurn 一旦超阈值，每拍都刷一行，一夜可刷出上百行）。
+3. 每拍先 `rm -f /data/local/tmp/pw.json` 再 dumpLayout：dump 失败时不会 cat 到上一拍残留，
+   把「读不到」伪装成「还在 App」（恰好会掩盖切后台那一刻）。读不到时 fail-closed → unknown → BLIND。
+4. **单实例闸** `otherWatchers(ps, selfPid)`：已有 `node ... hong-page-watch.mjs` 在跑就 exit 3；
+   只认 node 进程（`bash -c` 包装行不算），selftest 本身不拦。
+5. `lastTurn` 读不到时行内写 `unreadable`（旧版会写 `Infinitymin`）。
+
+$ node scripts/hong-page-watch.mjs --selftest
+✓ hong-page-watch selftest：16 项断言通过（顶层窗口/离开判定/BLIND/单实例/最近 turn）   # 旧 8 项 → 16 项
+
+$ node scripts/hong-page-watch.mjs --minutes 1 --every 5      # 旧两个还在时
+未启动：已有 page-watch 在跑（pid 44747,99277）——单实例闸，先确认它是否还在服务同一实验。
+exit=3
+
+$ bash scripts/hong-base-check.sh
+底座离线验收：全部通过（30 项）
+
+## 4. 合并：杀掉两个旧写者，用一个新语义进程继续今晚的窗口（更长、更稀）
+
+$ kill 44747 99277        # 两个旧监视器已退出
+$ nohup node scripts/hong-page-watch.mjs --minutes 720 --every 120 > /tmp/hong-page-watch-night3.log 2>&1 &
+新进程 29988（Tue Dec 8 23:55:08 2026），窗口 23:55 → 12-09 11:55，120s 一行。
+$ tail -2 .hong/evidence/page-watch.tsv
+2026-12-08T15:55:02.993Z  DIM  app  lastTurn=24min  bucket=2026-12-8T23     ← 旧语义最后一行（来自旧写者）
+2026-12-08T15:55:08.635Z  DIM  app  lastTurn=24min  bucket=2026-12-8T23     ← 新语义第一行（单写者）
+
+## 5. 明早怎么读（不写 docs/，口径留在这里）
+
+- **语义分界 = 2026-12-08T15:55:08Z**：此前的行是旧语义（215 行全是 app、无事件，不受本次改动影响）；
+  此后 `PAGE_LEFT` 行**只可能是** `app->launcher` 或 `app->lockscreen`，不会再出现 `app->unknown`。
+- 先看 `BLIND` / `BLIND_END`：有 BLIND 就说明那段窗口仪器是瞎的，不能用「没有 PAGE_LEFT」证明「没切前台」。
+- `STALL` 不再每拍重复，只在跨过 40 分钟阈值时出现一次。
+- 不要因为看到新监视器在跑就再起一个：单实例闸会 exit 3（这次就是补救两个写者的撞车）。
+
+## 6. 未验 / 边界
+
+- **未验**：真实的 `PAGE_LEFT` 正样本。现在把页面切走可以立刻验出，但会打断今晚唯一的自然停止样本，不做。
+- **未验**：`lockscreen` 分支只有 12-05 的**已保存 dump** 正控，没有今晚的活体样本。
+- **边界**：只改本线脚本与证据文件；没动 `dsh-payload.zip`/发布/签名、没碰支付、没碰别人 ArkTS/WIP、没写 docs/。

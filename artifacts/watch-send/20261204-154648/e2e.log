@@ -1,0 +1,73 @@
+
+== HarmonyGo 端到端验收（e2e-acceptance）==
+证据目录：/Users/apple/Downloads/harmony-acceptance/2026-12-04T07-46-59
+设备：MLR-AL00（tablet）· API 26 · 应用 1.1.0（1010000）
+
+## 装得上（install）
+    · bm dump exit=0 versionName=1.1.0 versionCode=1010000
+  PASS       I1 应用已安装
+    · 仓库 1.1.0（1010000） vs 设备 1.1.0（1010000）
+  PASS       I2 安装版本与仓库一致
+    · 设备 API=26 · 安装包 target=26（260000026）· 仓库 target=26 compatible=26（26.0.0/26.0.0）
+  PASS       I3 API 匹配（设备 26 / 安装包 target / 仓库 target）
+    · files=在 · payload/=在 · payload.stamp=9B
+  PASS       I4 files 目录与载荷在位
+    · dsh-home=在 · bridge.log=在 · bridge-status.json=在 · sessions=在 · profiles/ohos=在
+  PASS       I5 dsh-home 关键文件在位
+    · .api-key mode=-rw-------（期望 -rw-------）
+  PASS       I6 密钥文件权限 0600
+
+## 跑得通（run）
+    · pid=45963 · ps: 20020237      45963    558 0 07:04:47 ?     00:00:44 com.qtepp.harmonygo
+  PASS       R1 进程活着
+    · 127.0.0.1:4517 LISTEN uid=20020237（应用 uid=20020237）
+  PASS       R2 桥端口 4517 在监听（UID 归属应用）
+    · 127.0.0.1:4518(uid=20020237)
+  PASS       R3 反向系统桥端口在监听（4518–4521 自选口）
+    · state=running profile=ohos port=4517 pid=45963（当前 45963）node=v24.2.0 error=null
+  PASS       R4 bridge-status 与真实进程一致
+    · boot 段 23 行；mounted 之后 6 行；硬致命 0 条；mounted 后 unhandled 0 条
+    · 已知良性（mounted 前）unhandled rejection 1 条：WebAssembly is not defined（undici lazy）
+  PASS       R5 日志无致命错误（本次启动） — 仅 1 条已知良性 WebAssembly rejection（mounted 前）
+    · tools(40) · [boot-report] web: search=auto (deepseek-official for deepseek-official) fetch=ready (http)
+  PASS       R6 运行时自检事件（boot-report）
+    · f-*.json 4 个；_summary.md 在
+  PASS       R9 结论回流落地（memory/findings） — 4 条结论已回流并合并
+    · hits.jsonl 2 行 · 可解析 2 · 涉及 2 条事实
+  PASS       R11 本体 DFS 命中台账（ontology/hits.jsonl） — 2 次命中 · 2 条事实在累积置信度
+    · injections.jsonl 15 行；f-*.json 4 个；_summary.md 在
+  PASS       R10 B4 读端：结论注入下一次对话（injections.jsonl） — 15 次注入，最近 2026-12-04T07:46:41.509Z
+    · 链路记录 377 条
+    · prompt-start 3 次，已配对 3 次
+  PASS       R8 链路完整性（diag/chain.jsonl） — 3/3 条 prompt 链路都收敛了
+    · prompt 失败记录 0 条；卡片 push 140 条（应用在跑的证据）
+  PASS       R7 prompt 失败可机器验收（diag/prompt-errors.jsonl） — 没有 prompt 失败记录（应用有活动记录）
+
+## 能感知（perceive）
+    · status=idle summary=还是那两条，没多也没少：… updatedAt=1796370409287（2026-12-04T07:46:49.287Z） memoryCount=2
+  PASS       P1 服务卡片快照有内容
+    · formIds=["1253384991","105636407"]
+  PASS       P2 卡片已注册到 Form Kit
+    · 49 次，最近 2026-12-04T07:46:40.254Z
+  PASS       P3 用户从卡片打开过应用（机器记录）
+    · ability=EntryAbility · 文本节点 39 · 输入框=在 · 发送键=在（本次用 aa start 拉到前台）
+  PASS       P4 界面在且可交互（UI 树机器证据）
+    · 卡片 push 事件 140 条（≥2 说明内容变过）
+    · 应用内命中标记：本轮新带入 / 上下文 / 有失败 / 溯源
+  PASS       P5 用户可见的状态变化有机器证据 — 路 A 成立：应用内标记 本轮新带入/上下文/有失败/溯源
+    · session.v4.jsonl.zstd 27 个
+  PASS       P6 对话已落盘（sessions 有会话日志）
+    · 语义块命中：还是那两条没多也没少
+  PASS       P7 卡片渲染与数据层一致（OCR 机器比对）
+  UNVERIFIED M1 一轮真实对话（手点） — 非交互模式：手点步骤未执行
+  UNVERIFIED M2 从桌面服务卡片点开进入对话（手点） — 非交互模式：手点步骤未执行
+
+## 结果
+  装得上（install）：PASS 6 / FAIL 0 / UNVERIFIED 0 / 共 6（100.0%）
+  跑得通（run）：PASS 11 / FAIL 0 / UNVERIFIED 0 / 共 11（100.0%）
+  能感知（perceive）：PASS 7 / FAIL 0 / UNVERIFIED 2 / 共 9（77.8%）
+
+  coverage = 24/26 = 92.3%（阈值 60%；UNVERIFIED 计入分母）
+  退出码 0 — PASS：没有 FAIL，且 coverage ≥ 阈值
+  报告：/Users/apple/Downloads/harmony-acceptance/2026-12-04T07-46-59/report.md
+  结果：/Users/apple/Downloads/harmony-acceptance/2026-12-04T07-46-59/result.json

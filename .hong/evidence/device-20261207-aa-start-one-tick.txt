@@ -1,0 +1,16 @@
+# 「一次 aa start = 一拍」实测（2026-12-07 04:00 / 06:00 两次）
+
+## 第一次（04:00）
+# 停 7h28m（最后 turn 20:32）→ aa start → 23 秒后新 turn；观测 83→85 行；last-sample bucket "2026-12-7T4" recorded
+# 之后 04:32 / 05:xx 都没有 interval（只有 first 那一拍；hour 5 无行）
+
+## 第二次（06:00）
+# 停 2h（最后 turn 04:00）→ aa start → 35 秒内：观测 85→87 行；last-sample bucket "2026-12-7T6" recorded
+
+## 结论（可操作的）
+# ① 页面在后台时，**interval 定时器不跑**（setInterval 随页面/屏幕状态被挂起）；`onPageShow` 是唯一可靠触发点。
+# ② 因此「aa start」= 一次 onPageShow = 一拍 first advice = 一次 pre-step = 一行观测（当前小时）。
+# ③ 想持续采样：App 需保持前台/亮屏；否则只能靠每次 aa start 补一拍（每拍补当前小时一条，不会重复）。
+
+## 工具化
+# hong-device-status 已加提示：last-sample 超过 2 小时没推进时，直接打印上面这条动作建议（不用再靠人记）。

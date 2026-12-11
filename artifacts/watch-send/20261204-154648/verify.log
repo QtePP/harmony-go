@@ -1,0 +1,20 @@
+设备 <serial>
+数据层 summary: 还是那两条，没多也没少：
+截图: /tmp/real-device-verify.jpeg
+OCR 关键行:
+  内容更新于 15:46
+
+链路（diag/chain.jsonl）：
+  共 375 条 · 阶段分布 {"scene-collected":209,"widget-pushed":74,"scene-work":57,"route":25,"finding-recorded":4,"prompt-start":3,"prompt-done":3}
+  prompt 收敛：3/3  ✓
+  [2026-12-04T07:46:40.457Z] scene-collected onForeground:walking
+  [2026-12-04T07:46:40.466Z] widget-pushed idle:过去 1 小时：断断续续待着，在家，Wi-Fi，电量最低 100%
+  [2026-12-04T07:46:40.493Z] route model:acp conf=0.00 reason=no-match
+  [2026-12-04T07:46:40.495Z] widget-pushed running:过去 1 小时：断断续续待着，在家，Wi-Fi，电量最低 100%
+  [2026-12-04T07:46:41.268Z] prompt-start acp:c2bee278-4978-47ee-acf6-ecd66c9c6d85
+  [2026-12-04T07:46:44.729Z] prompt-done acp:3461ms
+  [2026-12-04T07:46:44.734Z] finding-recorded ok:还是那两条，没多也没少： 名字：陈景翀 过敏：花生 🥜 别的（城市、时区、工作、习惯、目标）都还空
+  [2026-12-04T07:46:44.748Z] widget-pushed idle:还是那两条，没多也没少：
+
+✓ 真机渲染验证通过：1 个语义块全部命中
+  "还是那两条没多也没少"

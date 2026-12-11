@@ -1,0 +1,19 @@
+# 卡面真机 PASS（2026-12-06 21:0x）——修好 --no-nav 语义后一次命中
+
+## 触发原因
+# 同刻 real-device-verify（另一条线的 OCR 保真工具）PASS：「过去1小时一直待着在」语义块命中——说明卡片一直在渲染；
+# 是我的 hong-card-check --no-nav 会先 aa force-stop 再按 Home，把用户停着的那一屏翻走，才一直「找不到」。
+
+## 改动
+# --no-nav 语义 = **什么都不动**：不 force-stop、不按 Home、不翻页，只截当前屏（与 real-device-verify 同姿势）。
+# App 窗口在前台时打印提示「OCR 可能混入 App 内容」，结果需人工分辨。
+
+## 真机输出
+# 屏幕：AWAKE
+# --no-nav：不 force-stop、不按 Home、不翻页——只截当前屏（与 real-device-verify 同姿势）
+# 注意：App 窗口在前台，OCR 可能混入 App 内容，结果需人工分辨
+# 找到  路径「当前屏(什么都不动)」+OCR · 卡片文案 3 条：
+#     记住2件事
+#     内容更新于 20:32
+#     过去1小时：一直待着，
+# PASS  非白名单词表 0 命中

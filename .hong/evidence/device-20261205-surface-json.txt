@@ -1,0 +1,14 @@
+# A2UI 下发产物 surface.json 真机落地（2026-12-05 23:02，设备 <serial>）
+
+## 设备文件
+# -rw-r--r-- 586 B 2026-12-05 23:02 <dsh-home>/ontology/surface.json
+# 内容：{"version":"1.0","createSurface":{"surfaceId":"formkit.card","components":[{"id":"root","component":"Column","children":["memoryCount","name"]}...
+
+## 真机自检（hong-view-check 设备分支，现在连 surface 一起验）
+# PASS  operator-view.json（{memoryCount:2,name:陈景翀}）
+# PASS  surface.json（A2UI surface）  exit=0
+
+## 说明
+# 以前 A2UI 只有信封构造 + 生成侧单测，没有任何「下发产物」；现在 writeSnapshot 同时写两份：
+#   operator-view.json（卡片读的扁平投影）与 surface.json（createSurface 信封，dataModel 只装白名单）。
+# 渲染器/消费者仍不存在——本产物是**可验收的底座输出**，不是「A2UI 已接通」。

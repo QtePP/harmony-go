@@ -1,0 +1,161 @@
+phase: ready
+detail: deepseek-harness-acp 0.0.1
+server: deepseek-harness-acp 0.0.1
+profile: acp (danger-full-access)
+git network: 直连（未配置系统代理）
+crash: 未记录到崩溃
+--- card metrics ---
+台账行数 1051
+  全部 App 打开          467   其中从卡片 49，非卡片 418
+  按来源： icon 369 / widget 49 / other 37 / quickask 7 / notification 2 / share 2 / shortcut 1
+  内容变化送达桌卡次数  584   ← 分母是上界：真曝光拿不到
+  1) 卡片打开占比           10%   （可信，用这个汇报）
+  2) 每次刷新打开率          8%   （只作趋势参考，别拿它判卡片有效性）
+  3) 近7天卡片打开占比       10%   （窗口打开 452/467，排除 15）
+  4) 近7天每次刷新打开率      8%   （窗口推送 579/584，排除 5）
+--- boot report ---
+[boot-report] tools(40): calendar_today,create_goal,edit,exit_plan_mode,get_goal,git,glob,grep,html,list_agents,office_read,office_write_docx,office_write_xlsx,ontology,read,read_image,send_message,skill,subagent,subagent_fork,sys_calendar_add,sys_calendar_list,sys_clipboard_read,sys_clipboard_write,sys_contact_pick,sys_open_app,sys_sms_compose,sys_triggers,team_task_create,team_task_get,team_task_list,team_task_update,todo_write,update_goal,wait_agent,web_fetch,web_search,workflow,working_directory,write
+[boot-report] git network: direct (no system proxy)
+[boot-report] models: deepseek-official=2, deepseek-account=0
+[boot-report] web: search=auto (deepseek-official for deepseek-official) fetch=ready (http)
+--- local gate ---
+hits 9 / misses 39
+2× 你记得我什么
+2× 用 sys_clipboard_read 读剪贴板
+1× 你好，用一句话回答我
+1× 在路上，要不要听个总结
+1× 帮我把今天的关键进展记一句话
+--- bridge ---
+{
+  "state": "running",
+  "profile": "ohos",
+  "port": 4517,
+  "pid": 49776,
+  "node": "v24.2.0",
+  "wasm": false,
+  "platform": "openharmony",
+  "arch": "arm64",
+  "updatedAt": "2026-12-05T15:02:43.415Z",
+  "error": null
+}
+--- node log ---
+stderr: [2026-12-05T13:04:45.051Z] [boot-report] models: deepseek-official=2, deepseek-account=0
+stderr: [2026-12-05T13:04:45.062Z] [boot-report] web: search=auto (deepseek-official for deepseek-official) fetch=ready (http)
+stderr: [2026-12-05T13:34:43.471Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/b231bcd5-44d3-4182-b18d-62e453f05068/session.v4.jsonl.zstd.578c58daf039.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/b231bcd5-44d3-4182-b18d-62e453f05068/session.v4.jsonl.zstd
+stderr: [2026-12-05T14:04:43.377Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/f20f5129-6814-4edc-8c60-5fc09e7d560e/session.v4.jsonl.zstd.54ce1729f032.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/f20f5129-6814-4edc-8c60-5fc09e7d560e/session.v4.jsonl.zstd
+stderr: [2026-12-05T14:34:43.394Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/a0440700-86ae-47a0-9dc2-d00c1c4b916f/session.v4.jsonl.zstd.be4354744133.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/a0440700-86ae-47a0-9dc2-d00c1c4b916f/session.v4.jsonl.zstd
+system: [node_bridge] bootstrap thread created (detached)
+system: [node_bridge] thread start; tid=50133
+system: [node_bridge] SIGSYS 监视线程已启动（20 ms × 60 s，之后 500 ms）
+system: [node_bridge] SIGSYS 自检 t=install 处置=ours flags=0x44000004
+system: [node_bridge] env NODE_BRIDGE_PAYLOAD_ROOT=/data/storage/el2/base/haps/entry/files/payload
+system: [node_bridge] env NODE_BRIDGE_CWD=/data/storage/el2/base/haps/entry/files/payload
+system: [node_bridge] env DSH_HOME=/data/storage/el2/base/haps/entry/files/dsh-home
+system: [node_bridge] env DSH_KEY_FILE=/data/storage/el2/base/haps/entry/files/dsh-home/.api-key
+system: [node_bridge] env DSH_BRIDGE_PORT=4517
+system: [node_bridge] env TMPDIR=/data/storage/el2/base/haps/entry/files/tmp
+system: [node_bridge] env HOME=/data/storage/el2/base/haps/entry/files
+system: [node_bridge] env DSH_PATCH_FILE=/data/storage/el2/base/haps/entry/files/payload/patches/ohos.patch.yml
+system: [node_bridge] env DSH_PROFILE=acp
+system: [node_bridge] env DSH_PERMISSION_MODE=danger-full-access
+system: [node_bridge] env DSH_HOST_BRIDGE_PORT=4518
+system: [node_bridge] env DSH_HOST_BRIDGE_TOKEN=a3bc7e0a-0d7c-4297-95ea-79a7682df93b
+system: [node_bridge] env DSH_READ_DENY=/data/storage/el2/base/haps/entry/files/dsh-home:/data/storage/el2/base/haps/entry/files/patches:/data/storage/el2/base/haps/entry/files/local-gate-cache.json:/data/storage/el2/base/haps/entry/files/shared:/data/storage/el2/base/haps/entry/files/picked:/data/storage/el2/base/haps/entry/files/node.log:/data/storage/el2/base/haps/entry/files/../resources
+system: [node_bridge] env NODE_BRIDGE_LIBDIR=/data/storage/el1/bundle
+system: [node_bridge] SIGSYS seccomp syscall=425 arch=0xc00000b7 call_addr=0x5ae59ddb3c pc=0x5ae59ddb3c at=svc-4
+system: [node_bridge] io_uring_setup(425) -> -1 (errno=1) shim=shim-armed-before-probe(rc<0 可能是 seccomp trap / ENOSYS / EPERM，看原始 rc+errno)
+system: [node_bridge] dlopen('/data/storage/el1/bundle/libs/arm64-v8a/libnode.so') -> Error loading shared library /data/storage/el1/bundle/libs/arm64-v8a/libnode.so: Operation not permitted
+system: [node_bridge] dlopen('/data/storage/el1/bundle/libnode.so') -> Error loading shared library /data/storage/el1/bundle/libnode.so: Operation not permitted
+system: [node_bridge] dlopen('/data/storage/el1/bundle/libs/arm64/libnode.so') -> OK
+system: [node_bridge] dlsym(node::Start) -> 0x5efa899c90
+system: [node_bridge] argv[0]=node
+system: [node_bridge] argv[1]=--jitless
+system: [node_bridge] argv[2]=--expose-internals
+system: [node_bridge] argv[3]=/data/storage/el2/base/haps/entry/files/payload/bootstrap.cjs
+system: [node_bridge] calling node::Start(argc=4) ...
+system: [node_bridge] SIGSYS 自检 t=0ms 处置=ours flags=0x44000004
+system: [node_bridge] SIGSYS seccomp syscall=425 arch=0xc00000b7 call_addr=0x5ae59ddb3c pc=0x5ae59ddb3c at=svc-4
+system: [node_bridge] SIGSYS seccomp syscall=425 arch=0xc00000b7 call_addr=0x5ae59ddb3c pc=0x5ae59ddb3c at=svc-4
+system: [node_bridge] SIGSYS seccomp syscall=425 arch=0xc00000b7 call_addr=0x5ae59ddb3c pc=0x5ae59ddb3c at=svc-4
+system: [node_bridge] SIGSYS 自检 t=200ms 处置=ours flags=0x44000004
+system: [node_bridge] 首行 Node 输出 ⇒ stage: start → running（代理判据：node::Start 返回前进程内无其它信号）
+stderr: [2026-12-05T15:02:36.251Z] addon: node-addon-require-builtin unavailable, using --expose-internals shim
+stderr: [2026-12-05T15:02:36.262Z] sharp-stub: require("sharp") redirected to pure-JS stub (pass-through images only)
+stderr: [2026-12-05T15:02:36.323Z] profile template: installed ohos (hash 80a9840f1910)
+stderr: [2026-12-05T15:02:36.323Z] profile: remapping acp -> ohos (custom template present)
+stderr: [2026-12-05T15:02:36.343Z] bridge: listening on 127.0.0.1:4517
+system: [node_bridge] SIGSYS 自检 t=1s 处置=ours flags=0x44000004
+stderr: [2026-12-05T15:02:38.033Z] bridge: client connected
+stderr: [2026-12-05T15:02:38.034Z] key: loaded from DSH_KEY_FILE
+stderr: [2026-12-05T15:02:38.034Z] wasm: unavailable (jitless), installing fetch shim
+stderr: [2026-12-05T15:02:38.067Z] fetch-shim: globalThis.fetch was plain value, replaced with shim
+stderr: [2026-12-05T15:02:38.124Z] fetch-shim: globalThis.Headers was plain value, replaced with shim
+stderr: [2026-12-05T15:02:38.124Z] fetch-shim: globalThis.Response was plain value, replaced with shim
+stderr: [2026-12-05T15:02:38.124Z] fetch-shim: globalThis.Request was plain value, replaced with shim
+stderr: [2026-12-05T15:02:38.125Z] fetch-shim: globalThis.FormData was plain value, replaced with shim
+system: [node_bridge] SIGSYS seccomp syscall=425 arch=0xc00000b7 call_addr=0x5ae59ddb3c pc=0x5ae59ddb3c at=svc-4
+stderr: [2026-12-05T15:02:38.220Z] esm: undici resolve hook registered
+stderr: [2026-12-05T15:02:38.221Z] patch: /data/storage/el2/base/haps/entry/files/payload/patches/ohos.patch.yml
+stderr: [2026-12-05T15:02:38.221Z] boot: --profile ohos --patch /data/storage/el2/base/haps/entry/files/payload/patches/ohos.patch.yml
+stderr: [2026-12-05T15:02:38.226Z] unhandled rejection: ReferenceError: WebAssembly is not defined
+stderr:     at lazyllhttp (node:internal/deps/undici/undici:6340:9)
+stderr:     at lib/dispatcher/client-h1.js (node:internal/deps/undici/undici:6429:25)
+stderr:     at __require (node:internal/deps/undici/undici:6:50)
+stderr:     at lib/dispatcher/client.js (node:internal/deps/undici/undici:8123:21)
+stderr:     at __require (node:internal/deps/undici/undici:6:50)
+stderr:     at lib/dispatcher/pool.js (node:internal/deps/undici/undici:8576:18)
+stderr:     at __require (node:internal/deps/undici/undici:6:50)
+stderr:     at lib/dispatcher/agent.js (node:internal/deps/undici/undici:8677:16)
+stderr:     at __require (node:internal/deps/undici/undici:6:50)
+stderr:     at lib/global.js (node:internal/deps/undici/undici:8791:17)
+system: [node_bridge] SIGSYS 自检 t=3s 处置=ours flags=0x44000004
+system: [node_bridge] SIGSYS 自检汇总 t=3s 采样=5 差异=0 处置=ours（观测窗内未被外部改写；期间监视线程 rearm=0 次）
+stderr: [2026-12-05T15:02:40.072Z] (node:49776) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+stderr: (Use `node --trace-warnings ...` to show where the warning was created)
+stderr: [2026-12-05T15:02:40.796Z] [credentials-live] watching /data/storage/el2/base/haps/entry/files/dsh-home/.api-key (dir-watch + poll every 1500ms)
+stderr: [2026-12-05T15:02:42.301Z] [ontology] ready version=4 facts=2 entities=1 pinned=2 db=/data/storage/el2/base/haps/entry/files/dsh-home/ontology/ontology.db
+system: [node_bridge] WARN: 检测到 ArkWeb/Chromium 原生输出（与 Node 共享 fd1/fd2）⇒ 开始过滤；各 reader 退出时会报告累计丢弃行数
+stderr: [2026-12-05T15:02:43.415Z] boot: ohos runtime mounted
+stderr: [2026-12-05T15:02:44.822Z] [boot-report] tools(40): calendar_today,create_goal,edit,exit_plan_mode,get_goal,git,glob,grep,html,list_agents,office_read,office_write_docx,office_write_xlsx,ontology,read,read_image,send_message,skill,subagent,subagent_fork,sys_calendar_add,sys_calendar_list,sys_clipboard_read,sys_clipboard_write,sys_contact_pick,sys_open_app,sys_sms_compose,sys_triggers,team_task_create,team_task_get,team_task_list,team_task_update,todo_write,update_goal,wait_agent,web_fetch,web_search,workflow,working_directory,write
+stderr: [2026-12-05T15:02:44.823Z] [boot-report] git network: direct (no system proxy)
+stderr: [2026-12-05T15:02:44.835Z] [boot-report] models: deepseek-official=2, deepseek-account=0
+stderr: [2026-12-05T15:02:44.844Z] [boot-report] web: search=auto (deepseek-official for deepseek-official) fetch=ready (http)
+stderr: [2026-12-05T15:02:55.059Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ef62b12c-d9c9-4df9-9f71-7ced113ab5da/session.v4.jsonl.zstd.af87a867d59f.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ef62b12c-d9c9-4df9-9f71-7ced113ab5da/session.v4.jsonl.zstd
+stderr: [2026-12-05T15:32:42.991Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/1ff884a4-f75e-4fc5-b598-8e7ab5b8cb85/session.v4.jsonl.zstd.adc23da83569.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/1ff884a4-f75e-4fc5-b598-8e7ab5b8cb85/session.v4.jsonl.zstd
+stderr: [2026-12-05T16:02:43.006Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/2d7bd922-9765-42fb-b761-a4e219705311/session.v4.jsonl.zstd.7d3b21e28b9d.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/2d7bd922-9765-42fb-b761-a4e219705311/session.v4.jsonl.zstd
+stderr: [2026-12-05T16:32:42.998Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/b1e62c7e-ecdf-450d-a4ef-e876f18bd2db/session.v4.jsonl.zstd.5a9e59d47753.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/b1e62c7e-ecdf-450d-a4ef-e876f18bd2db/session.v4.jsonl.zstd
+stderr: [2026-12-05T17:02:42.977Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/8da998ae-e534-4ef7-94a4-730f00a01da1/session.v4.jsonl.zstd.d6051ed6e796.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/8da998ae-e534-4ef7-94a4-730f00a01da1/session.v4.jsonl.zstd
+stderr: [2026-12-05T17:32:42.988Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/29e1fd47-f6a6-4fe7-978f-b36d4f097f7b/session.v4.jsonl.zstd.af8765c91224.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/29e1fd47-f6a6-4fe7-978f-b36d4f097f7b/session.v4.jsonl.zstd
+stderr: [2026-12-05T18:02:42.999Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/376190f0-f8e7-402e-9dba-9fee34c4a1a5/session.v4.jsonl.zstd.88b3ce0973be.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/376190f0-f8e7-402e-9dba-9fee34c4a1a5/session.v4.jsonl.zstd
+stderr: [2026-12-05T18:32:42.989Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/382e4e19-083a-42f7-9969-bffd911a7bf8/session.v4.jsonl.zstd.dbe3a345f218.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/382e4e19-083a-42f7-9969-bffd911a7bf8/session.v4.jsonl.zstd
+stderr: [2026-12-05T19:02:42.992Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ec4439e9-23cf-4d30-b3cf-26456e8bce2a/session.v4.jsonl.zstd.0ad381bdd6ea.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ec4439e9-23cf-4d30-b3cf-26456e8bce2a/session.v4.jsonl.zstd
+stderr: [2026-12-05T19:32:43.002Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/cc4ebc8d-97ac-4ef0-a973-d4080b7ad01c/session.v4.jsonl.zstd.427f2fce32fd.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/cc4ebc8d-97ac-4ef0-a973-d4080b7ad01c/session.v4.jsonl.zstd
+stderr: [2026-12-05T20:02:42.997Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/d77994a5-7b25-4647-92c0-5fd0b77b49f3/session.v4.jsonl.zstd.9d9c1e128511.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/d77994a5-7b25-4647-92c0-5fd0b77b49f3/session.v4.jsonl.zstd
+stderr: [2026-12-05T20:32:43.014Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/797f003f-c20a-4b96-8bbf-b1dc28c434a8/session.v4.jsonl.zstd.3ac33602d5a5.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/797f003f-c20a-4b96-8bbf-b1dc28c434a8/session.v4.jsonl.zstd
+stderr: [2026-12-05T21:02:43.047Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/328144f0-6f51-4930-bf62-c4df59c224ff/session.v4.jsonl.zstd.c9bc6c8172f9.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/328144f0-6f51-4930-bf62-c4df59c224ff/session.v4.jsonl.zstd
+stderr: [2026-12-05T21:32:43.036Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/40ed5cd7-6937-4ad8-8087-1066483ab216/session.v4.jsonl.zstd.7c6afaa137c2.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/40ed5cd7-6937-4ad8-8087-1066483ab216/session.v4.jsonl.zstd
+stderr: [2026-12-05T22:02:43.041Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/2efe9e61-8619-45ef-8c26-b06338349e9e/session.v4.jsonl.zstd.437c4f3bd6f8.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/2efe9e61-8619-45ef-8c26-b06338349e9e/session.v4.jsonl.zstd
+stderr: [2026-12-05T22:32:43.027Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/494e829b-4752-4867-abfa-45833d0ddb20/session.v4.jsonl.zstd.1ccc076d8c42.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/494e829b-4752-4867-abfa-45833d0ddb20/session.v4.jsonl.zstd
+stderr: [2026-12-05T23:02:43.068Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/273a097f-974d-4133-97fb-d98f69fa36f1/session.v4.jsonl.zstd.6bc57899012d.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/273a097f-974d-4133-97fb-d98f69fa36f1/session.v4.jsonl.zstd
+stderr: [2026-12-05T23:32:43.070Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/b233e0c2-8b04-44b2-8fa5-0e02e122eadb/session.v4.jsonl.zstd.355d872c766e.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/b233e0c2-8b04-44b2-8fa5-0e02e122eadb/session.v4.jsonl.zstd
+stderr: [2026-12-06T00:02:43.068Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/58636793-f53d-426c-abb9-0182e6036add/session.v4.jsonl.zstd.581678e23455.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/58636793-f53d-426c-abb9-0182e6036add/session.v4.jsonl.zstd
+stderr: [2026-12-06T00:32:43.068Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/db242415-3af2-42f9-b876-e6c7afb71b97/session.v4.jsonl.zstd.68644fd0a996.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/db242415-3af2-42f9-b876-e6c7afb71b97/session.v4.jsonl.zstd
+stderr: [2026-12-06T01:02:43.043Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ebd1437e-dce9-4bcb-b431-39b24a554712/session.v4.jsonl.zstd.16ff5fe93e5a.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ebd1437e-dce9-4bcb-b431-39b24a554712/session.v4.jsonl.zstd
+stderr: [2026-12-06T01:32:43.025Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/def7535e-979c-45e8-b5f6-82a802e0a3b3/session.v4.jsonl.zstd.203e613db69b.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/def7535e-979c-45e8-b5f6-82a802e0a3b3/session.v4.jsonl.zstd
+stderr: [2026-12-06T02:02:43.049Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/524e8aa6-8aee-4610-a7f2-2650186caecd/session.v4.jsonl.zstd.a3519c17a0ac.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/524e8aa6-8aee-4610-a7f2-2650186caecd/session.v4.jsonl.zstd
+stderr: [2026-12-06T02:32:43.093Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/5b54c720-6155-4227-b57e-a52c2d9e3568/session.v4.jsonl.zstd.6f8291ba39ed.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/5b54c720-6155-4227-b57e-a52c2d9e3568/session.v4.jsonl.zstd
+stderr: [2026-12-06T03:02:43.078Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/8f375d0f-a3b6-419a-bf7b-bbcca59043fe/session.v4.jsonl.zstd.12affd4aac96.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/8f375d0f-a3b6-419a-bf7b-bbcca59043fe/session.v4.jsonl.zstd
+stderr: [2026-12-06T03:32:43.085Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/6e5ef8d6-a5a4-48a1-9ceb-c44879a91d77/session.v4.jsonl.zstd.94cb20eda246.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/6e5ef8d6-a5a4-48a1-9ceb-c44879a91d77/session.v4.jsonl.zstd
+stderr: [2026-12-06T04:02:43.077Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/1781686d-d660-4e39-99c1-7dc659057a5a/session.v4.jsonl.zstd.b82d6cbcff53.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/1781686d-d660-4e39-99c1-7dc659057a5a/session.v4.jsonl.zstd
+stderr: [2026-12-06T04:32:43.084Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/79cd6e2e-404f-4602-a8fe-078d103402a7/session.v4.jsonl.zstd.bc0f2604be63.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/79cd6e2e-404f-4602-a8fe-078d103402a7/session.v4.jsonl.zstd
+stderr: [2026-12-06T05:02:43.105Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/d03fcec9-a5fc-45c9-a0da-4dc8f99502cf/session.v4.jsonl.zstd.6b4afd41361f.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/d03fcec9-a5fc-45c9-a0da-4dc8f99502cf/session.v4.jsonl.zstd
+stderr: [2026-12-06T05:32:43.094Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/3884fbc8-8dfb-4746-bb71-488532b762ce/session.v4.jsonl.zstd.b280826c10e0.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/3884fbc8-8dfb-4746-bb71-488532b762ce/session.v4.jsonl.zstd
+stderr: [2026-12-06T06:02:43.093Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/fb96391a-8c8a-4d87-969c-cbe7fd21f978/session.v4.jsonl.zstd.089bf47fedde.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/fb96391a-8c8a-4d87-969c-cbe7fd21f978/session.v4.jsonl.zstd
+stderr: [2026-12-06T06:32:43.103Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/972e550b-0f43-47b2-bc96-a7f481fa10d8/session.v4.jsonl.zstd.5182646b6b59.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/972e550b-0f43-47b2-bc96-a7f481fa10d8/session.v4.jsonl.zstd
+stderr: [2026-12-06T07:02:43.125Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/7ea3c432-1dc6-44c0-9def-c1192d0d5e19/session.v4.jsonl.zstd.361bb8737399.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/7ea3c432-1dc6-44c0-9def-c1192d0d5e19/session.v4.jsonl.zstd
+stderr: [2026-12-06T07:32:43.122Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/7ffdac93-4fa7-4a77-ab84-d5f5ef64cc89/session.v4.jsonl.zstd.b0c4abe5412e.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/7ffdac93-4fa7-4a77-ab84-d5f5ef64cc89/session.v4.jsonl.zstd
+stderr: [2026-12-06T08:02:43.101Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/d47e29c7-183f-4aff-97b1-3946d202a99a/session.v4.jsonl.zstd.3f0a528c1b64.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/d47e29c7-183f-4aff-97b1-3946d202a99a/session.v4.jsonl.zstd
+stderr: [2026-12-06T08:32:43.053Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/dea0a3ce-fe0c-4784-ba86-178458986df2/session.v4.jsonl.zstd.440e4091a977.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/dea0a3ce-fe0c-4784-ba86-178458986df2/session.v4.jsonl.zstd
+stderr: [2026-12-06T09:02:43.125Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ba36bc3c-cc84-4209-a1c5-45986623e20b/session.v4.jsonl.zstd.2df750f82352.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/ba36bc3c-cc84-4209-a1c5-45986623e20b/session.v4.jsonl.zstd
+stderr: [2026-12-06T09:32:43.149Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/7be4a35f-c78e-4dc5-8245-0f2ad5073ab0/session.v4.jsonl.zstd.fd07b94de467.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/7be4a35f-c78e-4dc5-8245-0f2ad5073ab0/session.v4.jsonl.zstd
+stderr: [2026-12-06T10:02:43.128Z] fs.link fallback (hardlinks denied): /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/2f2527ab-b929-43e6-8536-6b9c72854b7d/session.v4.jsonl.zstd.c0d689a5ecd1.tmp -> /data/storage/el2/base/haps/entry/files/dsh-home/sessions/--data-storage-el2-base-haps-entry-files-workspaces-45bee79a-266d-4083-9d76-1f540597f9f8--/2f2527ab-b929-43e6-8536-6b9c72854b7d/session.v4.jsonl.zstd

@@ -1,0 +1,19 @@
+# 12-08 00:0x：跨日换日再验 + 补拍配方升级（aa start 无效 → force-stop + start）
+
+## 跨日
+# 00:00 新的一天：今日（2026-12-8）还没有观测行
+# aa start（首次）→ **没有新 turn**（页面已在前台，onPageShow 不再触发；events 仍 109、bucket 仍 23）
+# aa force-stop + aa start → 45 秒内写行：
+#   {"kind":"calendar_day_count","value":0,"ref":"calendar:2026-12-08",...}   ← 跨日换日正确
+#   {"kind":"scene_state","value":"still/on","ref":"scene:2026-12-07T16:00:59Z",...}
+# last-sample = {"bucket":"2026-12-8T0","recorded":true}；今日覆盖 1/24 [0]
+
+## 补拍配方（升级版）
+# 1) 先看 last-sample 与最近 turn：若停滞 → aa start
+# 2) 若 aa start 后 40 秒仍无新 turn（页面还在前台、定时器已死）→ aa force-stop 再 aa start
+# 3) 每次补拍只写「当前小时」一行；中间小时不回填。
+
+## 跨日历史（三次）
+# 12-06→12-07：04:00 aa start 后 ref=calendar:2026-12-07（停了一整天后的第一拍）
+# 12-07→12-08：00:01 force-stop+start 后 ref=calendar:2026-12-08
+# 两次都没有沿用前一天、也没有产生重复桶。

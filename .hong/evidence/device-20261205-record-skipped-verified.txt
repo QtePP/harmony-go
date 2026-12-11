@@ -1,0 +1,10 @@
+# record_skipped 真机首个样本（2026-12-05 21:34:43，设备 <serial>）
+
+## 原文（两个采样器都是）
+# {"v":1,"ts":"2026-12-05T13:34:43.711Z","bucket":"2026-12-5T21","recorded":false,"reason":"record_skipped"}
+# {"v":1,"ts":"2026-12-05T13:34:43.715Z","bucket":"2026-12-5T21","recorded":false,"reason":"record_skipped"}
+
+## 为什么这是对的
+# hour 21 的首行在 21:02 已写（24/24 桶里有 12-05 21:00）；21:34 同小时第二拍被 observeEvent 按去重跳过，
+# events 行数仍是 37（24/13 桶，0 重复）——所以「跳过」不是「失败」，新词表如实。
+# 对照：20:35 那次还是旧代码，记成了 record_failed（已修）。

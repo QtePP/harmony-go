@@ -1,0 +1,13 @@
+# 投影/快照/摘要「同刻写入」核验（2026-12-05 08:05，设备 <serial>）
+
+## 结果：三者 mtime 完全一致，都是 06:00
+# -rw-r--r-- 45      2026-12-05 06:00 operator-view.json
+# -rw-r--r-- 3175    2026-12-05 06:00 snapshot.json
+# -rw-r--r-- 513     2026-12-05 06:00 summary.md
+
+## 旁证
+# .tmp 残留 0；node.log 里 "snapshot failed" 0 条；writeAtomic 每次先写 tmp 再 rename（不跳过相同内容）
+
+## 近失记录（v14）
+# 我先前用 `ls -l ... | cut -c1-60` 看 mtime，截断把 operator-view 读成 04:02，差点报「投影静默漏写」的假 bug；
+# 复读完整三行后三者同刻。教训：读数被截断 = 仪器坏了，不是被测对象坏了。
