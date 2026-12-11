@@ -1,0 +1,26 @@
+{
+  "serial": "<serial>",
+  "deviceDate": "Fri Dec 11 12:51:42 CST 2026",
+  "locked": false,
+  "appPid": "15776",
+  "lastTurnAge": "30 分钟前",
+  "observationRows": 279,
+  "kinds": {
+    "calendar_day_count": {
+      "rows": 145,
+      "buckets": 145,
+      "duplicates": 0,
+      "lastBucket": "2026-12-9T9"
+    },
+    "scene_state": {
+      "rows": 134,
+      "buckets": 134,
+      "duplicates": 0,
+      "lastBucket": "2026-12-9T9"
+    }
+  },
+  "lastSample": "{\"v\":1,\"ts\":\"2026-12-11T04:21:46.303Z\",\"bucket\":\"2026-12-11T12\",\"recorded\":true,\"reason\":\"recorded\"}",
+  "lastSampleScene": "{\"v\":1,\"ts\":\"2026-12-11T04:21:46.305Z\",\"bucket\":\"2026-12-11T12\",\"recorded\":true,\"reason\":\"recorded\"}",
+  "forms": "[\"1253384991\",\"105636407\"]",
+  "lastCardPushAge": "5 分钟前"
+}
