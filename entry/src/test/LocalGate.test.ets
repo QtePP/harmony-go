@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@ohos/hypium';
-import { LocalGateContext, matchLocalIntent } from '../main/ets/common/LocalGate';
+import { LocalGateContext, LocalRouteDecision, matchLocalIntent, routeLocalIntent } from '../main/ets/common/LocalGate';
 
 /**
  * The gate is deliberately exact-match. These tests pin the boundary as much
@@ -81,4 +81,53 @@ export default function localGateTest() {
       expect(help?.reply).assertContain('Office');
     });
   });
+
+  // 2026-12-04 07:5x（B5）：**路由决定必须有可回放的产物**（confidence + reason）。
+  // 这组测试验的不是「回答对不对」，是「决定能不能被复核」。
+  describe('LocalGate / route decision (B5)', () => {
+    it('精确命中：confidence 0.95 / reason exact:<intent>', 0, () => {
+      const d: LocalRouteDecision = routeLocalIntent('你好');
+      expect(d.handled).assertTrue();
+      expect(d.intent).assertEqual('greeting');
+      expect(d.confidence).assertEqual(0.95);
+      expect(d.reason).assertEqual('exact:greeting');
+      expect(d.reply.length > 0).assertTrue();
+    });
+
+    it('剥语气词后命中：confidence 0.90 / reason tone-stripped:<intent>', 0, () => {
+      const d: LocalRouteDecision = routeLocalIntent('你好啊');
+      expect(d.handled).assertTrue();
+      expect(d.confidence).assertEqual(0.90);
+      expect(d.reason).assertContain('tone-stripped:');
+    });
+
+    it('算术走正则：confidence 0.85 / reason regex:math（比白名单低，因为正则更宽松）', 0, () => {
+      const d: LocalRouteDecision = routeLocalIntent('1+2');
+      expect(d.handled).assertTrue();
+      expect(d.intent).assertEqual('math');
+      expect(d.confidence).assertEqual(0.85);
+      expect(d.reason).assertEqual('regex:math');
+    });
+
+    it('未命中：handled false / confidence 0 / reason no-match（**理由必须存在**）', 0, () => {
+      const d: LocalRouteDecision = routeLocalIntent('帮我看看这个方案有什么问题');
+      expect(d.handled).assertFalse();
+      expect(d.confidence).assertEqual(0);
+      expect(d.reason).assertEqual('no-match');
+      expect(d.reply).assertEqual('');
+    });
+
+    it('空文本：reason empty（连判断都没有，不能说成 no-match）', 0, () => {
+      const d: LocalRouteDecision = routeLocalIntent('   ');
+      expect(d.handled).assertFalse();
+      expect(d.reason).assertEqual('empty');
+    });
+
+    it('任务句不许被门卫吞掉（边界不许退步）', 0, () => {
+      const d: LocalRouteDecision = routeLocalIntent('你好，帮我改一下配色');
+      expect(d.handled).assertFalse();
+      expect(d.reason).assertEqual('no-match');
+    });
+  });
+
 }

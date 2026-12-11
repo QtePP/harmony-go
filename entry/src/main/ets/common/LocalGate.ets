@@ -32,6 +32,30 @@ export class LocalGateReply {
   }
 }
 
+/**
+ * 2026-12-04 07:4x（B5）：**路由决定的产物**。
+ *
+ * 起因：`docs/END-TO-END-CHAIN.md` 的 B5 —— `matchLocalIntent` 只返回 `{intent, reply}` 或 `null`，
+ * **没有 confidence、没有 reason**。结果是：
+ *   - 「这条为什么没走本地」永远查不出来（只有一个 `null`）；
+ *   - 改一个白名单词，没有任何东西会红；
+ *   - 判断不可回放、不可比较、不可调。
+ *
+ * 这是「判断的杠杆」在端侧断掉的那一环：**决定存在，但决定的理由不存在。**
+ */
+export class LocalRouteDecision {
+  /** 是否被本机规则接住 */
+  handled: boolean = false
+  /** intent 名（identity / help / time / date / greeting / thanks / bye / math）；未命中为空 */
+  intent: string = ''
+  /** 0..1。**只反映「命中方式有多确定」，不是「回答有多对」** */
+  confidence: number = 0
+  /** 可回放的短理由：`exact:greeting` / `tone-stripped:greeting` / `regex:math` / `no-match` / `empty` */
+  reason: string = ''
+  /** 命中时的回复正文；未命中为空 */
+  reply: string = ''
+}
+
 const GREETINGS: string[] = [
   '你好', '您好', '嗨', '哈喽', 'hi', 'hello', 'hey',
   '在吗', '在么', '早上好', '早安', '下午好', '晚上好', '晚安'
@@ -309,4 +333,57 @@ export function matchLocalIntent(text: string, context: LocalGateContext = new L
     }
   }
   return null
+}
+
+/**
+ * 2026-12-04 07:4x（B5）：把 `matchLocalIntent` 包一层，产出**可回放的决定**。
+ *
+ * confidence 的语义（**不是「回答对不对」，是「命中方式有多确定」**）：
+ *   | 情况 | confidence | 理由 |
+ *   |---|---|---|
+ *   | 精确命中白名单 | 0.95 | `exact:<intent>`——白名单是硬编码，几乎不会误判 |
+ *   | 剥掉语气词后命中 | 0.90 | `tone-stripped:<intent>`——多走了一步规整，略低 |
+ *   | 算术正则命中 | 0.85 | `regex:math`——正则是宽松匹配，比白名单更容易误判 |
+ *   | 未命中 | 0.00 | `no-match`——交给 agent |
+ *   | 空文本 | 0.00 | `empty`——连判断都没有 |
+ *
+ * **为什么这些数字是「先验」而不是「实测」**：`LocalGateCache` 只存 hit/miss 聚合，
+ * 没有 intent 级命中率。**先把结构做出来，把 confidence 写进 chain**，
+ * 等 chain 攒够数据再用实测命中率替换先验——**替换时判据是「同一条查询的 confidence 变了」**。
+ */
+export function routeLocalIntent(text: string, context: LocalGateContext = new LocalGateContext()): LocalRouteDecision {
+  const out = new LocalRouteDecision()
+  const value = normalizeLocalGateText(text)
+  if (value.length === 0) {
+    out.reason = 'empty'
+    return out
+  }
+  const base = stripToneSuffix(value)
+  const reply = matchLocalIntent(text, context)
+  if (reply === null) {
+    out.reason = 'no-match'
+    return out
+  }
+  out.handled = true
+  out.intent = reply.intent
+  out.reply = reply.reply
+  // 2026-12-04 07:5x 修：**`stripToneSuffix` 不剥时返回空串，不是原值**（`LocalGate.ets:99-109`）。
+  // 我第一版写 `value !== base` 判断「是否剥过」，对「你好」这种无语气词的输入恒为真 →
+  // 精确命中被误判成 tone-stripped（confidence 0.9 而非 0.95）。
+  // **正确判据：`base.length > 0` 才说明真的剥掉了一个语气词。**
+  // 这个错是刚补的 B5 测试抓到的——**这就是 B5 说「本地门卫没有行为测试」的代价：没有测试，猜错 API 不会红。**
+  const stripped = base.length > 0
+  const exact = 0.95
+  const looser = 0.90
+  if (reply.intent === 'math') {
+    out.confidence = 0.85
+    out.reason = 'regex:math'
+  } else if (stripped) {
+    out.confidence = looser
+    out.reason = `tone-stripped:${reply.intent}`
+  } else {
+    out.confidence = exact
+    out.reason = `exact:${reply.intent}`
+  }
+  return out
 }
